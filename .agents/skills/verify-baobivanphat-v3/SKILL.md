@@ -95,7 +95,7 @@ Ready signal: the log line `e2e server http://127.0.0.1:<port> state <repo>/.clo
 
 Specs import `tests/e2e/fixture.ts`, which fails the test automatically on `pageerror`, HTTP 5xx, or `console.error`; do not add a duplicate guard or suppress it.
 
-`establishSession` calls `POST /api/dev/session`, which mints a session without a password. That is a bypass, not a sign-in: prove sign-in, lockout, and first-password-change through `/sign-in` with the form, as `first-sign-in.spec.ts` and `sign-in-lockout.spec.ts` do. `POST /api/dev/session` answers `404 not_dev` outside `pnpm dev`, and since the dev-session gate it also requires the `DEV_SEED_KEY` from `.dev.vars` as the `x-seed-key` header and a seeded dev phone (0901000001–0901000005); the browser client auto-open in dev therefore falls back to the sign-in form.
+`establishSession` calls `POST /api/dev/session`, which mints a session without a password. That is a bypass, not a sign-in: prove sign-in, lockout, and first-password-change through `/sign-in` with the form, as `first-sign-in.spec.ts` and `sign-in-lockout.spec.ts` do. `POST /api/dev/session` answers `404 not_dev` outside `pnpm dev`, and since the dev-session gate it also requires the `DEV_SEED_KEY` from `.dev.vars` as the `x-seed-key` header and a seeded dev phone (0901000001–0901000005); browser code never probes it (the shell loader sends an unauthenticated load to the sign-in form); only tooling and the e2e fixture send the header.
 
 ### Evidence paths
 

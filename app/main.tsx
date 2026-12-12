@@ -6,7 +6,6 @@ import {
   type RouteObject,
 } from "react-router";
 
-import { apiFetch } from "../src/modules/platform/public.ts";
 import {
   ErrorBoundary,
   RouteErrorElement,
@@ -34,10 +33,6 @@ const modules = await Promise.all(entryLoaders.map(([, load]) => load()));
 
 const shell = modules.find((module) => module.shell !== undefined)?.shell;
 if (shell === undefined) throw new Error("no module owns the shell route");
-
-if (import.meta.env.DEV && location.pathname !== "/sign-in") {
-  await apiFetch("/api/dev/session", { method: "POST" }).catch(() => null);
-}
 
 function RouteHydrateFallback() {
   return null;
