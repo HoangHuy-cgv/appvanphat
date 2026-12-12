@@ -346,9 +346,10 @@ export async function ensureDevSeeded(
   { root, phone = "0901000003", env = process.env } = {},
 ) {
   const sessionUrl = `${baseUrl}/api/dev/session`;
+  const seedKey = readDevSeedKey(root, env);
   const check = await fetch(sessionUrl, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", "x-seed-key": seedKey },
     body: JSON.stringify({ phone }),
     signal: AbortSignal.timeout(10000),
   });
@@ -371,7 +372,6 @@ export async function ensureDevSeeded(
     );
   }
 
-  const seedKey = readDevSeedKey(root, env);
   if (!seedKey) {
     throw new Error(
       `the isolated database has no employee ${phone} and DEV_SEED_KEY is missing in env or .dev.vars`,
@@ -394,7 +394,7 @@ export async function ensureDevSeeded(
   }
   const recheck = await fetch(sessionUrl, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", "x-seed-key": seedKey },
     body: JSON.stringify({ phone }),
     signal: AbortSignal.timeout(10000),
   });

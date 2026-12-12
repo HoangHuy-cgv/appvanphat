@@ -138,6 +138,7 @@ export async function establishSession(
   attachRuntimeGuard(page);
   const response = await page.request.post("/api/dev/session", {
     data: { phone },
+    headers: { "x-seed-key": await devSeedKey() },
   });
   if (!response.ok()) {
     throw new Error(
@@ -153,7 +154,10 @@ export async function assertNonEmptyState(
 ): Promise<void> {
   let probe;
   try {
-    probe = await request.post("/api/dev/session", { data: { phone } });
+    probe = await request.post("/api/dev/session", {
+      data: { phone },
+      headers: { "x-seed-key": await devSeedKey() },
+    });
   } catch (error) {
     throw new Error(
       "tests/e2e: empty-state guard — the dev server does not answer; start pnpm test:e2e",

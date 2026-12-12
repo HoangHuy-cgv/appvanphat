@@ -56,6 +56,10 @@ const SEED_EMPLOYEES: readonly {
   },
 ];
 
+export const SEEDED_DEV_PHONES: readonly string[] = SEED_EMPLOYEES.map(
+  (seed) => seed.phone,
+);
+
 export async function seedEmployees(env: Env): Promise<Response> {
   const db = drizzle(env.DB, { schema: { employee, signInAttempt } });
   let created = 0;

@@ -80,9 +80,14 @@ if (seed.status === 409)
   fail("seed refused: real data present (import marker set)");
 if (seed.status !== 200) fail(`seed failed with status ${seed.status}`);
 
-const session = await api("POST", "/api/dev/session", {
-  phone: DIRECTOR_PHONE,
-});
+const session = await api(
+  "POST",
+  "/api/dev/session",
+  {
+    phone: DIRECTOR_PHONE,
+  },
+  true,
+);
 if (session.status !== 200)
   fail(`dev session failed with status ${session.status}`);
 
