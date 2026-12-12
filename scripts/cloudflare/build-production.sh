@@ -22,4 +22,6 @@ node scripts/cloudflare/d1-bookmark.mjs
 node scripts/d1-migrate-production.mjs
 # Stamp public/version.json so production can prove which commit it serves.
 node scripts/cloudflare/build-version.mjs
-pnpm exec cf build
+# Pin the mode explicitly: fail-closed config binds no dev bypass/seed secret
+# outside development, and a production build must never pass that mode.
+pnpm exec cf build --mode production
