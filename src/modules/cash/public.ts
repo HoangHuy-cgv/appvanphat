@@ -138,6 +138,7 @@ export {
   listFilmPurchaseRecords,
   readFilmPurchaseBySale,
   readFilmPurchaseRecord,
+  restorePostedFilmPurchaseRecord,
   updateFilmPurchaseRecord,
 } from "./service/film-trade.ts";
 export {

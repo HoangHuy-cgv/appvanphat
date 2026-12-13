@@ -100,6 +100,19 @@ export async function claimCancelFilmPurchaseRecord(
   return runChanges(result) > 0;
 }
 
+export async function restorePostedFilmPurchaseRecord(
+  env: Env,
+  id: string,
+  now: Date,
+): Promise<boolean> {
+  const result = await env.DB.prepare(
+    "update film_purchase set state = 'posted', updated_at = ? where id = ? and state = 'cancel'",
+  )
+    .bind(Math.floor(now.getTime() / 1000), id)
+    .run();
+  return runChanges(result) > 0;
+}
+
 export async function readFilmPurchaseRecord(
   env: Env,
   id: string,

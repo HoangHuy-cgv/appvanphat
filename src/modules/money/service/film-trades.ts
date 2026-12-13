@@ -18,6 +18,7 @@ import {
   readFilmPurchaseBySale,
   readFilmPurchaseRecord,
   readFilmSaleRecord,
+  restorePostedFilmPurchaseRecord,
   updateFilmPurchaseRecord,
   type FilmPurchaseFromSale,
   type FilmPurchaseRow,
@@ -216,19 +217,26 @@ export async function syncFilmPurchaseForSale(
     if (existing === null || existing.state !== "posted") return;
     const claimed = await claimCancelFilmPurchaseRecord(env, existing.id, now);
     if (!claimed) return;
-    await appendStockMovements(
-      env,
-      employeeId,
-      [
-        projectionMovements(
-          existing.id,
-          existing.materialId,
-          existing.quantityMicros,
-          "film_purchase_cancel",
-        ),
-      ],
-      sale.createdAt,
-    );
+    try {
+      await appendStockMovements(
+        env,
+        employeeId,
+        [
+          projectionMovements(
+            existing.id,
+            existing.materialId,
+            existing.quantityMicros,
+            "film_purchase_cancel",
+          ),
+        ],
+        sale.createdAt,
+      );
+    } catch (error) {
+      await restorePostedFilmPurchaseRecord(env, existing.id, now).catch(
+        () => undefined,
+      );
+      throw error;
+    }
     return;
   }
 
@@ -457,19 +465,26 @@ export async function cancelFilmPurchase(
         `${current.code} is not cancellable`,
       );
     }
-    await appendStockMovements(
-      env,
-      session.employeeId,
-      [
-        projectionMovements(
-          current.id,
-          current.materialId,
-          current.quantityMicros,
-          "film_purchase_cancel",
-        ),
-      ],
-      current.createdAt,
-    );
+    try {
+      await appendStockMovements(
+        env,
+        session.employeeId,
+        [
+          projectionMovements(
+            current.id,
+            current.materialId,
+            current.quantityMicros,
+            "film_purchase_cancel",
+          ),
+        ],
+        current.createdAt,
+      );
+    } catch (error) {
+      await restorePostedFilmPurchaseRecord(env, current.id, now).catch(
+        () => undefined,
+      );
+      throw error;
+    }
     const stored = await readFilmPurchaseRecord(env, current.id);
     if (stored === null) {
       throw new MoneyError("film_sale_not_found", current.id);
