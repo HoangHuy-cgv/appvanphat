@@ -89,7 +89,8 @@ The stem is <slug>-<command>[-<viewport>]-<stamp>, or session-<phone>[-<viewport
 A rerun adds a stem; nothing is overwritten.
 
 Options
-  --phone <phone>   Employee phone for POST /api/dev/session (default ${DEFAULT_PHONE};
+  --phone <phone>   Seeded dev phone for POST /api/dev/session (default ${DEFAULT_PHONE};
+                    needs DEV_SEED_KEY from env or .dev.vars as x-seed-key;
                     pass "none" for anonymous /sign-in checks).
   --click <testid>  Repeatable. Click [data-testid="<testid>"] when its turn comes.
   --click-role <role> with --name <text>

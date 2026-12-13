@@ -11,6 +11,7 @@ import { employee } from "../schema.ts";
 import { readMe } from "./employee.ts";
 import { DEV_SEED_PASSWORD } from "./dev-password.ts";
 import { clearPasswordChangeRequired } from "./password.ts";
+import { SEEDED_DEV_PHONES } from "./seed.ts";
 import { signIn } from "./sign-in.ts";
 
 const DEV_PHONE = "0901000003";
@@ -20,6 +21,10 @@ export async function openDevSession(
   request: Request,
 ): Promise<Response> {
   if (env.DEV_AUTH_BYPASS !== "1") return json({ error: "not_dev" }, 404);
+  const seedKey = env.DEV_SEED_KEY;
+  if (!seedKey) return json({ error: "not_dev" }, 404);
+  if (request.headers.get("x-seed-key") !== seedKey)
+    return json({ error: "forbidden" }, 403);
   let phone: string | null = null;
   try {
     const body: unknown = await request.clone().json();
@@ -32,6 +37,8 @@ export async function openDevSession(
   } catch {
     phone = null;
   }
+  if (phone !== null && !SEEDED_DEV_PHONES.includes(phone))
+    return json({ error: "forbidden" }, 403);
   const current = await readSession(env, request);
   if (phone === null) {
     if (current) return json({ ok: true }, 200);

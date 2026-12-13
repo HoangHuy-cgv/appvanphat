@@ -20,15 +20,7 @@ import type { Me } from "./me.ts";
 export type { Me } from "./me.ts";
 
 export async function shellLoader() {
-  let response = await apiFetch("/api/access/me");
-  if (import.meta.env.DEV && response.status === 401) {
-    const opened = await apiFetch("/api/dev/session", { method: "POST" });
-    if (opened.ok) {
-      const body = await readJson<{ me?: Me }>(opened);
-      if (body.me !== undefined) return body.me;
-      response = await apiFetch("/api/access/me");
-    }
-  }
+  const response = await apiFetch("/api/access/me");
   if (response.status === 401) throw redirect("/sign-in");
   if (response.status === 409) throw redirect("/change-password");
   if (!response.ok) throw new Response(null, { status: response.status });

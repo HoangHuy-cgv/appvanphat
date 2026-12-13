@@ -8,32 +8,11 @@ function readSource(relative: string): string {
   return readFileSync(path.join(root, relative), "utf8");
 }
 
-function devSessionPositions(source: string): number[] {
-  const needle = "/api/dev/session";
-  const positions: number[] = [];
-  let from = 0;
-  while (true) {
-    const index = source.indexOf(needle, from);
-    if (index === -1) return positions;
-    positions.push(index);
-    from = index + needle.length;
-  }
-}
-
-function expectDevGated(relative: string): void {
-  const source = readSource(relative);
-  const positions = devSessionPositions(source);
+function expectNoDevSessionCall(relative: string): void {
   expect(
-    positions.length,
-    `${relative} should keep its dev-session call site`,
-  ).toBeGreaterThan(0);
-  for (const index of positions) {
-    const guardWindow = source.slice(Math.max(0, index - 200), index);
-    expect(
-      guardWindow.includes("import.meta.env.DEV"),
-      `${relative} calls /api/dev/session without an import.meta.env.DEV guard`,
-    ).toBe(true);
-  }
+    readSource(relative),
+    `${relative} must not call /api/dev/session from browser code`,
+  ).not.toContain("/api/dev/session");
 }
 
 function listJsFiles(dir: string): string[] {
@@ -52,12 +31,12 @@ const clientAssetsDir = path.join(
 );
 
 describe("production skips POST /api/dev/session", () => {
-  it("gates the main.tsx dev-session warmup behind import.meta.env.DEV", () => {
-    expectDevGated("app/main.tsx");
+  it("keeps the main.tsx browser entry free of /api/dev/session", () => {
+    expectNoDevSessionCall("app/main.tsx");
   });
 
-  it("gates the shellLoader 401 dev-session retry behind import.meta.env.DEV", () => {
-    expectDevGated("src/modules/access/views/ShellLayout.tsx");
+  it("keeps shellLoader free of a bare /api/dev/session retry", () => {
+    expectNoDevSessionCall("src/modules/access/views/ShellLayout.tsx");
   });
 
   describe.runIf(existsSync(clientAssetsDir))(
