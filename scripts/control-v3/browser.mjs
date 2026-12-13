@@ -1,6 +1,7 @@
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
+import { readDevSeedKey } from "../lib/local-server.mjs";
 import { ControlError, DEFAULT_PHONE } from "./cli.mjs";
 
 export const DEFAULT_BASE_URL = "http://localhost:5173";
@@ -29,19 +30,8 @@ export async function reach(targetUrl = baseUrl) {
   }
 }
 
-// POST /api/dev/session requires the deployment seed secret as x-seed-key
-// (see src/modules/access/service/dev-session.ts). Read it like the seed
-// route callers do: env first, then the repo-root .dev.vars.
-function devSeedKey() {
-  if (process.env.DEV_SEED_KEY) return process.env.DEV_SEED_KEY;
-  const devVarsPath = path.join(import.meta.dirname, "..", "..", ".dev.vars");
-  if (!existsSync(devVarsPath)) return "";
-  const match = /^DEV_SEED_KEY\s*=\s*(.*)$/m.exec(
-    readFileSync(devVarsPath, "utf8"),
-  );
-  const raw = match?.[1];
-  return raw ? raw.trim().replace(/^["']|["']$/g, "") : "";
-}
+const repoRoot = path.resolve(import.meta.dirname, "..", "..");
+const devSeedKey = () => readDevSeedKey(repoRoot);
 
 export async function checkSeeded(targetUrl = baseUrl, phone = DEFAULT_PHONE) {
   const normalized = String(targetUrl).replace(/\/+$/, "");
