@@ -1,7 +1,7 @@
 import { desc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
-import { allocateCode, type Env } from "../../platform/public.ts";
+import { allocateCode, runChanges, type Env } from "../../platform/public.ts";
 import {
   FILM_SALE_VAT_RATE,
   filmSaleTotals,
@@ -112,6 +112,19 @@ export async function cancelFilmSaleRecord(
   const stored = await readFilmSaleRecord(env, id);
   if (!stored) throw new MoneyError("film_sale_not_found", id);
   return stored;
+}
+
+export async function restorePostedFilmSaleRecord(
+  env: Env,
+  id: string,
+  now: Date,
+): Promise<boolean> {
+  const result = await env.DB.prepare(
+    "update blowing_film_sale set state = 'posted', updated_at = ? where id = ? and state = 'cancel'",
+  )
+    .bind(Math.floor(now.getTime() / 1000), id)
+    .run();
+  return runChanges(result) > 0;
 }
 
 export async function setFilmSaleInvoicedRecord(

@@ -128,6 +128,7 @@ export {
   createFilmSaleRecord,
   listFilmSaleRecords,
   readFilmSaleRecord,
+  restorePostedFilmSaleRecord,
   setFilmSaleInvoicedRecord,
   updateFilmSaleRecord,
 } from "./service/film-sale.ts";

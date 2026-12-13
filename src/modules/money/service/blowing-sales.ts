@@ -16,6 +16,7 @@ import {
   parseFilmBuyer,
   parseFilmSaleState,
   readFilmSaleRecord,
+  restorePostedFilmSaleRecord,
   setFilmSaleInvoicedRecord,
   updateFilmSaleRecord,
   type FilmSaleCreate,
@@ -348,6 +349,14 @@ export async function cancelFilmSale(
         "cancelling a posted film sale requires a reason",
       );
     const stored = await cancelFilmSaleRecord(env, saleId, now);
+    try {
+      await assertBlowingMonthOpen(env, "blowing_machine", current.createdAt);
+    } catch (error) {
+      await restorePostedFilmSaleRecord(env, saleId, now).catch(
+        () => undefined,
+      );
+      throw error;
+    }
     await syncFilmPurchaseForSale(
       env,
       stored,
@@ -417,6 +426,18 @@ export async function toggleFilmSaleInvoiced(
         invoiceNumber,
         now,
       );
+      try {
+        await assertBlowingMonthOpen(env, "blowing_machine", current.createdAt);
+      } catch (error) {
+        await setFilmSaleInvoicedRecord(
+          env,
+          saleId,
+          current.invoiced,
+          current.invoiceNumber,
+          now,
+        ).catch(() => undefined);
+        throw error;
+      }
       const fields: { field: string; before: string; after: string }[] = [];
       if (invoiced !== current.invoiced) {
         fields.push({

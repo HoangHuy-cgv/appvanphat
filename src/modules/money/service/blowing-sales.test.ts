@@ -16,6 +16,38 @@ vi.mock("./session.ts", async () => {
   return { ...actual, sessionFor: async () => holders.session };
 });
 
+const closeRace = vi.hoisted(() => ({
+  db: null as DatabaseSync | null,
+  armed: false,
+  calls: 0,
+}));
+
+vi.mock("../../cash/public.ts", async () => {
+  const actual = await vi.importActual<typeof import("../../cash/public.ts")>(
+    "../../cash/public.ts",
+  );
+  return {
+    ...actual,
+    assertBlowingMonthOpen: async (
+      env: Parameters<typeof actual.assertBlowingMonthOpen>[0],
+      unit: Parameters<typeof actual.assertBlowingMonthOpen>[1],
+      at: Parameters<typeof actual.assertBlowingMonthOpen>[2],
+    ) => {
+      const result = await actual.assertBlowingMonthOpen(env, unit, at);
+      if (closeRace.armed) {
+        closeRace.calls += 1;
+        if (closeRace.calls === 1) {
+          closeRace.db?.exec(
+            "insert into blowing_month_close (month, revenue, cost, result, vp_share, tn_share, closed_by, closed_at) values " +
+              "('2026-09', 0, 0, 0, 0, 0, 'employee-director', 1)",
+          );
+        }
+      }
+      return result;
+    },
+  };
+});
+
 import {
   cancelFilmSale,
   createFilmSale,
@@ -59,6 +91,9 @@ describe("blowing film sales", () => {
 
   beforeEach(() => {
     ({ db, env } = freshDatabase("v3-blowing-sales-"));
+    closeRace.db = db;
+    closeRace.armed = false;
+    closeRace.calls = 0;
     db.exec("pragma foreign_keys = on");
     db.exec(
       `insert into material (id, code, name, name_key, material_group, material_unit, status, created_at, updated_at) values ` +
@@ -795,6 +830,111 @@ describe("blowing film sale invoice tracking", () => {
         )
         .get(sale.id),
     ).toEqual({ invoiced: 1, invoiceNumber: "0009876" });
+    expect(countLogs()).toBe(logsBefore);
+  });
+
+  it("reverts a cancel and rejects when the month closes between pre-read and write", async () => {
+    const created = await answered(
+      await createFilmSale(
+        env,
+        request({
+          buyer: "van_phat",
+          materialId: FILM,
+          quantity: 100,
+          unitPrice: 10_000,
+        }),
+        NOW,
+      ),
+    );
+    expect(created.status).toBe(201);
+    const sale = created.sale as { id: string };
+    const purchase = db.prepare("select id from film_purchase").get() as {
+      id: string;
+    };
+    const countLogs = () =>
+      Number(
+        (
+          db
+            .prepare(
+              "select count(*) as n from change_log where entity = 'blowing_film_sale' and entity_id = ?",
+            )
+            .get(sale.id) as { n: number }
+        ).n,
+      );
+    const logsBefore = countLogs();
+    closeRace.db = db;
+    closeRace.calls = 0;
+    closeRace.armed = true;
+    const raced = await answered(
+      await cancelFilmSale(env, request({ reason: "huy" }), sale.id, NOW),
+    );
+    expect(raced).toMatchObject({
+      status: 400,
+      error: "settled_month_locked",
+    });
+    expect(
+      db
+        .prepare("select state from blowing_film_sale where id = ?")
+        .get(sale.id),
+    ).toEqual({ state: "posted" });
+    expect(
+      db
+        .prepare(
+          "select move, quantity_micros as quantity from stock_ledger_entry where reference_id = ? order by move",
+        )
+        .all(purchase.id),
+    ).toEqual([{ move: "receipt", quantity: 100_000_000 }]);
+    expect(countLogs()).toBe(logsBefore);
+  });
+
+  it("reverts an invoice toggle and rejects when the month closes between pre-read and write", async () => {
+    const created = await answered(
+      await createFilmSale(
+        env,
+        request({
+          buyer: "van_phat",
+          materialId: FILM,
+          quantity: 100,
+          unitPrice: 10_000,
+        }),
+        NOW,
+      ),
+    );
+    expect(created.status).toBe(201);
+    const sale = created.sale as { id: string };
+    const countLogs = () =>
+      Number(
+        (
+          db
+            .prepare(
+              "select count(*) as n from change_log where entity = 'blowing_film_sale' and entity_id = ?",
+            )
+            .get(sale.id) as { n: number }
+        ).n,
+      );
+    const logsBefore = countLogs();
+    closeRace.db = db;
+    closeRace.calls = 0;
+    closeRace.armed = true;
+    const raced = await answered(
+      await toggleFilmSaleInvoiced(
+        env,
+        request({ invoiced: true, invoiceNumber: "0009876" }),
+        sale.id,
+        LATER,
+      ),
+    );
+    expect(raced).toMatchObject({
+      status: 400,
+      error: "settled_month_locked",
+    });
+    expect(
+      db
+        .prepare(
+          "select invoiced, invoice_number as invoiceNumber from blowing_film_sale where id = ?",
+        )
+        .get(sale.id),
+    ).toEqual({ invoiced: 0, invoiceNumber: null });
     expect(countLogs()).toBe(logsBefore);
   });
 });
