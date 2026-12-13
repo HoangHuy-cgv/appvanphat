@@ -26,9 +26,10 @@
     "scripts/check-secrets.mjs",
     "scripts/d1-backup-drill.mjs",
     "scripts/phase4-6files-convert.mjs",
-    "scripts/phase4-6files-import.mjs"
+    "scripts/phase4-6files-import.mjs",
+    ".agents/skills/verify-baobivanphat-v3/scripts/fixture-sales.mjs"
   ],
-  "ignore": [".agents/**", "scripts/**/*.d.mts"],
+  "ignore": ["scripts/**/*.d.mts"],
   "ignoreExportsUsedInFile": true,
   "vitest": {
     "entry": [

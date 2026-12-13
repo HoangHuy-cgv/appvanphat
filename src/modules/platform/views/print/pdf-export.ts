@@ -15,7 +15,6 @@ export type PdfPageSetup = "a4-portrait" | "a5-landscape" | "a5-portrait";
 /** Horizontal text alignment inside table cells. */
 export type PdfAlign = "left" | "center" | "right";
 
-/** Document types used to generate standardized PDF filenames. */
 export type PdfSheetFilenameKind =
   | "quotation"
   | "order"
@@ -634,7 +633,6 @@ function renderSignatures(
   ].join("\n");
 }
 
-/** Build the complete Typst markup source string for a PdfSheetSpec and optional mapped appendix. */
 export function buildTypstDocument(
   spec: PdfSheetSpec,
   appendix: TypstAppendixAsset | null,
@@ -875,7 +873,6 @@ export function buildTypstDocument(
   return parts.join("\n");
 }
 
-/** Compile a PdfSheetSpec into both vector PDF bytes and standalone preview SVG pages. */
 export function compilePdfSheet(
   spec: PdfSheetSpec,
   overrides?: TypstRuntimeOverrides,
