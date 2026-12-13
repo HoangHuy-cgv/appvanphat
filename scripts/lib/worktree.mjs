@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
 
-import { baseUrl as defaultBaseUrl } from "./browser.mjs";
-
 export const DEFAULT_DATABASE_NAME = "DB";
+
+const DEFAULT_BASE_URL = "http://localhost:5173";
 
 export function worktreeScope(root) {
   const resolved = path.resolve(root);
@@ -25,6 +25,6 @@ export function describeTarget(options = {}) {
     options.baseUrl ??
     env.CONTROL_BASE_URL ??
     env.VERIFY_BASE_URL ??
-    defaultBaseUrl;
+    DEFAULT_BASE_URL;
   return { baseUrl, databaseName: resolveDatabaseName({ ...options, env }) };
 }

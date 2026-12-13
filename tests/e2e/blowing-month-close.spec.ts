@@ -1,4 +1,4 @@
-import { resolveDatabaseName } from "../../scripts/control-v3/worktree.mjs";
+import { resolveDatabaseName } from "../../scripts/lib/worktree.mjs";
 import {
   establishSession,
   expect,

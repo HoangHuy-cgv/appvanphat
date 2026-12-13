@@ -1,4 +1,4 @@
-import { pendingNames } from "../control-v3/schema.mjs";
+import { pendingNames } from "./schema.mjs";
 
 export const PRECONDITIONS = [
   {

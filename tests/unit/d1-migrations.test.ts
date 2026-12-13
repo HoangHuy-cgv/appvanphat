@@ -16,7 +16,7 @@ import {
   preconditionFor,
   reportsFor,
 } from "../../scripts/lib/d1-migrations.mjs";
-import { migrationFiles } from "../../scripts/control-v3/schema.mjs";
+import { migrationFiles } from "../../scripts/lib/schema.mjs";
 
 const LAST_TWO = [
   "0030_sales_order_line_quantity_micros_positive.sql",

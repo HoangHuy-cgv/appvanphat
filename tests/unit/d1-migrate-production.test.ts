@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { migrationFiles } from "../../scripts/control-v3/schema.mjs";
+import { migrationFiles } from "../../scripts/lib/schema.mjs";
 
 const root = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
