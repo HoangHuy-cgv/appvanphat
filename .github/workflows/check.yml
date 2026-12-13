@@ -95,9 +95,7 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJson(needs.scope.outputs.browser-matrix) }}
     env:
-      # No repository secrets at job level: checkout, install, and every
-      # PR-controlled step run without them. The browser shard generates
-      # per-run ephemeral values below, valid only for its local database.
+      # No repository secrets at job level; bindings are generated per run below.
       # A base only: scripts/run-e2e.mjs adds a per-run offset and retries a taken port.
       E2E_PORT: 51${{ matrix.shardIndex }}5
       BROWSER_SPECS: ${{ needs.scope.outputs.browser-specs }}
