@@ -21,7 +21,12 @@ import {
   createFilmSale,
   updateFilmSale,
 } from "./blowing-sales.ts";
-import { cancelFilmPurchase, createFilmPurchase } from "./film-trades.ts";
+import { readFilmSaleRecord } from "../../cash/public.ts";
+import {
+  cancelFilmPurchase,
+  createFilmPurchase,
+  syncFilmPurchaseForSale,
+} from "./film-trades.ts";
 import {
   blowingInternalDebtsBySeller,
   blowingReceivablesByPartner,
@@ -58,6 +63,12 @@ async function answered(
     status: response.status,
     ...((await response.json().catch(() => ({}))) as Record<string, unknown>),
   };
+}
+
+function drainStock(db: DatabaseSync, micros: number): void {
+  db.prepare(
+    "insert into stock_ledger_entry (id, move, material_id, warehouse, unit, quantity_micros, reference_type, reference_id, created_by, created_at) values ('drain-1', 'issue', ?, 'van_phat', 'kg', ?, 'film_purchase', 'drain', 'employee-accountant', ?)",
+  ).run(FILM, -micros, AT);
 }
 
 function stockSummary(db: DatabaseSync, referenceId: string) {
@@ -718,5 +729,90 @@ describe("film trade documents", () => {
     expect(octDebts.sellers).toEqual([
       expect.objectContaining({ seller: "van_phat", total: 540_000 }),
     ]);
+  });
+
+  it("restores the purchase to posted when the sync reversal append is rejected", async () => {
+    const created = await answered(
+      await createFilmSale(
+        env,
+        request({
+          buyer: "van_phat",
+          materialId: FILM,
+          quantity: 100,
+          unitPrice: 10_000,
+        }),
+        NOW,
+      ),
+    );
+    expect(created.status).toBe(201);
+    const saleId = (created.sale as { id: string }).id;
+    const purchase = db.prepare("select id from film_purchase").get() as {
+      id: string;
+    };
+    drainStock(db, 60_000_000);
+    const sale = await readFilmSaleRecord(env, saleId);
+    expect(sale).not.toBeNull();
+    const session = holders.session;
+    expect(session).not.toBeNull();
+    await expect(
+      syncFilmPurchaseForSale(
+        env,
+        { ...sale!, state: "cancel" },
+        session!.actor,
+        session!.employeeId,
+        LATER,
+      ),
+    ).rejects.toThrow();
+    expect(db.prepare("select state from film_purchase").get()).toEqual({
+      state: "posted",
+    });
+    expect(stockSummary(db, purchase.id)).toEqual([
+      { move: "receipt", rows: 1, quantity: 100_000_000 },
+    ]);
+    expect(
+      db
+        .prepare("select sum(quantity_micros) as total from stock_ledger_entry")
+        .get(),
+    ).toEqual({ total: 40_000_000 });
+  });
+
+  it("restores the purchase to posted when the cancel reversal append is rejected", async () => {
+    const created = await answered(
+      await createFilmPurchase(
+        env,
+        request({
+          seller: "tue_nhi",
+          partnerId: PARTNER,
+          materialId: FILM,
+          quantity: 50,
+          unitPrice: 10_000,
+        }),
+        NOW,
+      ),
+    );
+    expect(created.status).toBe(201);
+    const purchase = db.prepare("select id from film_purchase").get() as {
+      id: string;
+    };
+    drainStock(db, 30_000_000);
+    await expect(
+      cancelFilmPurchase(
+        env,
+        request({ reason: "huy mua" }),
+        purchase.id,
+        LATER,
+      ),
+    ).rejects.toThrow();
+    expect(db.prepare("select state from film_purchase").get()).toEqual({
+      state: "posted",
+    });
+    expect(stockSummary(db, purchase.id)).toEqual([
+      { move: "receipt", rows: 1, quantity: 50_000_000 },
+    ]);
+    expect(
+      db
+        .prepare("select sum(quantity_micros) as total from stock_ledger_entry")
+        .get(),
+    ).toEqual({ total: 20_000_000 });
   });
 });
