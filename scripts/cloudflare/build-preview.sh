@@ -9,4 +9,6 @@ else
 fi
 
 pnpm install --frozen-lockfile
-pnpm exec cf build
+# Pin the mode explicitly: fail-closed config binds no dev bypass/seed secret
+# outside development, and a remote preview build must never pass that mode.
+pnpm exec cf build --mode preview

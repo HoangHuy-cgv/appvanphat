@@ -13,8 +13,8 @@ const app = createApp(Object.values(discovered));
 
 type EnvMap = Record<string, unknown>;
 
-function configEnv(mode: string): EnvMap {
-  const make = config as unknown as (context: { mode: string }) => {
+function configEnv(mode: string | undefined): EnvMap {
+  const make = config as unknown as (context: { mode: string | undefined }) => {
     worker: { env: EnvMap };
   };
   return make({ mode }).worker.env;
@@ -27,6 +27,32 @@ describe("dev auth bypass", () => {
       type: "text",
       value: "1",
     });
+  });
+
+  it("fails closed: bypass and seed key only in the exact development mode", () => {
+    for (const mode of [
+      undefined,
+      "",
+      "production",
+      "preview",
+      "staging",
+      "Development",
+      "develop",
+      "local",
+    ]) {
+      const env = configEnv(mode);
+      expect(
+        env,
+        `mode=${String(mode)} must not bind DEV_AUTH_BYPASS`,
+      ).not.toHaveProperty("DEV_AUTH_BYPASS");
+      expect(
+        env,
+        `mode=${String(mode)} must not bind DEV_SEED_KEY`,
+      ).not.toHaveProperty("DEV_SEED_KEY");
+    }
+    const local = configEnv("development");
+    expect(local.DEV_AUTH_BYPASS).toEqual({ type: "text", value: "1" });
+    expect(local).toHaveProperty("DEV_SEED_KEY");
   });
 
   it("answers 404 on the production config even when asked for a session", async () => {
