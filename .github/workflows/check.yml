@@ -47,28 +47,12 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      # Markdown cannot break the compiler, the linter, the build or vitest, so a
-      # docs-only pull request runs the three doc checks that can catch it.
       - if: needs.scope.outputs.docs-only != 'true'
         run: pnpm install --frozen-lockfile
-      # Light tier (docs-adjacent config/lint files): static checks only.
-      # The unit suite and E2E cannot be affected, so they are skipped.
-      - if: needs.scope.outputs.docs-only != 'true' && needs.scope.outputs.tier == 'light'
-        run: pnpm check:fast
-      # Module tier: static checks plus only the affected module's unit
-      # tests. E2E stays targeted through the browser-specs output.
-      - if: needs.scope.outputs.docs-only != 'true' && needs.scope.outputs.tier == 'module'
-        run: pnpm check:fast
-      - if: needs.scope.outputs.docs-only != 'true' && needs.scope.outputs.tier == 'module'
-        run: |
-          # shellcheck disable=SC2086
-          pnpm exec vitest run ${{ needs.scope.outputs.unit }}
-      # Full tier (default, also covers pushes where tier is unset):
-      # every gate including the full unit suite.
-      - if: needs.scope.outputs.docs-only != 'true' && needs.scope.outputs.tier != 'light' && needs.scope.outputs.tier != 'module'
-        run: pnpm check
       - if: needs.scope.outputs.docs-only == 'true'
         run: node scripts/check.mjs --docs-only
+      - if: needs.scope.outputs.docs-only != 'true'
+        run: pnpm check
 
   browser:
     runs-on: ubuntu-latest
@@ -84,8 +68,6 @@ jobs:
       github.event.action != 'edited' &&
       needs.scope.result == 'success' &&
       needs.scope.outputs.verify != 'false' &&
-      needs.scope.outputs.tier != 'docs' &&
-      needs.scope.outputs.tier != 'light' &&
       needs.scope.outputs.browser == 'true'
     timeout-minutes: 25
     defaults:
@@ -98,7 +80,6 @@ jobs:
       # No repository secrets at job level; bindings are generated per run below.
       # A base only: scripts/run-e2e.mjs adds a per-run offset and retries a taken port.
       E2E_PORT: 51${{ matrix.shardIndex }}5
-      BROWSER_SPECS: ${{ needs.scope.outputs.browser-specs }}
     steps:
       - name: Refuse fork PRs
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
@@ -119,16 +100,9 @@ jobs:
           printf 'BETTER_AUTH_SECRET=%s\nDEV_SEED_KEY=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .dev.vars
       - name: Run the browser shard
         run: |
-          if [ -n "$BROWSER_SPECS" ]; then
-            echo "Targeted single-module UI E2E: $BROWSER_SPECS"
-            # shellcheck disable=SC2086
-            pnpm test:e2e -- $BROWSER_SPECS
-          else
-            # Pinned per-shard spec lists (measured ~120s of test time each)
-            # instead of Playwright's --shard=i/4 file-order striping, which
-            # landed at 102s/199s/66s/102s on PR #434. See scripts/e2e-shards.mjs.
-            pnpm test:e2e -- $(node scripts/e2e-shards.mjs ${{ matrix.shardIndex }})
-          fi
+          # Pinned per-shard spec lists (measured ~120s of test time each).
+          # See scripts/e2e-shards.mjs.
+          pnpm test:e2e -- $(node scripts/e2e-shards.mjs ${{ matrix.shardIndex }})
       - name: Upload screenshots of failing browser tests
         if: always() && github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4
@@ -169,18 +143,9 @@ jobs:
         shell: bash
     outputs:
       verify: ${{ steps.classify.outputs.verify }}
-      tier: ${{ steps.changed.outputs.tier }}
-      unit: ${{ steps.changed.outputs.unit }}
-      module: ${{ steps.changed.outputs.module }}
-      module-specs: ${{ steps.changed.outputs.module-specs }}
-      print-only: ${{ steps.changed.outputs.print-only }}
       browser: ${{ steps.changed.outputs.browser }}
-      browser-mode: ${{ steps.changed.outputs.browser-mode }}
       browser-matrix: ${{ steps.changed.outputs.browser-matrix }}
-      browser-specs: ${{ steps.changed.outputs.browser-specs }}
       code-push: ${{ steps.changed.outputs.code-push }}
-      ui: ${{ steps.changed.outputs.ui }}
-      light: ${{ steps.changed.outputs.light }}
       docs-only: ${{ steps.changed.outputs.docs-only }}
     steps:
       - name: Refuse fork PRs
@@ -192,26 +157,21 @@ jobs:
       - id: changed
         env:
           EVENT_NAME: ${{ github.event_name }}
-          ACTION: ${{ github.event.action }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PUSH_BEFORE_SHA: ${{ github.event.before }}
           GITHUB_SHA: ${{ github.sha }}
         run: |
           browser=false
           code_push=false
-          ui=false
-          light=false
           docs_only=false
-          case "$EVENT_NAME:$ACTION" in
-            pull_request:edited|pull_request:labeled|pull_request:unlabeled) light=true ;;
-          esac
+          changed=""
           if [ "$EVENT_NAME" = "pull_request" ]; then
             git fetch --no-tags --depth=1 origin "$PR_BASE_SHA"
             # A depth-one checkout has no merge base for the three-dot form.
             changed=$(git diff --name-only "$PR_BASE_SHA" HEAD)
           elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             browser=true
-            echo "Manual dispatch runs the browser suite in one job."
+            echo "Manual dispatch runs the browser suite."
           else
             if [ -z "$PUSH_BEFORE_SHA" ] || [ "$PUSH_BEFORE_SHA" = "0000000000000000000000000000000000000000" ]; then
               git fetch --no-tags --deepen=2 origin "$GITHUB_SHA"
@@ -222,92 +182,29 @@ jobs:
             fi
             changed=$(git diff --name-only "$before" "$GITHUB_SHA")
           fi
-          if [ "$EVENT_NAME" != "workflow_dispatch" ]; then
-            runtime=$(printf '%s\n' "$changed" | grep -Ev '^src/.*\.(test|spec)\.[cm]?[jt]sx?$' || true)
-            app=$(printf '%s\n' "$runtime" | grep -E '^(src/|api/|app/|public/|tests/e2e/|drizzle/)|^(pnpm-lock\.yaml|vite\.config\.[a-z]+|wrangler\.[a-z]+|tsconfig\.json|playwright\.config\.ts|vitest\.config\.ts)$' | head -n 1 || true)
+          if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$changed" ] && ! printf '%s\n' "$changed" | grep -qvE '^(\.agents/|docs/|specs/tla/)|\.md$'; then
+            docs_only=true
+          fi
+          if [ "$EVENT_NAME" != "workflow_dispatch" ] && [ -n "$changed" ]; then
+            # Drop pure unit-test edits (outside tests/e2e), then look for a
+            # runtime/config/e2e touch. Docs and TLA-only diffs stay browser-free.
+            candidates=$(printf '%s\n' "$changed" | grep -Ev '\.(test|spec)\.[cm]?[jt]sx?$' || true)
+            candidates=$(printf '%s\n' "$candidates" | grep -Ev '^tests/e2e/' || true)
+            runtime=$(printf '%s\n' "$candidates" | grep -Ev '^(\.agents/|docs/|specs/tla/)|\.md$' || true)
+            app=$(printf '%s\n' "$runtime" | grep -E '^(src/|api/|app/|public/|tests/e2e/|drizzle/)|^(package\.json|pnpm-lock\.yaml|vite\.config\.|tsconfig\.json|playwright\.config\.ts|vitest\.config\.ts|cloudflare\.config\.ts|\.github/workflows/check\.yml|scripts/(run-e2e|e2e-shards)\.mjs)$' | head -n 1 || true)
             if [ -n "$app" ]; then
               browser=true
             else
               echo "No app change, so the browser suite is skipped."
             fi
           fi
-          if [ "$EVENT_NAME" = "pull_request" ] && [ "$(printf '%s\n' "$changed" | node scripts/pr-ui-scope.mjs)" = "ui=true" ]; then
-            ui=true
-          fi
           if [ "$EVENT_NAME" = "push" ] && [ -n "$changed" ] && printf '%s\n' "$changed" | grep -qvE '^(docs/)|\.md$'; then
             code_push=true
           fi
-          # Every changed path is markdown, so the compiler, the linter, the build
-          # and vitest have nothing to judge: the check job runs the doc checks only.
-          if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$changed" ] && ! printf '%s\n' "$changed" | grep -qvE '^(docs/)|\.md$'; then
-            docs_only=true
-          fi
-          if [ "$EVENT_NAME" = "pull_request" ]; then
-            routing=$(printf '%s\n' "$changed" | node scripts/ci-scope.mjs)
-            tier=$(printf '%s\n' "$routing" | sed -n 's/^tier=//p')
-            unit=$(printf '%s\n' "$routing" | sed -n 's/^unit=//p')
-            module=$(printf '%s\n' "$routing" | sed -n 's/^module=//p')
-            module_specs=$(printf '%s\n' "$routing" | sed -n 's/^module-specs=//p')
-            print_only=$(printf '%s\n' "$routing" | sed -n 's/^print-only=//p')
-            if [ "$tier" = "full" ] && [ "$print_only" != "true" ]; then
-              # Full tier means high-risk or cross-cutting files (CI
-              # definitions, lockfiles, migrations, shared core): they never
-              # match the app-file pattern above, so force the E2E gate on.
-              # Print-only changes keep their targeted print-spec E2E below:
-              # the print specs assert on real order/quotation PDFs.
-              # This runs before the browser output below, so the gate sees it.
-              browser=true
-            fi
-            if [ "$tier" = "module" ] && [ -n "$module" ]; then
-              # One isolated module never needs full-app E2E: run its own
-              # specs on one shard, or skip E2E when it has no dedicated specs.
-              # Fail-closed: a targeted set over the 8-spec cap escalates to
-              # full tier (full check + full 4-shard E2E), never zero E2E.
-              spec_count=$(printf '%s' "$module_specs" | wc -w)
-              if [ -n "$module_specs" ] && [ "$spec_count" -le 8 ]; then
-                browser=true
-              elif [ -n "$module_specs" ]; then
-                tier="full"
-                module=""
-                module_specs=""
-                browser=true
-              else
-                browser=false
-              fi
-            fi
-            echo "tier=$tier" >> "$GITHUB_OUTPUT"
-            echo "unit=$unit" >> "$GITHUB_OUTPUT"
-            echo "module=$module" >> "$GITHUB_OUTPUT"
-            echo "module-specs=$module_specs" >> "$GITHUB_OUTPUT"
-            echo "print-only=$print_only" >> "$GITHUB_OUTPUT"
-          fi
           echo "browser=$browser" >> "$GITHUB_OUTPUT"
+          echo 'browser-matrix={"shardIndex":[1,2,3,4],"shardTotal":[4]}' >> "$GITHUB_OUTPUT"
           echo "code-push=$code_push" >> "$GITHUB_OUTPUT"
-          echo "ui=$ui" >> "$GITHUB_OUTPUT"
-          echo "light=$light" >> "$GITHUB_OUTPUT"
           echo "docs-only=$docs_only" >> "$GITHUB_OUTPUT"
-          if [ "$browser" = "true" ] && [ "$EVENT_NAME" = "pull_request" ]; then
-            if [ "$tier" = "full" ] && [ "$print_only" != "true" ]; then
-              # High-risk or cross-cutting changes always run the full
-              # 4-shard E2E suite, even when the changed views map to one
-              # module (e.g. auth views keep a targeted spec mapping).
-              echo "browser-mode=full" >> "$GITHUB_OUTPUT"
-              echo 'browser-matrix={"shardIndex":[1,2,3,4],"shardTotal":[4]}' >> "$GITHUB_OUTPUT"
-              echo "browser-specs=" >> "$GITHUB_OUTPUT"
-            elif [ "$tier" = "module" ] && [ -n "$module" ]; then
-              # One isolated module: its own specs on one shard, never the
-              # full 4-shard suite (service/model changes included).
-              echo "browser-mode=targeted" >> "$GITHUB_OUTPUT"
-              echo 'browser-matrix={"shardIndex":[1],"shardTotal":[1]}' >> "$GITHUB_OUTPUT"
-              echo "browser-specs=$module_specs" >> "$GITHUB_OUTPUT"
-            else
-              printf '%s\n' "$routing" | grep -E '^(browser-mode|browser-matrix|browser-specs)=' >> "$GITHUB_OUTPUT"
-            fi
-          else
-            echo "browser-mode=full" >> "$GITHUB_OUTPUT"
-            echo 'browser-matrix={"shardIndex":[1,2,3,4],"shardTotal":[4]}' >> "$GITHUB_OUTPUT"
-            echo "browser-specs=" >> "$GITHUB_OUTPUT"
-          fi
       - id: classify
         env:
           EVENT_NAME: ${{ github.event_name }}

@@ -15,13 +15,13 @@ Re-verify with that call before promising anything about merge safety.
 
 ## What each gate proves
 
-| Check          | Answers                                                                                                                                                                                                                                                                         |
-| :------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `scope`        | Which suites the diff needs: `browser` on app changes, `ui` on view changes, `docs-only` when every path is markdown.                                                                                                                                                           |
-| `check`        | Static gates plus `pnpm check` (or the three doc checks for docs-only).                                                                                                                                                                                                         |
-| `policy`       | Refuses a direct code push to `main` with no merged PR behind it.                                                                                                                                                                                                               |
-| `evidence`     | Runs `scripts/check-pr-evidence.mjs`: the confirmed done-check, the job type, one real artifact target, and — when `src/`, `api/`, or `app/` move — a `docs/business/`, feature-map, or `docs/BACKLOG.md` touch, or a validated `- No-doc: <lý do>` line (see the PR template). |
-| `browser_gate` | Carries the browser verdict under one fixed name so a skipped matrix still reads as a pass and a failed shard still fails.                                                                                                                                                      |
+| Check          | Answers                                                                                                                    |
+| :------------- | :------------------------------------------------------------------------------------------------------------------------- |
+| `scope`        | Which suites the diff needs: `browser` on app changes, `docs-only` when every path is docs/TLA/markdown.                   |
+| `check`        | `node scripts/check.mjs --docs-only` for docs-only, else full `pnpm check`.                                                |
+| `policy`       | Refuses a direct code push to `main` with no merged PR behind it.                                                          |
+| `evidence`     | Runs `scripts/check-pr-evidence.mjs`: UI PRs need pasted screenshots; non-UI PRs pass on CI green.                         |
+| `browser_gate` | Carries the browser verdict under one fixed name so a skipped matrix still reads as a pass and a failed shard still fails. |
 
 ## Scheduled and coverage gates
 
@@ -31,6 +31,6 @@ Re-verify with that call before promising anything about merge safety.
 
 ## For agents
 
-The merge loop (one job one PR, doc touch, validated body) lives in `AGENTS.md`; this file owns only the gate list above.
+The merge loop (one job one PR) lives in `AGENTS.md`; this file owns only the gate list above.
 
 - Never push to `main`, never `--no-verify`, never ask Sếp to bypass a gate.
