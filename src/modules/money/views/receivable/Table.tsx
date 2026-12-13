@@ -296,7 +296,6 @@ export function ReceivableTable({
                     invoiced={order.invoiced}
                     invoiceNumber={order.invoiceNumber}
                     emptyLabel="Nhập hóa đơn"
-                    legacyIssuedLabel={labelFor("invoice", "issued")}
                     testIdPrefix="order-invoice"
                     disabled={togglingOrderId === order.id}
                     onSave={(invoiced, invoiceNumber) =>

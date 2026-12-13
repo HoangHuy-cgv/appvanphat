@@ -268,7 +268,6 @@ export function PayableTable({
                       invoiced={doc.invoiced}
                       invoiceNumber={doc.invoiceNumber}
                       emptyLabel="Nhập hóa đơn"
-                      legacyIssuedLabel={labelFor("invoice", "received")}
                       testIdPrefix="payable-invoice"
                       disabled={togglingDocId === doc.id}
                       onSave={(invoiced, invoiceNumber) =>

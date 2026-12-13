@@ -6,7 +6,6 @@ export function InvoiceNumberCell({
   invoiced,
   invoiceNumber,
   emptyLabel,
-  legacyIssuedLabel,
   testIdPrefix,
   disabled,
   onSave,
@@ -15,7 +14,6 @@ export function InvoiceNumberCell({
   invoiced: boolean;
   invoiceNumber: string | null;
   emptyLabel: string;
-  legacyIssuedLabel: string;
   testIdPrefix: string;
   disabled?: boolean | undefined;
   onSave: (invoiced: boolean, invoiceNumber: string | null) => void;
@@ -70,15 +68,16 @@ export function InvoiceNumberCell({
     );
   }
 
+  // Strict invoice rule (Phase 2C): the chip shows the stored invoice number,
+  // or the empty label when there is none. There is no issued-without-number
+  // state: invoiced always matches a non-empty number.
   const hasNumber = invoiceNumber !== null && invoiceNumber !== "";
 
   return (
     <button
       type="button"
       className={
-        invoiced || hasNumber
-          ? "invoice-chip invoice-chip--filled"
-          : "invoice-chip"
+        hasNumber ? "invoice-chip invoice-chip--filled" : "invoice-chip"
       }
       data-testid={`${testIdPrefix}-${id}`}
       disabled={disabled}
@@ -91,8 +90,6 @@ export function InvoiceNumberCell({
     >
       {hasNumber ? (
         <span className="invoice-chip__text">{invoiceNumber}</span>
-      ) : invoiced ? (
-        <span className="invoice-chip__text">{legacyIssuedLabel}</span>
       ) : (
         <span className="invoice-chip__text">{emptyLabel}</span>
       )}

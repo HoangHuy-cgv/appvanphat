@@ -433,6 +433,48 @@ describe("purchase order refusals", () => {
     expect(changes.map((entry) => entry.field)).toContain("invoice_number");
   });
 
+  it("rejects invoiced=true without a non-empty invoice number on a purchase order", async () => {
+    const order = await orderPurchase();
+    signIn("accountant");
+    for (const body of [
+      { invoiced: true },
+      { invoiced: true, invoiceNumber: null },
+      { invoiced: true, invoiceNumber: "" },
+      { invoiced: true, invoiceNumber: "   " },
+    ]) {
+      const refused = await answered(
+        await togglePurchaseOrderInvoiced(env, req(body), order.id),
+      );
+      expect(refused).toMatchObject({
+        status: 400,
+        error: "invalid_purchase_order_state",
+      });
+    }
+    expect(
+      db
+        .prepare(
+          "select invoiced, invoice_number from purchase_order where id = ?",
+        )
+        .get(order.id),
+    ).toEqual({ invoiced: 0, invoice_number: null });
+
+    const marked = await answered(
+      await togglePurchaseOrderInvoiced(
+        env,
+        req({ invoiced: true, invoiceNumber: "  HD-00456  " }),
+        order.id,
+      ),
+    );
+    expect(marked.status).toBe(200);
+    expect(
+      db
+        .prepare(
+          "select invoiced, invoice_number from purchase_order where id = ?",
+        )
+        .get(order.id),
+    ).toEqual({ invoiced: 1, invoice_number: "HD-00456" });
+  });
+
   it("refuses an id that names no receipt", async () => {
     signIn("accountant");
     const posted = await answered(
@@ -1920,6 +1962,43 @@ describe("silk print jobs", () => {
       invoiced: 0,
       invoice_number: null,
     });
+  });
+
+  it("rejects invoiced=true without a non-empty invoice number on a print job", async () => {
+    const job = await sentJob();
+    for (const body of [
+      { invoiced: true },
+      { invoiced: true, invoiceNumber: null },
+      { invoiced: true, invoiceNumber: "" },
+      { invoiced: true, invoiceNumber: "   " },
+    ]) {
+      const refused = await answered(
+        await togglePrintJobInvoiced(env, req(body), job.id),
+      );
+      expect(refused).toMatchObject({
+        status: 400,
+        error: "invalid_print_job_state",
+      });
+    }
+    expect(
+      db
+        .prepare("select invoiced, invoice_number from print_job where id = ?")
+        .get(job.id),
+    ).toEqual({ invoiced: 0, invoice_number: null });
+
+    const marked = await answered(
+      await togglePrintJobInvoiced(
+        env,
+        req({ invoiced: true, invoiceNumber: "  HD-00789  " }),
+        job.id,
+      ),
+    );
+    expect(marked.status).toBe(200);
+    expect(
+      db
+        .prepare("select invoiced, invoice_number from print_job where id = ?")
+        .get(job.id),
+    ).toEqual({ invoiced: 1, invoice_number: "HD-00789" });
   });
 
   it("refuses to cancel a print job that already recorded returns", async () => {

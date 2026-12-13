@@ -522,7 +522,7 @@ export function PurchaseOrderViewDrawer({
                     <button
                       type="button"
                       className={
-                        order.invoiced || order.invoiceNumber
+                        order.invoiceNumber
                           ? "po-invoice-trigger is-issued"
                           : "po-invoice-trigger"
                       }
@@ -536,17 +536,13 @@ export function PurchaseOrderViewDrawer({
                     >
                       {order.invoiceNumber
                         ? `${labelFor("invoice", "received")} · ${order.invoiceNumber}`
-                        : order.invoiced
-                          ? labelFor("invoice", "received")
-                          : "Nhập hóa đơn"}
+                        : "Nhập hóa đơn"}
                     </button>
                   ) : (
                     <span>
                       {order.invoiceNumber
                         ? `${labelFor("invoice", "received")} · ${order.invoiceNumber}`
-                        : order.invoiced
-                          ? labelFor("invoice", "received")
-                          : labelFor("invoice", "not_received")}
+                        : labelFor("invoice", "not_received")}
                     </span>
                   )}
                 </div>

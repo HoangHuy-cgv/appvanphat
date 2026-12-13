@@ -568,3 +568,159 @@ describe("d1 migration 0069 material_group mandatory on sqlite", () => {
     db.close();
   });
 });
+
+describe("0070 strict invoice_number migration on sqlite", () => {
+  function seedDirty(db: DatabaseSync): void {
+    const variants: Array<[string, string | null]> = [
+      ["null", null],
+      ["empty", ""],
+      ["blank", "   "],
+    ];
+    for (const [tag, num] of variants) {
+      const literal = num === null ? "null" : `'${num}'`;
+      db.exec(
+        `insert into sales_order (id, code, customer_id, payment_mode, created_at, updated_at, invoiced, invoice_number) values ` +
+          `('so-${tag}', 'DH-2601-${tag}', 'cust-1', 'prepaid', 1, 1, 1, ${literal})`,
+      );
+      db.exec(
+        `insert into purchase_order (id, code, origin, supplier_id, created_by, created_at, updated_at, invoiced, invoice_number) values ` +
+          `('po-${tag}', 'PO-2601-${tag}', 'stock', 'sup-1', 'director', 1, 1, 1, ${literal})`,
+      );
+      db.exec(
+        `insert into print_job (id, code, supplier_id, created_by, created_at, updated_at, invoiced, invoice_number) values ` +
+          `('pj-${tag}', 'IN-2601-${tag}', 'sup-1', 'director', 1, 1, 1, ${literal})`,
+      );
+      db.exec(
+        `insert into blowing_film_sale (id, code, buyer, material_id, quantity_micros, unit_price, subtotal, vat_amount, total, created_by, created_at, updated_at, invoiced, invoice_number) values ` +
+          `('bfs-${tag}', 'BM-2601-${tag}', 'van_phat', 'mat-1', 1000000, 10000, 10000, 800, 10800, 'director', 1, 1, 1, ${literal})`,
+      );
+    }
+    db.exec(
+      `insert into sales_order (id, code, customer_id, payment_mode, created_at, updated_at, invoiced, invoice_number) values ` +
+        `('so-valid', 'DH-2601-valid', 'cust-1', 'prepaid', 1, 1, 1, 'HD-00123')`,
+    );
+  }
+
+  function tables(): string[] {
+    return ["sales_order", "purchase_order", "print_job", "blowing_film_sale"];
+  }
+
+  it("resets invalid pre-launch rows to uninvoiced and keeps valid numbers", async () => {
+    const files = await migrationFiles();
+    expect(files).toContain("0070_strict_invoice_number.sql");
+    const db = new DatabaseSync(":memory:");
+    db.exec("PRAGMA foreign_keys = OFF");
+    db.exec(
+      "create table if not exists d1_migrations (id integer primary key autoincrement, name text unique, applied_at timestamp default current_timestamp not null)",
+    );
+    const record = db.prepare("insert into d1_migrations (name) values (?)");
+    for (const file of files) {
+      if (Number(file.slice(0, 4)) >= 70) continue;
+      applyThrough(db, file);
+      record.run(file);
+    }
+    seedDirty(db);
+    applyThrough(db, "0070_strict_invoice_number.sql");
+    record.run("0070_strict_invoice_number.sql");
+
+    for (const table of tables()) {
+      const idCol = "id";
+      for (const tag of ["null", "empty", "blank"]) {
+        const prefix =
+          table === "sales_order"
+            ? "so"
+            : table === "purchase_order"
+              ? "po"
+              : table === "print_job"
+                ? "pj"
+                : "bfs";
+        const row = db
+          .prepare(
+            `select invoiced, invoice_number as invoiceNumber from ${table} where ${idCol} = ?`,
+          )
+          .get(`${prefix}-${tag}`) as {
+          invoiced: number;
+          invoiceNumber: string | null;
+        };
+        expect(row).toEqual({ invoiced: 0, invoiceNumber: null });
+      }
+    }
+    expect(
+      db
+        .prepare(
+          "select invoiced, invoice_number as invoiceNumber from sales_order where id = 'so-valid'",
+        )
+        .get(),
+    ).toEqual({ invoiced: 1, invoiceNumber: "HD-00123" });
+    db.close();
+  });
+
+  it("blocks invoiced=true with null, empty, or whitespace-only numbers", async () => {
+    const files = await migrationFiles();
+    const db = new DatabaseSync(":memory:");
+    db.exec("PRAGMA foreign_keys = OFF");
+    for (const file of files) {
+      applyThrough(db, file);
+    }
+    db.exec(
+      `insert into sales_order (id, code, customer_id, payment_mode, created_at, updated_at, invoiced, invoice_number) values ` +
+        `('so-t', 'DH-2601-t', 'cust-1', 'prepaid', 1, 1, 0, null)`,
+    );
+    db.exec(
+      `insert into purchase_order (id, code, origin, supplier_id, created_by, created_at, updated_at, invoiced, invoice_number) values ` +
+        `('po-t', 'PO-2601-t', 'stock', 'sup-1', 'director', 1, 1, 0, null)`,
+    );
+    db.exec(
+      `insert into print_job (id, code, supplier_id, created_by, created_at, updated_at, invoiced, invoice_number) values ` +
+        `('pj-t', 'IN-2601-t', 'sup-1', 'director', 1, 1, 0, null)`,
+    );
+    db.exec(
+      `insert into blowing_film_sale (id, code, buyer, material_id, quantity_micros, unit_price, subtotal, vat_amount, total, created_by, created_at, updated_at, invoiced, invoice_number) values ` +
+        `('bfs-t', 'BM-2601-t', 'van_phat', 'mat-1', 1000000, 10000, 10000, 800, 10800, 'director', 1, 1, 0, null)`,
+    );
+
+    expect(() =>
+      db.exec(
+        `insert into sales_order (id, code, customer_id, payment_mode, created_at, updated_at, invoiced, invoice_number) values ` +
+          `('so-bad', 'DH-2601-bad', 'cust-1', 'prepaid', 1, 1, 1, null)`,
+      ),
+    ).toThrow(/invalid_invoice_state/);
+    expect(() =>
+      db.exec(
+        `update purchase_order set invoiced = 1, invoice_number = '   ' where id = 'po-t'`,
+      ),
+    ).toThrow(/invalid_invoice_state/);
+    expect(() =>
+      db.exec(`update print_job set invoiced = 1 where id = 'pj-t'`),
+    ).toThrow(/invalid_invoice_state/);
+    expect(() =>
+      db.exec(
+        `update blowing_film_sale set invoiced = 1, invoice_number = '' where id = 'bfs-t'`,
+      ),
+    ).toThrow(/invalid_invoice_state/);
+
+    db.exec(
+      `insert into blowing_film_sale (id, code, buyer, material_id, quantity_micros, unit_price, subtotal, vat_amount, total, created_by, created_at, updated_at, invoiced, invoice_number) values ` +
+        `('bfs-ok', 'BM-2601-ok', 'van_phat', 'mat-1', 1000000, 10000, 10000, 800, 10800, 'director', 1, 1, 1, 'HD-00999')`,
+    );
+    expect(
+      (
+        db
+          .prepare(
+            "select invoice_number as invoiceNumber from blowing_film_sale where id = 'bfs-ok'",
+          )
+          .get() as { invoiceNumber: string }
+      ).invoiceNumber,
+    ).toBe("HD-00999");
+    db.exec(
+      `update sales_order set invoiced = 1, invoice_number = 'HD-00123' where id = 'so-t'`,
+    );
+    db.exec(
+      `update sales_order set invoiced = 0, invoice_number = null where id = 'so-t'`,
+    );
+    expect(
+      db.prepare("select invoiced from sales_order where id = 'so-t'").get(),
+    ).toEqual({ invoiced: 0 });
+    db.close();
+  });
+});

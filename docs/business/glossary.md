@@ -501,7 +501,7 @@ On Desktop `/production` the four rows above become three stage columns: the thr
 | `money/vat_amount`        | VAT 8%              | Document VAT. The rate is the fixed statutory rate, currently 8%. The label shows that rate. It is not an input on the order.                                                                                  |
 | `money/order_total`       | —                   | Booked goods (`ordered * unit_price`) plus tool (`Trục in` or `Khuôn in`), plus VAT.                                                                                                                           |
 | `money/settlement_total`  | —                   | Recomputed automatically from `produced > 0 ? produced : ordered` on each line.                                                                                                                                |
-| `money/invoiced`          | Đã xuất hóa đơn     | A flag plus an optional invoice number note (`invoice/invoice_number`). No date, no file; invoices stay outside the app.                                                                                       |
+| `money/invoiced`          | Đã xuất hóa đơn     | A flag plus its required invoice number note (`invoice/invoice_number`): invoiced always carries a non-empty number. No date, no file; invoices stay outside the app.                                          |
 | `money/receivable`        | Phải thu            | The money screen tab and drawer title for open customer debt.                                                                                                                                                  |
 | `money/payable`           | Còn phải trả        | What Vạn Phát owes suppliers: the `/money` KPI card, the payable table column, and the payable row in the `PO` and `IN` drawers. One row per open `PO` or `IN`, grouped by supplier ([money.md §5](money.md)). |
 | `money/paid_amount`       | Đã trả              | Supplier-side paid amount: the payable table column and the paid row in the `PO` and `IN` drawers.                                                                                                             |
@@ -540,17 +540,17 @@ A receipt and a payment each carry their own `other`, so one code never prints t
 list per kind, the reference account each one notes, and which categories take a partner, an employee, or an
 allocation, is [money.md](money.md) §1.4.
 
-Invoice status, read from the stored invoice flag plus an optional invoice number note. A sales order says whether Vạn Phát issued its invoice; a supplier document says whether the supplier's invoice is in hand. The `đủ` texts summarise a partner whose every open document carries the flag.
+Invoice status, read from the stored invoice flag plus its required invoice number. A sales order says whether Vạn Phát issued its invoice; a supplier document says whether the supplier's invoice is in hand. `invoiced = true` strictly requires a non-empty `invoice_number` (whitespace-only counts as empty); entering a number auto-marks invoiced, and clearing the number reverts to uninvoiced. The `đủ` texts summarise a partner whose every open document carries a number.
 
-| Code                     | Label      | Meaning                                                                                                                                                               |
-| :----------------------- | :--------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `invoice/issued`         | Đã xuất    | The order's `invoiced` flag is set.                                                                                                                                   |
-| `invoice/not_issued`     | Chưa xuất  | The order's `invoiced` flag is clear.                                                                                                                                 |
-| `invoice/invoice_number` | Số hóa đơn | The optional invoice number note stored alongside the `invoiced` flag. Invoices stay outside the app: no number is required, and there is no date, document, or file. |
-| `invoice/all_issued`     | Đã xuất đủ | Every open order of the partner is invoiced.                                                                                                                          |
-| `invoice/received`       | Đã có      | The supplier invoice for the document is in hand. Planned with `Còn phải trả`.                                                                                        |
-| `invoice/not_received`   | Chưa có    | The supplier invoice for the document is not in hand yet. Planned with `Còn phải trả`.                                                                                |
-| `invoice/all_received`   | Đã có đủ   | Every open document of the supplier has its invoice in hand. Planned with `Còn phải trả`.                                                                             |
+| Code                     | Label      | Meaning                                                                                                                                                                                           |
+| :----------------------- | :--------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `invoice/issued`         | Đã xuất    | The order's `invoiced` flag is set with a non-empty invoice number.                                                                                                                               |
+| `invoice/not_issued`     | Chưa xuất  | The order's `invoiced` flag is clear and no invoice number is stored.                                                                                                                             |
+| `invoice/invoice_number` | Số hóa đơn | The invoice number stored alongside the `invoiced` flag. Required whenever invoiced, cleared back to uninvoiced when emptied. Invoices stay outside the app: there is no date, document, or file. |
+| `invoice/all_issued`     | Đã xuất đủ | Every open order of the partner is invoiced with a number.                                                                                                                                        |
+| `invoice/received`       | Đã có      | The supplier invoice for the document is in hand, with its number stored. Planned with `Còn phải trả`.                                                                                            |
+| `invoice/not_received`   | Chưa có    | The supplier invoice for the document is not in hand yet. Planned with `Còn phải trả`.                                                                                                            |
+| `invoice/all_received`   | Đã có đủ   | Every open document of the supplier has its invoice in hand with a number. Planned with `Còn phải trả`.                                                                                           |
 
 Ledger time filters:
 

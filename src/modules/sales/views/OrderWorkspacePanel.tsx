@@ -504,7 +504,7 @@ export function OrderWorkspacePanel({
               <button
                 type="button"
                 className={
-                  order.invoiced || order.invoiceNumber
+                  order.invoiceNumber
                     ? "sales-invoice-pill is-issued"
                     : "sales-invoice-pill"
                 }
@@ -518,14 +518,12 @@ export function OrderWorkspacePanel({
               >
                 {order.invoiceNumber
                   ? `Đã xuất · ${order.invoiceNumber}`
-                  : order.invoiced
-                    ? labelFor("money", "invoiced")
-                    : "Nhập hóa đơn"}
+                  : "Nhập hóa đơn"}
               </button>
             ) : (
               <span>
                 <strong>
-                  {order.invoiced
+                  {order.invoiceNumber
                     ? labelFor("money", "invoiced")
                     : labelFor("invoice", "not_issued")}
                 </strong>
