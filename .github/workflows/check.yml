@@ -95,8 +95,9 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJson(needs.scope.outputs.browser-matrix) }}
     env:
-      BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
-      DEV_SEED_KEY: ${{ secrets.DEV_SEED_KEY }}
+      # No repository secrets at job level: checkout, install, and every
+      # PR-controlled step run without them. The browser shard generates
+      # per-run ephemeral values below, valid only for its local database.
       # A base only: scripts/run-e2e.mjs adds a per-run offset and retries a taken port.
       E2E_PORT: 51${{ matrix.shardIndex }}5
       BROWSER_SPECS: ${{ needs.scope.outputs.browser-specs }}
@@ -117,9 +118,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Write the dev bindings
         run: |
-          test -n "$BETTER_AUTH_SECRET" || { echo "missing repository secret BETTER_AUTH_SECRET"; exit 1; }
-          test -n "$DEV_SEED_KEY" || { echo "missing repository secret DEV_SEED_KEY"; exit 1; }
-          printf 'BETTER_AUTH_SECRET=%s\nDEV_SEED_KEY=%s\n' "$BETTER_AUTH_SECRET" "$DEV_SEED_KEY" > .dev.vars
+          printf 'BETTER_AUTH_SECRET=%s\nDEV_SEED_KEY=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .dev.vars
       - name: Run the browser shard
         run: |
           if [ -n "$BROWSER_SPECS" ]; then
