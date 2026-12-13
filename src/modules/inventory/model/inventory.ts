@@ -4,7 +4,6 @@ export const INVENTORY_PERIODS = ["month", "week", "today", "all"] as const;
 export type InventoryPeriod = (typeof INVENTORY_PERIODS)[number];
 
 export const STOCK_GROUPS = [
-  "material",
   "printed_film",
   "plain_film",
   "supplies",
@@ -14,15 +13,7 @@ export const STOCK_GROUPS = [
 ] as const;
 export type StockGroup = (typeof STOCK_GROUPS)[number];
 
-/** Fine-grained Vạn Phát material sub-groups behind the legacy `material` alias. */
-export const VAN_PHAT_MATERIAL_GROUPS: readonly StockGroup[] = [
-  "printed_film",
-  "plain_film",
-  "supplies",
-  "scrap",
-] as const;
-
-/** Stock tabs on Kho Van Phat: the four Van Phat/pouch groups. `material` stays an API alias only, not a tab. */
+/** Stock tabs on Kho Van Phat: the four Van Phat/pouch groups. */
 export const VAN_PHAT_STOCK_TABS: readonly StockGroup[] = [
   "printed_film",
   "plain_film",
@@ -117,6 +108,11 @@ export function stockGroupOf(
   if (warehouse === "blowing_machine") return "blowing_machine";
   if (!ref.isPair && ref.productGroup === "tui_ngcs") return "pouch_ngcs";
   if (ref.isPair) return "printed_film";
+  // Finished film-based products with no material link (laminated/single-film
+  // pouches and rolls) are converted film stock in van_phat, so they read as
+  // printed_film. pouch_ngcs stays reserved for tui_ngcs; the removed
+  // group=material catch-all is never restored.
+  if (ref.productGroup !== null) return "printed_film";
   switch (ref.materialGroup) {
     case "film":
       return "plain_film";
@@ -127,7 +123,10 @@ export function stockGroupOf(
     case "scrap":
       return "scrap";
     default:
-      return "material";
+      throw new InventoryError(
+        "invalid_group",
+        `unknown material group ${ref.materialGroup ?? "null"}`,
+      );
   }
 }
 
@@ -135,12 +134,7 @@ export function groupMatchesFilter(
   rowGroup: StockGroup,
   filter: StockGroup,
 ): boolean {
-  if (rowGroup === filter) return true;
-  if (filter === "material")
-    return (VAN_PHAT_MATERIAL_GROUPS as readonly StockGroup[]).includes(
-      rowGroup,
-    );
-  return false;
+  return rowGroup === filter;
 }
 
 export function stockStatus(
@@ -200,6 +194,7 @@ export function itemIdParts(itemId: string): string[] {
 const INVENTORY_ERROR_CODES = [
   "item_not_found",
   "invalid_warehouse",
+  "invalid_group",
   "invalid_quantity",
   "no_change",
   "item_unit_missing",

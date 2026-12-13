@@ -130,7 +130,6 @@ function groupLabel(group: StockGroup): string {
   if (group === "blowing_machine")
     return labelFor("accounting_unit", "blowing_machine");
   if (group === "pouch_ngcs") return labelFor("product_group", "tui_ngcs");
-  if (group === "material") return labelFor("accounting_unit", "van_phat");
   return labelFor("stock_group", group);
 }
 

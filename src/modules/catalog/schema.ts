@@ -99,7 +99,7 @@ export const material = sqliteTable(
     name: text("name").notNull(),
     nameKey: text("name_key"),
     fullName: text("full_name"),
-    materialGroup: text("material_group").$type<MaterialGroup>(),
+    materialGroup: text("material_group").$type<MaterialGroup>().notNull(),
     materialSpec: text("material_spec"),
     materialUnit: text("material_unit").$type<MaterialUnit>(),
     widthMm: integer("width_mm"),
@@ -116,7 +116,13 @@ export const material = sqliteTable(
     createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
   },
-  (table) => [uniqueIndex("material_name_key_unique").on(table.nameKey)],
+  (table) => [
+    uniqueIndex("material_name_key_unique").on(table.nameKey),
+    check(
+      "material_group_allowed",
+      sql`${table.materialGroup} in ('film', 'chemical', 'accessory', 'packaging', 'scrap')`,
+    ),
+  ],
 );
 
 export const productComponent = sqliteTable(

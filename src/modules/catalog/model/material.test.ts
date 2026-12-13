@@ -17,9 +17,9 @@ function refusal(run: () => void): string | null {
 
 describe("parseMaterialInput", () => {
   it("trims the name", () => {
-    expect(parseMaterialInput({ name: "  Màng PET 12  " })).toEqual({
-      name: "Màng PET 12",
-    });
+    expect(
+      parseMaterialInput({ name: "  Màng PET 12  ", group: "film" }),
+    ).toEqual({ name: "Màng PET 12", group: "film" });
   });
 
   it("refuses an empty name", () => {
@@ -32,13 +32,19 @@ describe("parseMaterialInput", () => {
 describe("materialChanges", () => {
   it("returns one row when the name changes", () => {
     expect(
-      materialChanges({ name: "Màng PET" }, { name: "Màng PET 12" }),
+      materialChanges(
+        { name: "Màng PET", group: "film" },
+        { name: "Màng PET 12", group: "film" },
+      ),
     ).toEqual([{ field: "name", before: "Màng PET", after: "Màng PET 12" }]);
   });
 
   it("returns nothing when the name stays", () => {
-    expect(materialChanges({ name: "Màng PET" }, { name: "Màng PET" })).toEqual(
-      [],
-    );
+    expect(
+      materialChanges(
+        { name: "Màng PET", group: "film" },
+        { name: "Màng PET", group: "film" },
+      ),
+    ).toEqual([]);
   });
 });

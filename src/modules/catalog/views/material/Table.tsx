@@ -61,13 +61,7 @@ export function MaterialTable({
           <td title={material.name}>
             <span className="cell-primary">{material.name}</span>
           </td>
-          <td>
-            {material.group === null ? (
-              <span className="cell-faint">—</span>
-            ) : (
-              MATERIAL_GROUP_LABEL[material.group]
-            )}
-          </td>
+          <td>{MATERIAL_GROUP_LABEL[material.group]}</td>
           <td title={material.spec ?? undefined}>
             {material.spec ?? <span className="cell-faint">—</span>}
           </td>

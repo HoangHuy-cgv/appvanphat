@@ -114,10 +114,11 @@ function material(
   );
 }
 
-function product(id: string, name: string): void {
+function product(id: string, name: string, group = "tui_ngcs"): void {
+  const ngcs = group === "tui_ngcs";
   db.exec(
     `insert into product (id, code, name, name_key, product_group, print_type, pouch_style, seal_type, closure, features, handle_type, size_class, colour, status, created_at, updated_at) values ` +
-      `('${id}', 'SP-${id}', '${name}', '${name.toLocaleLowerCase("vi")}', 'tui_ngcs', 'silk_screen', 'stand_up_pouch', 'back_center', 'spout', '[]', 'none', 'large', 'red', 'active', 1, 1)`,
+      `('${id}', 'SP-${id}', '${name}', '${name.toLocaleLowerCase("vi")}', '${group}', 'silk_screen', 'stand_up_pouch', 'back_center', 'spout', '[]', 'none', ${ngcs ? "'large'" : "null"}, ${ngcs ? "'red'" : "null"}, 'active', 1, 1)`,
   );
 }
 
@@ -687,16 +688,59 @@ describe("stock groups (Van Phat split)", () => {
     expect(blowing.map((row) => row.id)).toEqual(["m-plain"]);
   });
 
-  it("keeps group=material as an alias matching all four Van Phat sub-groups", async () => {
-    const rows = await balance("?group=material");
-    expect(rows.map((row) => row.id).sort()).toEqual([
-      "m-carton",
-      "m-glue",
-      "m-plain",
+  it("refuses the removed group=material alias", async () => {
+    signIn("accountant");
+    const response = await stockBalance(env, request("?group=material"));
+    expect(response.status).toBe(400);
+    expect(await answered(response)).toEqual({ error: "invalid_group" });
+  });
+
+  it("reads a finished non-NGCS product with no material as printed_film", async () => {
+    product("p-pouch", "Tui mang ghep", "laminated_pouch");
+    ledger({ productId: "p-pouch", unit: "piece", micros: 1_000_000 });
+    const rows = await balance();
+    expect(rowOf(rows, "p-pouch").group).toBe("printed_film");
+    const printed = await balance("?group=printed_film");
+    expect(printed.map((row) => row.id).sort()).toEqual([
       "m-printed:p-1",
-      "m-scr",
-      "m-spout",
+      "p-pouch",
     ]);
+    const pouch = await balance("?group=pouch_ngcs");
+    expect(pouch.map((row) => row.id)).toEqual(["p-1"]);
+  });
+
+  it("adjusts stock for a finished single-film pouch with no material", async () => {
+    product("p-single", "Tui mang don", "single_film_pouch");
+    signIn("accountant");
+    const response = await adjustStock(
+      env,
+      request("", {
+        body: {
+          itemId: "p-single",
+          warehouse: "van_phat",
+          actualQuantity: 25,
+          note: "Seed",
+        },
+      }),
+    );
+    expect(response.status).toBe(201);
+    expect(rowOf(await balance(), "p-single").group).toBe("printed_film");
+  });
+
+  it("still refuses a row with neither a product nor a material group", async () => {
+    let code = "";
+    try {
+      identityOf(
+        { materials: new Map(), products: new Map() },
+        "m-ghost",
+        null,
+        "van_phat",
+        "meter",
+      );
+    } catch (error) {
+      code = (error as { code?: string }).code ?? "";
+    }
+    expect(code).toBe("invalid_group");
   });
 });
 

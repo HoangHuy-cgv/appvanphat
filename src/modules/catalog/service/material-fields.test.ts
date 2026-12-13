@@ -64,7 +64,7 @@ type MaterialBody = {
   code: string;
   name: string;
   fullName: string | null;
-  group: string | null;
+  group: string;
   spec: string | null;
   unit: string | null;
   widthMm: number | null;
@@ -114,27 +114,28 @@ describe("material detail fields", () => {
     expect(listedBody.materials).toEqual([body.material]);
   });
 
-  it("stores no value when the fields are empty and spends no code on a refusal", async () => {
+  it("refuses a create without a group and stores empty spec/unit as no value", async () => {
     signIn("accountant");
-    const created = await createMaterialMaster(env, post({ name: "Màng PET" }));
-    expect(created.status).toBe(201);
-    const body = (await created.json()) as { material: MaterialBody };
-    expect(body.material.code).toBe("NVL-00001");
-    expect(body.material.group).toBeNull();
-    expect(body.material.spec).toBeNull();
-    expect(body.material.unit).toBeNull();
-
     for (const attempt of [
+      { body: { name: "Thiếu nhóm" }, error: "invalid_material_group" },
+      {
+        body: { name: "Nhóm rỗng", group: "" },
+        error: "invalid_material_group",
+      },
+      {
+        body: { name: "Nhóm trắng", group: "   " },
+        error: "invalid_material_group",
+      },
       {
         body: { name: "Sai nhóm", group: "fabric" },
         error: "invalid_material_group",
       },
       {
-        body: { name: "Sai quy cách", spec: "s".repeat(201) },
+        body: { name: "Sai quy cách", group: "film", spec: "s".repeat(201) },
         error: "invalid_material_spec",
       },
       {
-        body: { name: "Sai đơn vị", unit: "box" },
+        body: { name: "Sai đơn vị", group: "film", unit: "box" },
         error: "invalid_material_unit",
       },
     ]) {
@@ -143,7 +144,21 @@ describe("material detail fields", () => {
       expect(await readError(refused)).toBe(attempt.error);
     }
 
-    const next = await createMaterialMaster(env, post({ name: "Keo dán" }));
+    const created = await createMaterialMaster(
+      env,
+      post({ name: "Màng PET", group: "film" }),
+    );
+    expect(created.status).toBe(201);
+    const body = (await created.json()) as { material: MaterialBody };
+    expect(body.material.code).toBe("NVL-00001");
+    expect(body.material.group).toBe("film");
+    expect(body.material.spec).toBeNull();
+    expect(body.material.unit).toBeNull();
+
+    const next = await createMaterialMaster(
+      env,
+      post({ name: "Keo dán", group: "chemical", kind: "adhesive" }),
+    );
     expect(next.status).toBe(201);
     const nextBody = (await next.json()) as { material: MaterialBody };
     expect(nextBody.material.code).toBe("NVL-00002");
@@ -151,7 +166,10 @@ describe("material detail fields", () => {
 
   it("writes one change-log row per changed field on edit", async () => {
     signIn("accountant");
-    const created = await createMaterialMaster(env, post({ name: "Màng PET" }));
+    const created = await createMaterialMaster(
+      env,
+      post({ name: "Màng PET", group: "film" }),
+    );
     const body = (await created.json()) as { material: MaterialBody };
 
     const updated = await updateMaterialMaster(
@@ -169,7 +187,7 @@ describe("material detail fields", () => {
       material: MaterialBody;
       changed: number;
     };
-    expect(updatedBody.changed).toBe(3);
+    expect(updatedBody.changed).toBe(2);
     expect(updatedBody.material.group).toBe("film");
 
     const history = await materialHistory(
@@ -190,10 +208,43 @@ describe("material detail fields", () => {
         }))
         .sort((a, b) => (a.field < b.field ? -1 : 1)),
     ).toEqual([
-      { field: "group", before: null, after: "film" },
       { field: "spec", before: null, after: "khổ 560" },
       { field: "unit", before: null, after: "roll" },
     ]);
+  });
+
+  it("refuses an update that clears the group", async () => {
+    signIn("accountant");
+    const created = await createMaterialMaster(
+      env,
+      post({ name: "Màng PET", group: "film", unit: "roll" }),
+    );
+    const body = (await created.json()) as { material: MaterialBody };
+
+    for (const group of ["", "   ", null]) {
+      const refused = await updateMaterialMaster(
+        env,
+        patch(body.material.id, {
+          name: "Màng PET",
+          group,
+          unit: "roll",
+        }),
+        body.material.id,
+      );
+      expect(refused.status).toBe(400);
+      expect(await readError(refused)).toBe("invalid_material_group");
+    }
+
+    const kept = await updateMaterialMaster(
+      env,
+      patch(body.material.id, {
+        name: "Màng PET",
+        group: "film",
+        unit: "roll",
+      }),
+      body.material.id,
+    );
+    expect(kept.status).toBe(200);
   });
 
   it("keeps structured attributes when the screen posts only name, group, spec, and unit", async () => {
@@ -313,8 +364,11 @@ describe("material detail fields", () => {
 
   it("keeps duplicate_name whole on a clashing rename", async () => {
     signIn("accountant");
-    await createMaterialMaster(env, post({ name: "Màng PET" }));
-    const second = await createMaterialMaster(env, post({ name: "Keo dán" }));
+    await createMaterialMaster(env, post({ name: "Màng PET", group: "film" }));
+    const second = await createMaterialMaster(
+      env,
+      post({ name: "Keo dán", group: "chemical", kind: "adhesive" }),
+    );
     const secondBody = (await second.json()) as { material: MaterialBody };
 
     const clash = await updateMaterialMaster(
@@ -357,7 +411,10 @@ describe("optimistic locking on material edits", () => {
 
   it("accepts a fresh token, rejects a stale token with 409, and lets an omitted token through", async () => {
     signIn("accountant");
-    const created = await createMaterialMaster(env, post({ name: "Màng PET" }));
+    const created = await createMaterialMaster(
+      env,
+      post({ name: "Màng PET", group: "film" }),
+    );
     expect(created.status).toBe(201);
     const createdBody = (await created.json()) as { material: MaterialBody };
     const materialId = createdBody.material.id;

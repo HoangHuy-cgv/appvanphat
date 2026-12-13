@@ -304,7 +304,7 @@ export type CatalogMaterial = {
   code: string;
   name: string;
   fullName: string | null;
-  group: MaterialGroup | null;
+  group: MaterialGroup;
   unit: MaterialUnit | null;
   kind: string | null;
   active: boolean;
@@ -315,7 +315,7 @@ type MaterialRow = {
   code: string;
   name: string;
   full_name: string | null;
-  material_group: MaterialGroup | null;
+  material_group: MaterialGroup;
   material_unit: MaterialUnit | null;
   kind: string | null;
   status: string;

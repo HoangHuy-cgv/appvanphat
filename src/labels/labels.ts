@@ -262,6 +262,7 @@ export const LABELS = {
     invalid_employee_phone: "Số điện thoại không hợp lệ",
     invalid_film_sale: "Phiếu bán màng không hợp lệ",
     invalid_film_sale_state: "Trạng thái phiếu bán màng không cho phép thao tác",
+    invalid_group: "Nhóm kho không hợp lệ",
     invalid_id: "Mã định danh trên đường dẫn không hợp lệ",
     invalid_kind: "Loại phiếu không hợp lệ",
     invalid_lanes: "Khổ màng vào nhỏ hơn khổ thành phẩm",

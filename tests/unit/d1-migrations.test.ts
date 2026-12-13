@@ -504,3 +504,67 @@ describe("d1 migration preconditions on sqlite", () => {
     db.close();
   });
 });
+
+describe("d1 migration 0069 material_group mandatory on sqlite", () => {
+  it("backfills null, empty, and whitespace groups to accessory and blocks invalid writes", async () => {
+    const files = await migrationFiles();
+    const db = new DatabaseSync(":memory:");
+    db.exec("PRAGMA foreign_keys = OFF");
+    for (const file of files) {
+      if (file > "0068_drop_sales_order_line_quantity.sql") break;
+      applyThrough(db, file);
+    }
+    db.exec(
+      "insert into material (id, code, name, name_key, material_group, material_unit, status, created_at, updated_at) values " +
+        "('m-null', 'NVL-NULL', 'Null group', 'null group', NULL, 'meter', 'active', 1, 1), " +
+        "('m-empty', 'NVL-EMPTY', 'Empty group', 'empty group', '', 'meter', 'active', 1, 1), " +
+        "('m-ws', 'NVL-WS', 'WS group', 'ws group', '   ', 'meter', 'active', 1, 1), " +
+        "('m-film', 'NVL-FILM', 'Film ok', 'film ok', 'film', 'meter', 'active', 1, 1)",
+    );
+    applyThrough(db, "0069_material_group_mandatory.sql");
+    const groups = db
+      .prepare("select id, material_group as g from material order by id")
+      .all() as { id: string; g: string }[];
+    expect(groups).toEqual([
+      { id: "m-empty", g: "accessory" },
+      { id: "m-film", g: "film" },
+      { id: "m-null", g: "accessory" },
+      { id: "m-ws", g: "accessory" },
+    ]);
+    const notNull = db
+      .prepare(
+        "select [notnull] as nn from pragma_table_info('material') where name = 'material_group'",
+      )
+      .get() as { nn: number };
+    expect(notNull.nn).toBe(1);
+    expect(() =>
+      db.exec(
+        "insert into material (id, code, name, created_at, updated_at) values ('x', 'NVL-X', 'No group', 1, 1)",
+      ),
+    ).toThrow();
+    expect(() =>
+      db.exec(
+        "insert into material (id, code, name, name_key, material_group, material_unit, status, created_at, updated_at) values " +
+          "('y', 'NVL-Y', 'Bad', 'bad', 'fabric', 'meter', 'active', 1, 1)",
+      ),
+    ).toThrow();
+    expect(() =>
+      db.exec("update material set material_group = '' where id = 'm-film'"),
+    ).toThrow();
+    expect(() =>
+      db.exec("update material set material_group = '   ' where id = 'm-film'"),
+    ).toThrow();
+    for (const group of [
+      "film",
+      "chemical",
+      "accessory",
+      "packaging",
+      "scrap",
+    ]) {
+      db.exec(
+        `update material set material_group = '${group}' where id = 'm-film'`,
+      );
+    }
+    db.close();
+  });
+});
