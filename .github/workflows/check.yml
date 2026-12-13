@@ -233,7 +233,7 @@ jobs:
               echo "No app change, so the browser suite is skipped."
             fi
           fi
-          if [ "$EVENT_NAME" = "pull_request" ] && printf '%s\n' "$changed" | grep -qE '^(src/modules/[^/]+/views/|app/|public/)'; then
+          if [ "$EVENT_NAME" = "pull_request" ] && [ "$(printf '%s\n' "$changed" | node scripts/pr-ui-scope.mjs)" = "ui=true" ]; then
             ui=true
           fi
           if [ "$EVENT_NAME" = "push" ] && [ -n "$changed" ] && printf '%s\n' "$changed" | grep -qvE '^(docs/)|\.md$'; then
