@@ -14,7 +14,7 @@ import {
   reportsFor,
 } from "./lib/d1-migrations.mjs";
 import { planMaterialSpecBackfill } from "./lib/parse-material-spec.mjs";
-import { migrationFiles, pendingNames } from "./control-v3/schema.mjs";
+import { migrationFiles, pendingNames } from "./lib/schema.mjs";
 
 const require = createRequire(import.meta.url);
 const cfBin =

@@ -23,7 +23,7 @@ Temporary password `VanPhat!2026` until changed. `control-v3` mints dev sessions
 
 ## Verify a screen
 
-UI journeys: targeted Playwright E2E is the single source of truth. Run one spec locally, never the whole suite: `ALLOW_LOCAL_E2E=1 pnpm test:e2e <spec>` (for example `tests/e2e/sales.spec.ts -g "@S1"`).
+UI journeys: targeted Playwright E2E is the single source of truth. Run one spec locally, never the whole suite: `ALLOW_LOCAL_E2E=1 pnpm test:e2e <spec>` (for example `tests/e2e/sales.spec.ts -g "@S1"`). Sidebar label coverage lives in `tests/e2e/nav-labels.spec.ts` (every sidebar destination lands on its declared screen).
 
 Before/after screenshots: `node scripts/control-v3.mjs doctor --isolated --fresh`, then `node scripts/control-v3.mjs snapshot <route> --isolated --phone <phone> --expect-screen "<name>" --expect-no-text "Không có quyền" [--click <testid> --before]`. `--isolated` boots ephemeral Vite/D1 on a per-run `state-control-<runId>` dir, migrates, auto-seeds, and tears down. Pass `--viewport 390x844` for the mobile path.
 

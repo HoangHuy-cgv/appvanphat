@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import path from "node:path";
 
-import { resolveDatabaseName } from "./control-v3/worktree.mjs";
+import { resolveDatabaseName } from "./lib/worktree.mjs";
 import { portOffset } from "./e2e-port.mjs";
 import {
   bootIsolatedServer,

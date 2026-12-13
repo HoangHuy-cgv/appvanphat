@@ -6,8 +6,8 @@ import {
   databaseUuid,
   migrationFiles,
   runSql,
-} from "./control-v3/schema.mjs";
-import { resolveDatabaseName } from "./control-v3/worktree.mjs";
+} from "./lib/schema.mjs";
+import { resolveDatabaseName } from "./lib/worktree.mjs";
 import { formatReportLine, reportsFor } from "./lib/d1-migrations.mjs";
 import { planMaterialSpecBackfill } from "./lib/parse-material-spec.mjs";
 

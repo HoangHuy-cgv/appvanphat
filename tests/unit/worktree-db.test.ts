@@ -5,7 +5,7 @@ import {
   describeTarget,
   resolveDatabaseName,
   worktreeScope,
-} from "../../scripts/control-v3/worktree.mjs";
+} from "../../scripts/lib/worktree.mjs";
 
 describe("worktree database isolation", () => {
   it("keeps the default database name exactly as today", () => {

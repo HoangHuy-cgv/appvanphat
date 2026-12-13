@@ -52,6 +52,7 @@ export const E2E_SHARDS = [
     SPEC("partner-authority", 16.8),
     SPEC("toolbar-single-row", 12.0),
     SPEC("catalog-screen-access", 9.2),
+    SPEC("nav-labels", 8.0),
     SPEC("tool-charge", 7.6),
     SPEC("order-pdf-polish-proof", 4.7),
     SPEC("sign-in-lockout", 2.8),
