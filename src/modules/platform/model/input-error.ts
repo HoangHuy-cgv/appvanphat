@@ -1,3 +1,5 @@
+import { isRecord } from "./record.ts";
+
 export class InputError extends Error {
   readonly code: string;
   readonly status = 400;
@@ -11,12 +13,8 @@ export class InputError extends Error {
 
 export function isInputError(error: unknown): error is InputError {
   if (error instanceof InputError) return true;
-  if (typeof error !== "object" || error === null) return false;
-  const candidate = error as {
-    code?: unknown;
-    name?: unknown;
-    status?: unknown;
-  };
+  if (!isRecord(error)) return false;
+  const candidate = error;
   return (
     candidate.name === "InputError" &&
     candidate.status === 400 &&

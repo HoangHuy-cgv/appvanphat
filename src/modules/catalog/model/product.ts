@@ -1,6 +1,6 @@
 import type { BomLineRow } from "./bom.ts";
 import { displayName } from "./name.ts";
-import { isOneOf, isRecord } from "./record.ts";
+import { isOneOf, isRecord } from "../../platform/model/record.ts";
 import { optionalText } from "./text.ts";
 
 export const PRODUCT_GROUPS = [

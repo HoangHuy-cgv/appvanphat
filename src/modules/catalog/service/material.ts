@@ -5,6 +5,7 @@ import type { ActionCode } from "../../access/public.ts";
 import {
   isInputError,
   allocateCode,
+  isRecord,
   listChanges,
   recordChange,
   recordFields,
@@ -13,7 +14,6 @@ import {
   type Env,
 } from "../../platform/public.ts";
 import { isNameKeyConflict, nameKey } from "../model/name.ts";
-import { isRecord } from "../model/record.ts";
 import {
   MATERIAL_ATTRIBUTE_KEYS,
   MaterialError,

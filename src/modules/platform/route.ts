@@ -3,6 +3,7 @@ import type { Context, Next } from "hono";
 import type { Env } from "./service/auth.ts";
 
 import { InputError } from "./model/input-error.ts";
+import { isRecord } from "./model/record.ts";
 
 export { InputError } from "./model/input-error.ts";
 
@@ -67,13 +68,13 @@ export async function readBody(
   } catch {
     throw new InputError("invalid_body", "the request body is not valid JSON");
   }
-  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+  if (!isRecord(parsed)) {
     throw new InputError(
       "invalid_body",
       "the request body must be a JSON object",
     );
   }
-  return parsed as Record<string, unknown>;
+  return parsed;
 }
 
 const MAX_PARAM_LENGTH = 200;

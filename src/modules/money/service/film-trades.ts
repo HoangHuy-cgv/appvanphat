@@ -27,6 +27,7 @@ import {
 } from "../../cash/public.ts";
 import {
   isInputError,
+  MICROS,
   readBody,
   recordChange,
   textOrNull,
@@ -49,8 +50,6 @@ import {
   unauthorized,
 } from "./session.ts";
 import { moneyFail } from "./vouchers.ts";
-
-const MICROS = 1_000_000;
 
 function quantityOf(micros: number): number {
   return Number(micros) / MICROS;

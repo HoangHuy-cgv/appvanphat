@@ -1,4 +1,8 @@
-import { readIdempotencyKey, type Env } from "../../platform/public.ts";
+import {
+  isRecord,
+  readIdempotencyKey,
+  type Env,
+} from "../../platform/public.ts";
 import {
   cancelDeliveryDraft,
   confirmDelivery as confirmDeliveryRecord,
@@ -15,7 +19,6 @@ import {
   readBody,
   withSession,
 } from "./session.ts";
-import { isRecord } from "../model/record.ts";
 
 function parseLines(
   raw: unknown,

@@ -1,5 +1,5 @@
 import type { Env } from "../../platform/public.ts";
-import { staleEditResponse } from "../../platform/public.ts";
+import { isOneOf, isRecord, staleEditResponse } from "../../platform/public.ts";
 import {
   allocateCode,
   listChanges,
@@ -27,7 +27,6 @@ import {
   ProductionError,
   type WorkOrderOrigin,
 } from "../model/production.ts";
-import { isOneOf, isRecord } from "../model/record.ts";
 import {
   currentStageOf,
   planFor,

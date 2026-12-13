@@ -1,3 +1,5 @@
+import { isOneOf } from "./record.ts";
+
 const CHANGE_ENTITIES = [
   "employee",
   "material",
@@ -66,11 +68,8 @@ function optionalText(value: unknown, label: string): string | null {
 }
 
 function parseEntity(value: unknown): ChangeEntity {
-  if (
-    typeof value === "string" &&
-    (CHANGE_ENTITIES as readonly string[]).includes(value)
-  ) {
-    return value as ChangeEntity;
+  if (isOneOf(CHANGE_ENTITIES, value)) {
+    return value;
   }
   throw new ChangeLogError(
     "empty_entity",

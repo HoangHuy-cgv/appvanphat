@@ -61,7 +61,9 @@ describe("work step plan", () => {
 describe("quantities", () => {
   it("keeps a piece quantity whole and allows metres to carry decimals", () => {
     expect(parseQuantityMicros("1000", "piece")).toBe(1_000_000_000);
-    expect(() => parseQuantityMicros("1.5", "piece")).toThrow("whole number");
+    expect(() => parseQuantityMicros("1.5", "piece")).toThrow(
+      "a whole-unit quantity must be an integer",
+    );
     expect(parseQuantityMicros("1200.5", "meter")).toBe(1_200_500_000);
     expect(parseQuantityMicros("0", "meter", true)).toBe(0);
     expect(() => parseQuantityMicros("0", "meter")).toThrow("above zero");

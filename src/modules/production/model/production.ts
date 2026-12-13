@@ -1,6 +1,7 @@
-import { isOneOf } from "./record.ts";
+import { MICROS, parseMicrosQuantity } from "../../platform/model/micros.ts";
+import { isOneOf } from "../../platform/model/record.ts";
 
-export const MICROS = 1_000_000;
+export { MICROS };
 
 export type StockUnit = "meter" | "kg" | "piece" | "roll";
 
@@ -133,24 +134,13 @@ export function parseQuantityMicros(
   unit: StockUnit,
   allowZero = false,
 ): number {
-  const number = typeof value === "string" ? Number(value.trim()) : value;
-  if (typeof number !== "number" || !Number.isFinite(number) || number < 0) {
-    throw new ProductionError(
-      "invalid_quantity",
-      "a quantity is a finite number",
-    );
-  }
-  const micros = Math.round(number * MICROS);
-  if (!allowZero && micros === 0) {
-    throw new ProductionError("invalid_quantity", "a quantity is above zero");
-  }
-  if (isWholeUnit(unit) && micros % MICROS !== 0) {
-    throw new ProductionError(
-      "invalid_quantity",
-      `a ${unit} quantity is a whole number`,
-    );
-  }
-  return micros;
+  return parseMicrosQuantity(value, {
+    allowZero,
+    wholeOnly: isWholeUnit(unit),
+    fail: (message) => {
+      throw new ProductionError("invalid_quantity", message);
+    },
+  });
 }
 
 export type StepPlanInput = {

@@ -1,4 +1,8 @@
-export const MICROS = 1_000_000;
+import { MICROS, parseMicrosQuantity } from "../../platform/model/micros.ts";
+import { isOneOf, isRecord } from "../../platform/model/record.ts";
+
+export { MICROS };
+export { isOneOf, isRecord };
 
 export const PURCHASE_ORIGINS = ["order", "stock"] as const;
 export type PurchaseOrigin = (typeof PURCHASE_ORIGINS)[number];
@@ -133,18 +137,6 @@ export function member<T extends string>(
   return typeof value === "string" && values.some((entry) => entry === value);
 }
 
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
-export function isOneOf<T extends string | number>(
-  list: readonly T[],
-  value: unknown,
-): value is T {
-  if (typeof value !== "string" && typeof value !== "number") return false;
-  return list.some((entry) => entry === value);
-}
-
 function checkEnum<T extends string>(
   values: readonly T[],
   code: SupplyErrorCode,
@@ -198,36 +190,13 @@ export function parseMicros(
   unit: StockUnit,
   allowZero = false,
 ): number {
-  const num = typeof value === "string" ? Number(value.trim()) : value;
-  if (
-    typeof num !== "number" ||
-    !Number.isFinite(num) ||
-    num < 0 ||
-    (!allowZero && num === 0)
-  ) {
-    throw new SupplyError(
-      "invalid_quantity",
-      "quantity must be a finite number above zero",
-    );
-  }
-  const scaled = num * MICROS;
-  const micros = Math.round(scaled);
-  if (Math.abs(scaled - micros) > 1e-4) {
-    throw new SupplyError(
-      "invalid_quantity",
-      "quantity supports at most 6 decimal places",
-    );
-  }
-  if (wholeUnit(unit) && micros % MICROS !== 0) {
-    throw new SupplyError("invalid_quantity", `${unit} takes a whole quantity`);
-  }
-  if (!Number.isSafeInteger(micros)) {
-    throw new SupplyError(
-      "invalid_quantity",
-      "Số lượng vượt quá giới hạn số nguyên an toàn",
-    );
-  }
-  return micros;
+  return parseMicrosQuantity(value, {
+    allowZero,
+    wholeOnly: wholeUnit(unit),
+    fail: (message) => {
+      throw new SupplyError("invalid_quantity", message);
+    },
+  });
 }
 
 export function parsePrice(value: unknown): number {

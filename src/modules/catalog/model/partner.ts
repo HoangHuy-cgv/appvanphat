@@ -1,5 +1,5 @@
 import { displayName, legalName } from "./name.ts";
-import { isRecord } from "./record.ts";
+import { isRecord } from "../../platform/model/record.ts";
 import { optionalText } from "./text.ts";
 
 export const PAYMENT_MODES = ["prepaid", "postpaid", "credit"] as const;

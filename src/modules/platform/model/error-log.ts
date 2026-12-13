@@ -1,3 +1,5 @@
+import { isRecord } from "./record.ts";
+
 export type ErrorSource = "server" | "client";
 
 export type StructuredErrorLog = {
@@ -43,32 +45,32 @@ export function truncateText(value: string, maxLength: number): string {
 }
 
 function errorNameOf(error: unknown): string {
-  if (typeof error === "object" && error !== null && "name" in error) {
-    const name = (error as { name?: unknown }).name;
+  if (isRecord(error)) {
+    const name = error.name;
     if (typeof name === "string" && name.trim() !== "") return name;
   }
   return "UnknownError";
 }
 
 function errorCodeOf(error: unknown): string {
-  if (typeof error === "object" && error !== null && "code" in error) {
-    const code = (error as { code?: unknown }).code;
+  if (isRecord(error)) {
+    const code = error.code;
     if (typeof code === "string" && CODE_PATTERN.test(code)) return code;
   }
   return "internal_error";
 }
 
 function errorMessageOf(error: unknown): string {
-  if (typeof error === "object" && error !== null && "message" in error) {
-    const message = (error as { message?: unknown }).message;
+  if (isRecord(error)) {
+    const message = error.message;
     if (typeof message === "string" && message !== "") return message;
   }
   return String(error);
 }
 
 function errorStackOf(error: unknown): string | undefined {
-  if (typeof error === "object" && error !== null && "stack" in error) {
-    const stack = (error as { stack?: unknown }).stack;
+  if (isRecord(error)) {
+    const stack = error.stack;
     if (typeof stack === "string" && stack.trim() !== "") return stack;
   }
   return undefined;
@@ -116,10 +118,10 @@ function reportPathOf(value: unknown): string {
 export function parseClientErrorReport(
   body: unknown,
 ): ClientErrorReport | null {
-  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+  if (!isRecord(body)) {
     return null;
   }
-  const candidate = body as Record<string, unknown>;
+  const candidate = body;
   if (
     typeof candidate.message !== "string" ||
     candidate.message.trim() === ""

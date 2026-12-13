@@ -14,9 +14,14 @@ import {
   updateVoucherStateRow,
   type ScrapSaleRow,
 } from "../../cash/public.ts";
-import { allocateCode, recordChange, type Env } from "../../platform/public.ts";
 import {
+  allocateCode,
   isOneOf,
+  MICROS,
+  recordChange,
+  type Env,
+} from "../../platform/public.ts";
+import {
   member,
   parseMicros,
   STOCK_WAREHOUSES,
@@ -127,7 +132,7 @@ export function scrapSaleViewsOf(
       materialCode: material?.code ?? row.materialId,
       materialName: material?.name ?? row.materialId,
       warehouse: parseWarehouse(row.warehouse),
-      quantity: Number(row.quantityMicros) / 1_000_000,
+      quantity: Number(row.quantityMicros) / MICROS,
       amount: row.amount,
       note: row.note,
       state: parseScrapState(row.state),

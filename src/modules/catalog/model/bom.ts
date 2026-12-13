@@ -1,5 +1,5 @@
+import { isRecord } from "../../platform/model/record.ts";
 import type { ProductGroup } from "./product.ts";
-import { isRecord } from "./record.ts";
 
 export type BomUnit = "kg" | "meter" | "piece";
 

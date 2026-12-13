@@ -1,10 +1,7 @@
 import type { CatalogMaterial, CatalogProduct } from "../../catalog/public.ts";
+import { MICROS } from "../../platform/public.ts";
 import type { OrderLineView } from "../../sales/public.ts";
-import {
-  MICROS,
-  type PurchaseLineKind,
-  type StockUnit,
-} from "../../supply/public.ts";
+import { type PurchaseLineKind, type StockUnit } from "../../supply/public.ts";
 
 const PRINTED_FILM_WASTE_PERCENT = 2;
 

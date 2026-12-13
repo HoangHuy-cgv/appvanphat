@@ -1,3 +1,5 @@
+import { isOneOf } from "../../platform/model/record.ts";
+
 export const VOUCHER_KINDS = ["receive", "pay"] as const;
 export type VoucherKind = (typeof VOUCHER_KINDS)[number];
 
@@ -327,7 +329,13 @@ export function parseCategoryOf(
       `${raw} is not offered by the ordinary payment form`,
     );
   }
-  return spec.code as VoucherCategory;
+  if (!isOneOf(VOUCHER_CATEGORIES, spec.code)) {
+    throw new MoneyError(
+      "invalid_category",
+      `${String(raw)} is not a category for ${kind}`,
+    );
+  }
+  return spec.code;
 }
 
 export function categoryAccountCode(

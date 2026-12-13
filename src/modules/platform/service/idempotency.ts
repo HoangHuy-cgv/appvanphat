@@ -1,4 +1,5 @@
 import type { Env } from "./auth.ts";
+import { isRecord } from "../model/record.ts";
 
 const IDEMPOTENCY_SERIES = "idempotency";
 const MAX_REQUEST_ID = 200;
@@ -28,9 +29,9 @@ export function readIdempotencyKey(request: Request): string | null {
 export type RunResult = { meta?: { changes: unknown } };
 
 export function runChanges(result: unknown): number {
-  if (result === null || typeof result !== "object") return 0;
-  const meta = (result as RunResult).meta;
-  if (meta === null || typeof meta !== "object") return 0;
+  if (!isRecord(result)) return 0;
+  const meta = result.meta;
+  if (!isRecord(meta)) return 0;
   const raw = meta.changes;
   if (typeof raw !== "number" && typeof raw !== "string") return 0;
   if (typeof raw === "string" && raw.trim() === "") return 0;

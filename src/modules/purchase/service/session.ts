@@ -16,6 +16,7 @@ import {
   type Env,
 } from "../../platform/public.ts";
 import { SupplyError } from "../../supply/public.ts";
+import { isRecord } from "../../platform/public.ts";
 
 export type PurchaseSession = EmployeeSession;
 
@@ -23,9 +24,7 @@ export function allowed(session: PurchaseSession, action: ActionCode): boolean {
   return can(session.role, action) === "allow";
 }
 
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
+export { isRecord };
 
 export function seesPrices(session: PurchaseSession): boolean {
   return (
