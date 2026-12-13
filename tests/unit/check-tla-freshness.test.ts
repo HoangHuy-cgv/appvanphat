@@ -35,8 +35,8 @@ const COVERED_FILES = [
 ];
 
 const MODELS = [
-  ".agents/skills/cash-voucher-invariants/CashVoucherLifecycle.tla",
-  ".agents/skills/order-production-delivery-invariants/model/OrderProductionDelivery.tla",
+  "specs/tla/cash-voucher-invariants/CashVoucherLifecycle.tla",
+  "specs/tla/order-production-delivery-invariants/model/OrderProductionDelivery.tla",
 ];
 
 const fixtures: string[] = [];
@@ -155,7 +155,7 @@ describe("check-tla-freshness fixtures", () => {
   it("fails when a model changes after the proof", () => {
     const dir = fixtureRoot();
     const changedModel =
-      ".agents/skills/cash-voucher-invariants/CashVoucherLifecycle.tla";
+      "specs/tla/cash-voucher-invariants/CashVoucherLifecycle.tla";
     writeFixtureFile(dir, changedModel, "---- changed model ----\n");
     const result = run(dir);
     expect(result.status).toBe(1);

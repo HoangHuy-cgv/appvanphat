@@ -37,10 +37,11 @@ export const COVERED_FILES = [
   "src/modules/sales/service/deliveries.ts",
   "src/modules/supply/service/stock.ts",
 ];
-const DIRS = [
-  ".agents/skills/cash-voucher-invariants",
-  ".agents/skills/order-production-delivery-invariants/model",
+export const MODEL_DIRS = [
+  "specs/tla/cash-voucher-invariants",
+  "specs/tla/order-production-delivery-invariants/model",
 ];
+const DIRS = MODEL_DIRS;
 
 function sha16(file) {
   return createHash("sha256")
@@ -134,24 +135,24 @@ export function checkFreshness(rootDir = root) {
 }
 
 // Guarded configs only: the ones asserting the fixed design, never *-broken / v1-*.
-const TLC_RUNS = [
+export const TLC_RUNS = [
   [
-    ".agents/skills/cash-voucher-invariants",
+    "specs/tla/cash-voucher-invariants",
     "CashVoucherRefundDirectFull.cfg",
     "CashVoucherRefundDirect.tla",
   ],
   [
-    ".agents/skills/cash-voucher-invariants",
+    "specs/tla/cash-voucher-invariants",
     "CashVoucherAllocateRecheck.cfg",
     "CashVoucherAllocate.tla",
   ],
   [
-    ".agents/skills/cash-voucher-invariants",
+    "specs/tla/cash-voucher-invariants",
     "CashVoucherLifecycle.cfg",
     "CashVoucherLifecycle.tla",
   ],
   [
-    ".agents/skills/order-production-delivery-invariants/model",
+    "specs/tla/order-production-delivery-invariants/model",
     "v2-fixed.cfg",
     "OrderProductionDelivery.tla",
   ],

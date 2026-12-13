@@ -3,11 +3,18 @@
 // gate. It fails when the two lines a reviewer needs are missing or empty, when
 // the evidence is only a self-report, or when the type-specific proof is absent.
 //
-// The "Bằng chứng" line proves with EITHER:
+// The "Bằng chứng" line proves with ANY of:
 //   (a) a real artifact or test path under .audit/, /srv/dev/artifacts/,
 //       Shared/artifacts/, docs/proof/, or tests/, OR
 //   (b) a same-repo GitHub Actions run URL paired with a head SHA
 //       (7-40 hex chars; must match PR_HEAD_SHA when PR_HEAD_SHA is set).
+//       Same-repo artifact URLs
+//       (.../actions/runs/<runId>/artifacts/<artifactId>) count as run URLs
+//       and need the same paired SHA (runInspector still runs when set), OR
+//   (c) a GitHub PR pasted image/attachment URL
+//       (github.com/user-attachments/assets|files, user-images or
+//       private-user-images.githubusercontent.com), bare or inside
+//       `![alt](url)` / `<img src="url">`.
 // Every cited artifact path must exist and be non-empty, or the job fails
 // naming the missing path — a path string alone is not proof. docs/proof/ is
 // the durable root: unlike .audit/ (gitignored), it is tracked, so the CI
@@ -54,7 +61,9 @@ const ARTIFACT_PATH_PATTERN =
   /(?:^|[\s("'])(\.audit\/[^\s)"']+|\/srv\/dev\/artifacts\/[^\s)"']+|Shared\/artifacts\/[^\s)"']+|docs\/proof\/[^\s)"']+|tests\/[^\s)"']+)/;
 const ARTIFACT_PATH_PATTERN_G = new RegExp(ARTIFACT_PATH_PATTERN.source, "g");
 
-const ANY_URL_PATTERN = /https?:\/\/[^\s)"']+/g;
+const ANY_URL_PATTERN = /https?:\/\/[^\s)"'<>`]+/g;
+const ATTACHMENT_URL_PATTERN =
+  /^https:\/\/(?:github\.com\/user-attachments\/(?:assets|files)\/|(?:private-)?user-images\.githubusercontent\.com\/)/;
 const SAME_REPO_RUN_PREFIX =
   /^https:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/actions\/runs\/(\d+)/;
 const SAME_REPO_LINK_PREFIX =
@@ -109,13 +118,19 @@ function defaultFileState(root) {
 }
 
 // Split every URL on the evidence line into same-repo CI run URLs (proof
-// candidates) and foreign URLs (anything off this repo). Same-repo links that
-// are not CI run URLs (a pull link, a file link) are ignored: they are no
-// proof on their own, and they do not fail the line either.
+// candidates, including .../artifacts/<id> URLs), pasted PR attachment URLs
+// (proof candidates), and foreign URLs (anything off this repo). Same-repo
+// links that are not CI run URLs (a pull link, a file link) are ignored: they
+// are no proof on their own, and they do not fail the line either.
 function splitUrls(evidence, expectedRepo) {
   const sameRepoRuns = [];
+  const attachments = [];
   const foreign = [];
   for (const url of evidence.match(ANY_URL_PATTERN) ?? []) {
+    if (ATTACHMENT_URL_PATTERN.test(url)) {
+      attachments.push(url);
+      continue;
+    }
     const run = SAME_REPO_RUN_PREFIX.exec(url);
     if (run) {
       if (`${run[1]}/${run[2]}`.toLowerCase() === expectedRepo.toLowerCase()) {
@@ -133,7 +148,7 @@ function splitUrls(evidence, expectedRepo) {
       foreign.push(url);
     }
   }
-  return { sameRepoRuns, foreign };
+  return { sameRepoRuns, attachments, foreign };
 }
 
 function lineShas(evidenceWithoutUrls) {
@@ -218,7 +233,10 @@ export function checkEvidence(body, options = {}) {
 
   const evidence = lineValue(lines, "Bằng chứng") ?? "";
   if (evidence.length >= 10) {
-    const { sameRepoRuns, foreign } = splitUrls(evidence, expectedRepo);
+    const { sameRepoRuns, attachments, foreign } = splitUrls(
+      evidence,
+      expectedRepo,
+    );
     if (foreign.length > 0) {
       failures.push(
         `dòng "Bằng chứng" chỉ chấp nhận URL run CI của repo ${expectedRepo}; URL ngoài repo không tính: ${foreign[0]}`,
@@ -277,10 +295,12 @@ export function checkEvidence(body, options = {}) {
         }
       }
       const runProof = sameRepoRuns.length > 0 && runsOk;
+      const attachmentProof = attachments.length > 0;
       // Every cited path must exist and be non-empty, even next to a valid
-      // run URL: a missing file cannot hide behind a good run, nor a bad run
-      // behind a good file. The run URL stays a valid proof on its own for
-      // evidence lines that cite no file at all.
+      // run URL or pasted screenshot: a missing file cannot hide behind a
+      // good run, nor a bad run behind a good file. The run URL or pasted
+      // PR attachment stays a valid proof on its own for evidence lines
+      // that cite no file at all.
       const checkFile =
         fileChecker ?? defaultFileState(options.root ?? process.cwd());
       for (const cited of artifactPathsOf(evidence)) {
@@ -293,9 +313,9 @@ export function checkEvidence(body, options = {}) {
           failures.push(`dòng "Bằng chứng" nêu artifact rỗng: ${cited}`);
         }
       }
-      if (path === null && !runProof) {
+      if (path === null && !runProof && !attachmentProof) {
         failures.push(
-          'dòng "Bằng chứng" phải nêu target thật: đường dẫn artifact/test (.audit/, /srv/dev/artifacts/, Shared/artifacts/, docs/proof/, tests/) hoặc URL run CI cùng repo kèm head SHA; self-report không đủ',
+          'dòng "Bằng chứng" phải nêu target thật: đường dẫn artifact/test (.audit/, /srv/dev/artifacts/, Shared/artifacts/, docs/proof/, tests/), URL run CI cùng repo kèm head SHA, hoặc ảnh/file đính kèm PR (user-attachments/user-images); self-report không đủ',
         );
       }
     }

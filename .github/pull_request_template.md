@@ -2,7 +2,7 @@
 
 - Điều kiện đúng đã chốt với Huy (từ brief):
 - Loại: bug-fix | feature | perf | refactor | docs | ci | investigation
-- Bằng chứng: URL/artifact path/ảnh + lệnh và exit code. Self-report không đủ.
+- Bằng chứng: URL/artifact path/ảnh + lệnh và exit code. Dán ảnh trước/sau trực tiếp vào mô tả PR (`user-attachments`) hoặc link artifact cùng repo + head SHA; không commit ảnh/PDF/binary vào `docs/proof/` (chỉ `.md`/`.txt`). Self-report không đủ. `.audit/` là thư mục tạm local, không phải bằng chứng PR duy nhất.
 - Repro trước: (chỉ bug-fix) lệnh và kết quả fail
 - Sau: (chỉ bug-fix) cùng lệnh và kết quả pass
 - Số đo: (chỉ perf) trước → sau, cùng harness

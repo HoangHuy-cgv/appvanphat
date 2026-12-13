@@ -5,54 +5,36 @@ rules they can; this file holds the judgment they cannot, and points to the rest
 
 ## Commands
 
-- `node scripts/wt-start.mjs <branch> [--parallel]` - switch or create a worktree (reuses the warm `baobivanphat-v3-ui-hot` worktree by default, auto-syncs `.dev.vars` and deps). Use `--cleanup <branch>` after merge.
-- `node scripts/pr-open.mjs --title ... --type ... --done-check ... --evidence ... [--before-after ...] [--draft] [--auto-merge]` - validate PR evidence locally against `scripts/check-pr-evidence.mjs` before creating or updating the PR.
-- `pnpm check:fast` - local fast gate (static checks, typecheck, lint, build; skips full unit suite). Pair with targeted `pnpm exec vitest run <affected-files>` and targeted E2E (`ALLOW_LOCAL_E2E=1 pnpm test:e2e <spec>`) or `control-v3` during local iteration.
-- `pnpm check` - every gate including the full unit suite; leave full `pnpm check` and the 4-shard `browser` E2E suite to GitHub CI unless changing shared infra/config. Use `node scripts/check.mjs --docs-only` for docs.
+- `node scripts/wt-start.mjs <branch> [--parallel]` - worktree per job; `--cleanup <branch>` after merge.
+- `node scripts/pr-open.mjs --title ... --type ... --done-check ... --evidence ...` - validates evidence via `check-pr-evidence.mjs`.
+- `pnpm check:fast` - local static gates; pair with targeted `vitest run <files>`. Full `pnpm check` + 4-shard E2E stay on CI.
 - `pnpm labels` - regenerate `src/labels/labels.ts` from `docs/business/glossary.md`.
-- `node scripts/check-refusals.mjs` - refusal codes, their messages, and the shrinking untested list.
-- `pnpm test:e2e <spec>` - one browser spec; on Linux it also needs `ALLOW_LOCAL_E2E=1`.
-- `pnpm db:migrate` - apply `drizzle/*.sql` in order to the local dev database.
-- `node scripts/control-v3.mjs doctor` - check the dev instance before driving the UI.
-- `node scripts/control-v3.mjs snapshot|console|network-log --out <dir>` - runtime evidence.
-- `node scripts/control-v3.mjs snapshot <route> --click|--fill|--select|--press ...` - drive a form with repeatable actions in command-line order.
+- `pnpm db:migrate` - apply `drizzle/*.sql` to the local dev database.
+- `pnpm test:e2e <spec>` - one browser spec (`ALLOW_LOCAL_E2E=1` on Linux).
+- `node scripts/control-v3.mjs doctor` - check the dev instance before driving UI.
 
-## Boundaries
+## Boundaries | Enforced by
 
-- Business rules come only from `docs/business/` and the feature map in `.agents/skills/verify-baobivanphat-v3/features/`; never invent a rule in code.
-- A behavior change updates the document that owns that behavior.
-- Never weaken an assertion or skip a check.
-- `.cloudflare/state` holds imported real data; never wipe it. `.cloudflare/state-e2e` is disposable.
-- Save real command output outside the repo (local artifacts or CI runs), never as committed `.log` files under `docs/proof/`. A summary is not a log.
-- One job, one PR: behavior/test, its feature-map row and its BACKLOG row together; a standalone docs change is its own small PR.
-- PR evidence names a real target: a local artifact/test path (`docs/proof/`, `tests/`, `.audit/`) or a same-repo CI run URL with its head SHA; exit codes alone are not proof.
-
-## Rule | Enforced by
-
-Every rule above (and the standing code rules below) names the script or lint that fails the build when it breaks. Judgment stays with the reviewer; everything else is automatic.
-
-| Rule                                                                                                                                    | Enforced by                                                                                                  |
-| :-------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------- |
-| Business rules come only from `docs/business/` and the feature map; never invent a rule in code                                         | PR review; partially — shape `check-features.mjs`; glossary `gen-labels.mjs --check`, `check-refusals.mjs`   |
-| A behavior change updates the document that owns that behavior                                                                          | `node scripts/check-pr-evidence.mjs` (`checkDocTouch`); pinned by `tests/unit/check-doc-touch.test.ts`       |
-| Never weaken an assertion or skip a check                                                                                               | `pnpm lint` (`local/no-test-skip`), `node scripts/check-architecture.mjs`; review for the rest               |
-| `.cloudflare/state` is never wiped; `--isolated` boots a per-run `state-control-<runId>` dir (auto-cleaned) and never touches real data | `node scripts/control-v3.mjs` (`CONTROL_RUN_ID`/`RUN_ID` override); `.cloudflare/state-e2e` stays disposable |
-| No committed `.log` files under `docs/proof/`                                                                                           | `node scripts/check-proof-logs.mjs`                                                                          |
-| One job, one PR                                                                                                                         | PR review (`node scripts/ci-scope.mjs` only narrows CI by path)                                              |
-| PR evidence names a real target with a head SHA or an existing artifact path                                                            | `node scripts/check-pr-evidence.mjs` (via `node scripts/pr-open.mjs`)                                        |
-| Every comment carries an allowed reason; every `eslint-disable*` / `@ts-expect-error` carries a reason and an `until YYYY-MM-DD` expiry | `node scripts/check-comments.mjs`                                                                            |
-| Feature map: one user-POV file per screen, four H2s, runnable drives, no implementation internals in prose                              | `node scripts/check-features.mjs`                                                                            |
-| Labels stay in sync with the glossary                                                                                                   | `node scripts/gen-labels.mjs --check`                                                                        |
-| Refusal codes, messages, and the shrinking untested list                                                                                | `node scripts/check-refusals.mjs`                                                                            |
-| No `any`, no `useEffect`, no v1/`@/app` imports, module boundaries, timer bans                                                          | `pnpm lint` (`eslint.config.js`)                                                                             |
-| Format, types, build, unit suite                                                                                                        | `pnpm check` (`prettier`, `tsc`, build, `vitest`; `--fast` skips the suite locally, CI always runs it)       |
+| Boundary                                                                                                                                           | Enforced by                                                 |
+| :------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------- |
+| Business rules only from `docs/business/` + feature map `.agents/skills/verify-baobivanphat-v3/features/`; never invent a rule in code             | PR review; `check-features.mjs`, `gen-labels.mjs --check`   |
+| Behavior change updates its owner doc; `src/\|api/\|app/` move needs `docs/business/`, feature-map, or `docs/BACKLOG.md` touch or `- No-doc:` line | `check-pr-evidence.mjs` (`checkDocTouch`)                   |
+| Never weaken an assertion or skip a check                                                                                                          | `pnpm lint`, `check-architecture.mjs`                       |
+| `.cloudflare/state` never wiped; `.cloudflare/state-e2e` disposable                                                                                | `control-v3.mjs`                                            |
+| No `.log`/images/PDF/binary in `docs/proof/` (only `.md`/`.txt`); paste screenshots via `user-attachments` or same-repo artifact URL + head SHA    | `check-proof-logs.mjs`                                      |
+| TLA+ models live in `specs/tla/`; hash bump needs green TLC transcript cited in PR                                                                 | `check-tla-freshness.mjs`                                   |
+| Labels match glossary; refusal codes + shrinking untested list kept                                                                                | `gen-labels.mjs --check`, `check-refusals.mjs`              |
+| No `any`/`useEffect`/v1 imports; module boundaries; comment reasons + `until` expiry                                                               | `pnpm lint`, `check-comments.mjs`, `check-architecture.mjs` |
+| Prose stays scannable: index + budget caps                                                                                                         | `check-doc-budget.mjs`                                      |
+| No high-confidence secrets committed                                                                                                               | `check-secrets.mjs`                                         |
+| One job, one PR                                                                                                                                    | PR review; `ci-scope.mjs` narrows CI only                   |
+| `.audit/` is local temp only, never the sole PR evidence; evidence needs a tracked target or same-repo run URL + SHA                               | `check-pr-evidence.mjs` (via `pr-open.mjs`)                 |
 
 ## Pointers
 
-- Business rules: `docs/business/`
-- Feature map: `.agents/skills/verify-baobivanphat-v3/features/` (`@ID` tags left in tests are history)
-- Labels: `docs/tech/labels.md`, `docs/business/glossary.md`
-- UI and module boundaries: `docs/tech/module-spec.md`, `src/modules/platform/views/`
-- Stack, limits, risks: `docs/tech/stack.md`
-- Setup & organization (Lauren Tan criteria, 1→2→3 order): `docs/tech/setup-and-organization.md`
-- D1 backup-restore drill & Workers Logs alert: `docs/tech/backup-restore.md`
+- Rules: `docs/business/`; open work: `docs/BACKLOG.md`; gates: `docs/tech/ci-gates.md`.
+- Feature map: `.agents/skills/verify-baobivanphat-v3/features/`.
+- TLA+ specs: `specs/tla/` (freshness via `check-tla-freshness.mjs`).
+- Setup: `docs/tech/setup-and-organization.md`.
+- Labels: `docs/tech/labels.md`; modules: `docs/tech/module-spec.md`.
+- Stack/limits: `docs/tech/stack.md`; backup drill: `docs/tech/backup-restore.md`.
