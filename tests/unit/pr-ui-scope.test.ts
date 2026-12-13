@@ -7,7 +7,7 @@ describe("pr-ui-scope", () => {
     ["src/modules/sales/views/sales-pdf-model.ts", false],
     ["src/modules/sales/views/sales-pdf-model.test.ts", false],
     ["src/modules/sales/data/calc.ts", false],
-    ["scripts/ci-scope.mjs", false],
+    ["scripts/check.mjs", false],
     ["src/modules/sales/views/SalesPage.tsx", true],
     ["src/modules/catalog/views/catalog.css", true],
     ["src/modules/catalog/views/labels.ts", true],

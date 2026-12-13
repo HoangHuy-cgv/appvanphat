@@ -12,7 +12,6 @@
     "scripts/control-v3.mjs",
     "scripts/d1-migrate-production.mjs",
     "scripts/e2e-port.mjs",
-    "scripts/pr-open.mjs",
     "scripts/wt-start.mjs",
     "scripts/typst-wasm-patch.mjs",
     "scripts/cloudflare/build-version.mjs",

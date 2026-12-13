@@ -2,7 +2,7 @@ name: evidence
 
 # The PR-body evidence gate lives in its own workflow with no concurrency
 # group, so editing a PR description never queues behind an active check or
-# browser run the way it did when it shared check's concurrency group.
+# browser run.
 on:
   pull_request:
     types: [opened, synchronize, reopened, edited, ready_for_review]
@@ -25,19 +25,16 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 1
-      - name: Collect changed files and UI flag for the evidence gate
+      - name: Detect UI change for the evidence gate
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           git fetch --no-tags --depth=1 origin "$PR_BASE_SHA"
           changed_files=$(git diff --name-only "$PR_BASE_SHA" HEAD)
-          { echo "PR_CHANGED_FILES<<EOF"; printf '%s\n' "$changed_files"; echo "EOF"; } >> "$GITHUB_ENV"
           ui=$(printf '%s\n' "$changed_files" | node scripts/pr-ui-scope.mjs)
           echo "PR_UI=${ui#ui=}" >> "$GITHUB_ENV"
-      - name: Require the confirmed done-check and one artifact
+      - name: Require screenshots for UI PRs
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_UI: ${{ env.PR_UI }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          GH_TOKEN: ${{ github.token }}
         run: node scripts/check-pr-evidence.mjs
