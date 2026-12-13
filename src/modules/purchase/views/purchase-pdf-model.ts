@@ -16,7 +16,6 @@ import type {
   ReceiptView,
 } from "./types.ts";
 
-/** Determine whether a purchase order PDF should append a design artwork appendix page. */
 export const shouldIncludePurchaseImagePage = (
   order: PurchaseOrderView,
 ): boolean =>

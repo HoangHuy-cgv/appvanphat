@@ -2,8 +2,7 @@
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { checkEvidence } from "./check-pr-evidence.mjs";
-
-const UI_PATH_PATTERN = /^(?:src\/modules\/[^/]+\/views\/|app\/|public\/)/;
+import { isUiChange } from "./pr-ui-scope.mjs";
 
 function run(cmd, args, options = {}) {
   return execFileSync(cmd, args, {
@@ -15,7 +14,7 @@ function run(cmd, args, options = {}) {
 }
 
 export function detectUiChange(changedFiles) {
-  return changedFiles.some((file) => UI_PATH_PATTERN.test(file.trim()));
+  return isUiChange(changedFiles);
 }
 
 export function buildPrBody(opts) {

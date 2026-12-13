@@ -31,7 +31,6 @@ import { quotationSpecLines } from "./quotation-frame.ts";
 
 export { quotationSpecLines };
 
-/** All seven printable sales and quotation sheet identifiers. */
 export type SalesPrintDoc =
   | "quotation"
   | "order"

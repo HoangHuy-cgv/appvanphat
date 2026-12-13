@@ -30,17 +30,10 @@ jobs:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           git fetch --no-tags --depth=1 origin "$PR_BASE_SHA"
-          { echo "PR_CHANGED_FILES<<EOF"; git diff --name-only "$PR_BASE_SHA" HEAD; echo "EOF"; } >> "$GITHUB_ENV"
-          # Test/spec files under views/ are not UI changes: a property test
-          # living next to the module it tests must not demand before/after
-          # screenshots. Mirror check.yml's runtime-file exclusion.
           changed_files=$(git diff --name-only "$PR_BASE_SHA" HEAD)
-          runtime_files=$(printf '%s\n' "$changed_files" | grep -Ev '\.(test|spec)\.[cm]?[jt]sx?$' || true)
-          if printf '%s\n' "$runtime_files" | grep -qE '^(src/modules/[^/]+/views/|app/|public/)'; then
-            echo "PR_UI=true" >> "$GITHUB_ENV"
-          else
-            echo "PR_UI=false" >> "$GITHUB_ENV"
-          fi
+          { echo "PR_CHANGED_FILES<<EOF"; printf '%s\n' "$changed_files"; echo "EOF"; } >> "$GITHUB_ENV"
+          ui=$(printf '%s\n' "$changed_files" | node scripts/pr-ui-scope.mjs)
+          echo "PR_UI=${ui#ui=}" >> "$GITHUB_ENV"
       - name: Require the confirmed done-check and one artifact
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
