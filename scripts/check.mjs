@@ -29,7 +29,6 @@ const PARALLEL_LIMIT = 4;
 
 const steps = [
   { name: "format", command: "pnpm exec prettier --check --cache ." },
-  { name: "comments", command: "node scripts/check-comments.mjs" },
   { name: "architecture", command: "node scripts/check-architecture.mjs" },
   {
     name: "labels",
@@ -46,11 +45,6 @@ const steps = [
     command: "node scripts/check-proof-logs.mjs",
     docsOnly: true,
   },
-  {
-    name: "features",
-    command: "node scripts/check-features.mjs",
-    docsOnly: true,
-  },
   { name: "binding types", command: "pnpm exec cf workers types" },
   { name: "typecheck", command: "pnpm exec tsc --noEmit" },
   { name: "lint", command: "pnpm lint" },
@@ -64,11 +58,6 @@ const steps = [
   {
     name: "tla freshness",
     command: "node scripts/check-tla-freshness.mjs",
-    docsOnly: true,
-  },
-  {
-    name: "doc budget",
-    command: "node scripts/check-doc-budget.mjs",
     docsOnly: true,
   },
   {

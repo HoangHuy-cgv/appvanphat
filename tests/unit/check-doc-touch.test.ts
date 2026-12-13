@@ -38,16 +38,15 @@ describe("checkDocTouch", () => {
     ).toEqual([]);
   });
 
-  it("passes a behavior change that touches the feature map", () => {
-    expect(
-      checkEvidence(body(), {
-        ...OK,
-        changedFiles: [
-          "api/routes/sales.ts",
-          ".agents/skills/verify-baobivanphat-v3/features/sales.md",
-        ],
-      }),
-    ).toEqual([]);
+  it("fails a behavior change that only touches the removed feature-map path", () => {
+    const failures = checkEvidence(body(), {
+      ...OK,
+      changedFiles: [
+        "api/routes/sales.ts",
+        ".agents/skills/verify-baobivanphat-v3/features/sales.md",
+      ],
+    });
+    expect(failures.join("\n")).toContain("No-doc");
   });
 
   it("passes a behavior change that touches docs/BACKLOG.md", () => {
