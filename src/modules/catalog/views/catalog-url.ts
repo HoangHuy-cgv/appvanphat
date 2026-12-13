@@ -1,3 +1,5 @@
+import { isOneOf } from "../../platform/public.ts";
+
 export const CATALOG_TAB_IDS = [
   "partner",
   "material",
@@ -11,9 +13,7 @@ export type CatalogTab = (typeof CATALOG_TAB_IDS)[number];
 export const DEFAULT_CATALOG_TAB: CatalogTab = "partner";
 
 function isCatalogTab(value: string | null): value is CatalogTab {
-  return (
-    value !== null && (CATALOG_TAB_IDS as readonly string[]).includes(value)
-  );
+  return isOneOf(CATALOG_TAB_IDS, value);
 }
 
 export function readCatalogTab(params: URLSearchParams): CatalogTab {

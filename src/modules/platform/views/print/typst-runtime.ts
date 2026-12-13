@@ -5,6 +5,7 @@ import type {
 } from "@myriaddreamin/typst-ts-renderer/pkg/typst_ts_renderer.mjs";
 
 import { apiFetch } from "../read-json.ts";
+import { isRecord } from "../../model/record.ts";
 
 /** Optional byte overrides allowing Vitest/Node execution without HTTP asset fetches. */
 export type TypstRuntimeOverrides = {
@@ -298,6 +299,17 @@ async function transcodeWebpToPng(
   }
 }
 
+function asArtifact(value: unknown): TypstArtifactResult {
+  if (!isRecord(value)) return {};
+  return {
+    hasError: typeof value.hasError === "boolean" ? value.hasError : undefined,
+    result: value.result instanceof Uint8Array ? value.result : undefined,
+    diagnostics: Array.isArray(value.diagnostics)
+      ? value.diagnostics
+      : undefined,
+  };
+}
+
 function probePdfPageCount(
   compiler: TypstCompiler,
   virtualPath: string,
@@ -310,7 +322,7 @@ function probePdfPageCount(
     );
     const probeWorld = compiler.snapshot("/", "/probe.typ", []);
     try {
-      const artifact = probeWorld.get_artifact(0, 2) as TypstArtifactResult;
+      const artifact = asArtifact(probeWorld.get_artifact(0, 2));
       if (
         artifact.hasError ||
         !(artifact.result instanceof Uint8Array) ||
@@ -458,7 +470,10 @@ function splitViaDomParser(
   const preamble = containSelectionOverlayToTextFrame(preambleParts.join(""));
 
   return pageNodes.map((pageNode, index) => {
-    const cloned = pageNode.cloneNode(true) as Element;
+    const clonedNode = pageNode.cloneNode(true);
+    if (!(clonedNode instanceof Element))
+      throw new Error("Không tách được trang xem trước Typst");
+    const cloned: Element = clonedNode;
     cloned.setAttribute("transform", "translate(0, 0)");
     const dim = dimensions[index];
     const width =
@@ -627,7 +642,7 @@ export function compileTypstDocument(
     let vectorIr: Uint8Array;
     let pdfBytes: Uint8Array;
     try {
-      const irArtifact = world.get_artifact(0, 2) as TypstArtifactResult;
+      const irArtifact = asArtifact(world.get_artifact(0, 2));
       if (
         irArtifact.hasError ||
         !(irArtifact.result instanceof Uint8Array) ||
@@ -640,7 +655,7 @@ export function compileTypstDocument(
           ),
         );
       }
-      const pdfArtifact = world.get_artifact(1, 2) as TypstArtifactResult;
+      const pdfArtifact = asArtifact(world.get_artifact(1, 2));
       if (
         pdfArtifact.hasError ||
         !(pdfArtifact.result instanceof Uint8Array) ||

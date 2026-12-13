@@ -1,4 +1,5 @@
 import type { QuotationTab } from "./quotation-frame.ts";
+import { isOneOf } from "../../platform/public.ts";
 
 export const QUOTATION_TAB_IDS: readonly QuotationTab[] = [
   "pending_price",
@@ -9,9 +10,7 @@ export const QUOTATION_TAB_IDS: readonly QuotationTab[] = [
 export const DEFAULT_QUOTATION_TAB: QuotationTab = "pending_price";
 
 function isQuotationTab(value: string | null): value is QuotationTab {
-  return (
-    value !== null && (QUOTATION_TAB_IDS as readonly string[]).includes(value)
-  );
+  return isOneOf(QUOTATION_TAB_IDS, value);
 }
 
 export function readQuotationTab(params: URLSearchParams): QuotationTab {

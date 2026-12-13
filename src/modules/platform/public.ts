@@ -96,7 +96,10 @@ export { SearchField } from "./views/SearchField.tsx";
 export { InlineField, type InlineFieldSize } from "./views/InlineField.tsx";
 export { formatDocumentDate, formatSmartDate } from "./views/date.ts";
 export {
+  formatDong,
   formatGroupedInput,
+  formatNumber,
+  formatQuantityNumber,
   formatTableMoney,
   parseGroupedInput,
 } from "./views/format.ts";

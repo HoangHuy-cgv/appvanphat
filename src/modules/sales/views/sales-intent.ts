@@ -1,3 +1,5 @@
+import { isRecord } from "../../platform/public.ts";
+
 type SalesIntent = {
   intent: string;
   method: string;
@@ -205,15 +207,19 @@ export const salesIntents: SalesIntentTable = {
     historyBase: "/api/sales/quotations",
     body: (form) => {
       const raw = String(form.get("payload") ?? "{}");
-      let payload: Record<string, unknown>;
+      let parsed: unknown;
       try {
-        payload = JSON.parse(raw) as Record<string, unknown>;
+        parsed = JSON.parse(raw);
       } catch (error) {
         throw new Error(
           `payload field is not JSON: ${error instanceof Error ? error.message : String(error)}`,
           { cause: error },
         );
       }
+      if (!isRecord(parsed)) {
+        throw new Error("payload field is not JSON: expected a JSON object");
+      }
+      const payload: Record<string, unknown> = { ...parsed };
       const updatedAt = form.get("updatedAt");
       if (typeof updatedAt === "string" && updatedAt !== "")
         payload.updatedAt = updatedAt;

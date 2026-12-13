@@ -5,6 +5,7 @@ import {
   apiFetch,
   Drawer,
   formatGroupedInput,
+  formatNumber,
   InlineField,
   parseGroupedInput,
   SmartDate,
@@ -51,13 +52,10 @@ export function stockErrorLabel(code: string): string {
   }
 }
 
-function formatNumber(value: number): string {
-  return new Intl.NumberFormat("vi-VN").format(value);
-}
-
 function parseCount(input: string): number {
-  const cleaned = input.replace(/\./g, "").replace(/,/g, ".").trim();
-  return Number(cleaned);
+  const wire = parseGroupedInput(input, true);
+  if (wire === "") return Number.NaN;
+  return Number(wire);
 }
 
 function signed(value: number): string {

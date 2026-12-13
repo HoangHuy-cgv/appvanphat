@@ -13,6 +13,7 @@ import {
   apiFetch,
   CatalogTable,
   ExportCsvButton,
+  formatNumber,
   formatTableMoney,
   Pagination,
   readJson,
@@ -137,11 +138,6 @@ function statusTone(status: StockStatus): "success" | "warning" | "danger" {
   if (status === "in_stock") return "success";
   if (status === "low_stock") return "warning";
   return "danger";
-}
-
-function formatNumber(value: number | null): string {
-  if (value === null) return "—";
-  return new Intl.NumberFormat("vi-VN").format(value);
 }
 
 export default function InventoryPage() {

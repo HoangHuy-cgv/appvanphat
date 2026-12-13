@@ -1,6 +1,7 @@
 import {
   CatalogTable,
   ExportCsvButton,
+  formatQuantityNumber,
   Pagination,
   SmartDate,
   formatTableMoney,
@@ -12,8 +13,6 @@ import type { FilmSaleView, FilmTradeView } from "../../../cash/public.ts";
 import type { BlowingOutputView } from "../../../inventory/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import { InvoiceNumberCell } from "../InvoiceNumberCell.tsx";
-
-const QUANTITY = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 6 });
 
 type DocumentRow =
   | { kind: "output"; row: BlowingOutputView }
@@ -246,7 +245,7 @@ export function BlowingDocumentsTable({
                 </td>
                 <td className="cell-primary">{row.code}</td>
                 <td title={description}>{description}</td>
-                <td className="num">{QUANTITY.format(row.quantity)} kg</td>
+                <td className="num">{formatQuantityNumber(row.quantity)} kg</td>
                 <td className="center">
                   <span className="pill pill--muted">Sản lượng</span>
                 </td>
@@ -282,7 +281,7 @@ export function BlowingDocumentsTable({
                 </td>
                 <td className="cell-primary">{row.code}</td>
                 <td title={description}>{description}</td>
-                <td className="num">{QUANTITY.format(row.quantity)} kg</td>
+                <td className="num">{formatQuantityNumber(row.quantity)} kg</td>
                 <td className="center">
                   <span
                     className={
@@ -331,7 +330,7 @@ export function BlowingDocumentsTable({
               </td>
               <td className="cell-primary">{row.code}</td>
               <td title={description}>{description}</td>
-              <td className="num">{QUANTITY.format(row.quantity)} kg</td>
+              <td className="num">{formatQuantityNumber(row.quantity)} kg</td>
               <td className="center">
                 <span
                   className={

@@ -1,6 +1,12 @@
 import { Form } from "react-router";
 
-import { InlineField, SmartDate } from "../../platform/public.ts";
+import {
+  InlineField,
+  SmartDate,
+  formatGroupedInput,
+  formatNumber,
+  parseGroupedInput,
+} from "../../platform/public.ts";
 import { lineGoodsFromMicros, withVat } from "../model/order.ts";
 import { labelFor } from "../../../labels/index.ts";
 import type { QuotationLineView, QuotationView } from "../model/quotation.ts";
@@ -19,17 +25,15 @@ export type PriceInputRow = { unitPrice: string; moq: string };
 
 function formatThousands(val: string | number): string {
   if (val === "" || val === undefined || val === null) return "";
-  const digits = String(val).replace(/\D/g, "");
-  if (digits === "") return "";
-  const num = Number(digits);
-  return isNaN(num) ? "" : num.toLocaleString("vi-VN");
+  return formatGroupedInput(String(val), false);
 }
 
 export function parseThousands(val: string | number): number {
   if (val === "" || val === undefined || val === null) return 0;
-  const cleaned = String(val).replace(/\./g, "").replace(/,/g, "");
-  const num = Number(cleaned);
-  return isNaN(num) ? 0 : num;
+  const wire = parseGroupedInput(String(val), false);
+  if (wire === "") return 0;
+  const num = Number(wire);
+  return Number.isNaN(num) ? 0 : num;
 }
 
 function quotedLineAmount(line: QuotationLineView): number {
@@ -202,7 +206,7 @@ export function QuotationSpecCockpit({
                     <td className="num">
                       {quote.printType === "rotogravure" &&
                       quote.cylinderQuantity > 0
-                        ? `${quote.cylinderQuantity.toLocaleString("vi-VN")} trục`
+                        ? `${formatNumber(quote.cylinderQuantity)} trục`
                         : "—"}
                     </td>
                     <td className="num">

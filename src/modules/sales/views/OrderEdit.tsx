@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import { Form } from "react-router";
 
 import type { Role } from "../../access/public.ts";
-import { InlineField } from "../../platform/public.ts";
+import { InlineField, formatNumber } from "../../platform/public.ts";
 import { labelFor } from "../../../labels/index.ts";
 import {
   ORDER_TYPES,
@@ -116,7 +116,7 @@ export function OrderFormBody({
     activePrint !== "offset" &&
     Number.isInteger(previewCylQty) &&
     previewCylQty > 0
-      ? `${previewCylQty.toLocaleString("vi-VN")} trục`
+      ? `${formatNumber(previewCylQty)} trục`
       : "—";
   const previewCylPriceText =
     activePrint !== "offset" &&

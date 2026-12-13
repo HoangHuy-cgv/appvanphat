@@ -6,7 +6,9 @@ import { labelFor } from "../../../labels/index.ts";
 import {
   InlineField,
   SmartDate,
+  formatGroupedInput,
   formatSmartDate,
+  parseGroupedInput,
   pillClassName,
 } from "../../platform/public.ts";
 import { formatAmount } from "./frame.ts";
@@ -38,13 +40,11 @@ function accountLabel(account: string): string {
 }
 
 function formatViInt(raw: string): string {
-  const digits = raw.replace(/\D/g, "");
-  if (digits === "") return "";
-  return Number(digits).toLocaleString("vi-VN");
+  return formatGroupedInput(raw, false);
 }
 
 function parseViInt(input: string): string {
-  return input.replace(/\D/g, "");
+  return parseGroupedInput(input, false);
 }
 
 export function OrderWorkspacePanel({
