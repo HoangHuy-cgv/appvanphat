@@ -134,8 +134,8 @@ function seedSalesOrder(): void {
       `('order-1', 'SO-2611-001', 'customer-1', 'prepaid', 'sale', 1, 1)`,
   );
   db.exec(
-    `insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, quantity, quantity_micros, unit_price, spec_json, created_at, updated_at) values ` +
-      `('order-line-1', 'order-1', 'product-1', 'Mang in', 'laminated_roll', 'no_print', 1, 1000000, 50000, '{}', 1, 1)`,
+    `insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, quantity_micros, unit_price, spec_json, created_at, updated_at) values ` +
+      `('order-line-1', 'order-1', 'product-1', 'Mang in', 'laminated_roll', 'no_print', 1000000, 50000, '{}', 1, 1)`,
   );
   db.exec(
     `insert into sales_tool_charge (id, code, sales_order_id, print_tool_id, amount, vat_rate, vat_amount, total, state, charge_month, note, created_by, created_at, updated_at) values ` +

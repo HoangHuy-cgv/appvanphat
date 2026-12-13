@@ -70,8 +70,8 @@ function seedStockOrder(): void {
     `insert into sales_order (id, code, customer_id, payment_mode, vat_rate, state, created_at, updated_at) values ('${ORDER}', 'DH-2611-001', '${CUSTOMER}', 'credit', 8, 'sale', 1, 1)`,
   );
   db.exec(
-    "insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, route, quantity, quantity_micros, unit_price, spec_json, created_at, updated_at) values " +
-      `('${LINE}', '${ORDER}', '${PRODUCT}', '${PRODUCT}', 'single_film_pouch', 'no_print', null, 600, ${600 * PIECE}, 10000, '{}', 1, 1)`,
+    "insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, route, quantity_micros, unit_price, spec_json, created_at, updated_at) values " +
+      `('${LINE}', '${ORDER}', '${PRODUCT}', '${PRODUCT}', 'single_film_pouch', 'no_print', null, ${600 * PIECE}, 10000, '{}', 1, 1)`,
   );
   db.exec(
     "insert into stock_ledger_entry (id, move, material_id, product_id, warehouse, unit, quantity_micros, reference_type, reference_id, created_by, created_at) values " +

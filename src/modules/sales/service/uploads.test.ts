@@ -402,8 +402,8 @@ describe("design file R2 upload and read", () => {
     );
     const orderId = (order.order as { id: string }).id;
     db.exec(
-      `insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, quantity, quantity_micros, design_file_key, spec_json, created_at, updated_at) values ` +
-        `('line-seeded', '${orderId}', 'product-1', 'Túi NGCS đỏ', 'tui_ngcs', 'rotogravure', 100, 100000000, '${key}', '{}', 1, 1)`,
+      `insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, quantity_micros, design_file_key, spec_json, created_at, updated_at) values ` +
+        `('line-seeded', '${orderId}', 'product-1', 'Túi NGCS đỏ', 'tui_ngcs', 'rotogravure', 100000000, '${key}', '{}', 1, 1)`,
     );
     expect(
       (await readDesignFile(env, new Request("http://local/x"), key)).status,
