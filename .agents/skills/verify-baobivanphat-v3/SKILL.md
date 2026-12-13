@@ -115,7 +115,7 @@ Use Vercel's `agent-browser` for multi-step forms, role switching, or DOM ref de
 
 An evidence pair names the command, its exit code, and the artifact path, and pairs the action with the state it produced. A final frame alone is a state artifact, not action evidence.
 
-Write evidence to `.audit/evidence/<feature>/`. `snapshot` writes `.audit/evidence/control-v3/<slug>-snapshot[-<viewport>]-<stamp>.png|.json`, beside `.exit`; pass `--out` to collect under `.audit/evidence/<feature>/`. That tree survives e2e runs because Playwright's `outputDir` is `.audit/playwright`. `.audit/` is gitignored, so a local path is not portable; hand over the CI artifact or the exact file paths.
+Write evidence to `.audit/evidence/<feature>/`. `snapshot` writes `.audit/evidence/control-v3/<slug>-snapshot[-<viewport>]-<stamp>.png|.json`, beside `.exit`; pass `--out` to collect under `.audit/evidence/<feature>/`. `.audit/` is gitignored, so a local path is not portable: paste PR screenshots into the PR (`user-attachments`) or link the same-repo CI artifact URL with the head SHA — never commit `.png`/`.pdf`/`.log` under `docs/proof/` (only `.md`/`.txt` pass the gate).
 
 Every mutation drive pairs with a side-effect re-read: after the before/after pair, reload the screen on a fresh load (`open` or `snapshot` with no actions) and read the persisted state back — customer plus status pill, drawer line, quantities, invoice note — from the fresh load, never from drawer state. A drive that only shows the drawer after its own write proves the write handler ran, not that the state persisted.
 
@@ -125,7 +125,7 @@ Tool-specific evidence:
 - the action and the resulting state: use `--before` with `--click` for a mutation; a single final frame is a state artifact, not action evidence;
 - the command, its exit code, the artifact path, and the auth mode.
 
-The handover to the operator is visual. CI uploads screenshots of failing browser tests as the `e2e-screenshots-<shard>` artifact on the PR (`AGENTS.md` `## Boundaries` owns the evidence rule); point the operator at it when a browser test fails. A screenshot is a state artifact. For a mutation, attach the before/after pair or the second read-only view to the spec or the PR `## Evidence`. Use `snapshot` to inspect a screen while you work or to show one no spec reaches.
+The handover to the operator is visual. CI uploads screenshots of failing browser tests as the `e2e-screenshots-<shard>` artifact on the PR; point the operator at it when a browser test fails. A screenshot is a state artifact. For a mutation, attach the before/after pair or the second read-only view to the spec or the PR `## Evidence`. Use `snapshot` to inspect a screen while you work or to show one no spec reaches.
 
 ### Handover to someone who does not read code
 

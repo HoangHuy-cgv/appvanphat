@@ -16,7 +16,7 @@ Temporary password `VanPhat!2026` until changed.
 
 `control-v3` takes any route path (a bare name gains its leading `/`; there is
 no alias table). Known routes: `/`, `/sign-in`, `/change-password`, `/catalog`,
-`/quotations`, `/sales`, `/purchase`, `/production`, `/inventory`,
+`/quotations`, `/sales`, `/purchase`, `/production`, `/inventory`, `/delivery`,
 `/blowing-inventory`, `/money`, `/blowing`, `/blowing-documents`.
 
 A route resolving is not evidence that a shipped flow works.
