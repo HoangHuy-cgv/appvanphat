@@ -101,7 +101,7 @@ function toValues(input: MaterialInput) {
     name: input.name,
     nameKey: nameKey(input.name),
     fullName: input.fullName ?? null,
-    materialGroup: input.group ?? null,
+    materialGroup: input.group,
     materialSpec: input.spec ?? null,
     materialUnit: input.unit ?? null,
     widthMm: input.widthMm ?? null,

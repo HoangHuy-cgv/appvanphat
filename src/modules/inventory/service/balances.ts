@@ -12,6 +12,7 @@ import {
 import {
   INVENTORY_PERIODS,
   STOCK_GROUPS,
+  InventoryError,
   averageCost,
   closingValue,
   formatItemId,
@@ -242,6 +243,12 @@ export async function stockBalance(
       ? periodParam
       : "month";
     const groupParam = url.searchParams.get("group");
+    if (groupParam === "material") {
+      throw new InventoryError(
+        "invalid_group",
+        "group=material was removed; use printed_film, plain_film, supplies, pouch_ngcs, scrap, or blowing_machine",
+      );
+    }
     const group: StockGroup | null = member(STOCK_GROUPS, groupParam)
       ? groupParam
       : null;

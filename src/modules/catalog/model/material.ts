@@ -37,7 +37,7 @@ export const PLY_VALUES = [3, 5] as const;
 export type MaterialInput = {
   name: string;
   fullName?: string | null;
-  group?: MaterialGroup | null;
+  group: MaterialGroup;
   spec?: string | null;
   unit?: MaterialUnit | null;
   widthMm?: number | null;
@@ -57,7 +57,7 @@ export type MaterialRow = {
   code: string;
   name: string;
   fullName: string | null;
-  group: MaterialGroup | null;
+  group: MaterialGroup;
   spec: string | null;
   unit: MaterialUnit | null;
   widthMm: number | null;
@@ -142,9 +142,13 @@ function attrError(message: string): never {
   throw new MaterialError("invalid_material_attr", message);
 }
 
-function parseGroup(value: unknown): MaterialGroup | null {
-  if (value === null || value === undefined) return null;
-  if (typeof value !== "string" || value.trim() === "") return null;
+function parseGroup(value: unknown): MaterialGroup {
+  if (typeof value !== "string" || value.trim() === "") {
+    throw new MaterialError(
+      "invalid_material_group",
+      "a material group is required and is one of the five codes",
+    );
+  }
   const group = value.trim();
   if (!isGroup(group)) {
     throw new MaterialError(
@@ -251,19 +255,10 @@ function structuredValue(input: MaterialInput, key: StructuredKey): unknown {
   return input.ply ?? null;
 }
 
-function assertGroupAttrs(
-  group: MaterialGroup | null,
-  input: MaterialInput,
-): void {
+function assertGroupAttrs(group: MaterialGroup, input: MaterialInput): void {
   const setKeys = MATERIAL_ATTRIBUTE_KEYS.filter(
     (key) => structuredValue(input, key) !== null,
   );
-  if (group === null) {
-    if (setKeys.length > 0) {
-      attrError("structured attributes need a material group");
-    }
-    return;
-  }
   const allowed = new Set(GROUP_ATTRS[group]);
   for (const key of setKeys) {
     if (!allowed.has(key)) {
@@ -303,8 +298,9 @@ export function parseMaterialInput(raw: unknown): MaterialInput {
     );
   }
 
-  const group = "group" in record ? parseGroup(record.group) : undefined;
-  const parsed: MaterialInput = { name };
+  const group =
+    "group" in record ? parseGroup(record.group) : parseGroup(undefined);
+  const parsed: MaterialInput = { name, group };
   const extra: Record<string, unknown> = parsed;
 
   const optional = [
@@ -324,18 +320,11 @@ export function parseMaterialInput(raw: unknown): MaterialInput {
   for (const entry of optional) {
     if (entry) extra[entry.key] = entry.value;
   }
-  if ("group" in record) parsed.group = group ?? null;
   if ("kind" in record) {
-    const allowed = group ? GROUP_KINDS[group] : null;
-    parsed.kind =
-      allowed === null
-        ? typeof record.kind === "string" && record.kind.trim() !== ""
-          ? attrError("kind does not belong to this material group")
-          : null
-        : parseKind(record.kind, allowed);
+    parsed.kind = parseKind(record.kind, GROUP_KINDS[group] ?? []);
   }
 
-  assertGroupAttrs(group ?? null, parsed);
+  assertGroupAttrs(group, parsed);
   return parsed;
 }
 
@@ -353,7 +342,7 @@ export function materialChanges(
   const pairs: [string, string | number | null, string | number | null][] = [
     ["name", before.name, after.name],
     ["full_name", before.fullName ?? null, after.fullName ?? null],
-    ["group", before.group ?? null, after.group ?? null],
+    ["group", before.group, after.group],
     ["spec", before.spec ?? null, after.spec ?? null],
     ["unit", before.unit ?? null, after.unit ?? null],
     ["width_mm", before.widthMm ?? null, after.widthMm ?? null],

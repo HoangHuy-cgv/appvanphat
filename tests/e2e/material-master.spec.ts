@@ -22,6 +22,7 @@ test(
 
     const materialName = `Vật tư thử ${Date.now()}`;
     await accountant.locator("#create-material-name").fill(materialName);
+    await accountant.locator("#create-material-group").selectOption("film");
     const [createdMaterial] = await Promise.all([
       accountant.waitForResponse(
         (response) =>
@@ -95,7 +96,10 @@ test(
       const response = await fetch("/api/catalog/materials", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name: `Giám đốc tạo vật tư ${Date.now()}` }),
+        body: JSON.stringify({
+          name: `Giám đốc tạo vật tư ${Date.now()}`,
+          group: "accessory",
+        }),
       });
       return {
         status: response.status,

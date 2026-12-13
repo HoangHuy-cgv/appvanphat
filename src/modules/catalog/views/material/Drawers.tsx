@@ -162,11 +162,7 @@ export function MaterialViewDrawer({
 
           <dl className="catalog-spec-grid">
             <dt>{TERM.material_group}</dt>
-            <dd>
-              {material.group === null
-                ? "—"
-                : MATERIAL_GROUP_LABEL[material.group]}
-            </dd>
+            <dd>{MATERIAL_GROUP_LABEL[material.group]}</dd>
             {kindDisplay !== null ? (
               <>
                 <dt>{TERM.material_kind}</dt>
@@ -468,10 +464,13 @@ export function MaterialForm({
                   const next = event.target.value;
                   setGroup(isOneOf(MATERIAL_GROUPS, next) ? next : null);
                 }}
+                required
                 aria-label={TERM.material_group}
                 data-testid={`${scope}-group`}
               >
-                <option value="">{TERM.material_group}…</option>
+                <option value="" disabled>
+                  {TERM.material_group}…
+                </option>
                 {MATERIAL_GROUPS.map((code) => (
                   <option key={code} value={code}>
                     {MATERIAL_GROUP_LABEL[code]}

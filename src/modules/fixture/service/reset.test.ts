@@ -97,8 +97,8 @@ function seedMasters(): void {
       `('partner-36', 'DT-00036', 'Binh Minh', 1, 'postpaid', 0, 'active', 1, 1)`,
   );
   db.exec(
-    `insert into material (id, code, name, created_at, updated_at) values ` +
-      `('material-1', 'MAT-1', 'Mang PET', 1, 1)`,
+    `insert into material (id, code, name, name_key, material_group, material_unit, status, created_at, updated_at) values ` +
+      `('material-1', 'MAT-1', 'Mang PET', 'mang pet', 'film', 'meter', 'active', 1, 1)`,
   );
 }
 
@@ -375,8 +375,8 @@ describe("the dev seed fixture reset", () => {
         `('partner-sentinel', 'KH-SENTINEL', 'Khach hang giu lai', 1, 'prepaid', 0, 'active', 1, 1)`,
     );
     db.exec(
-      `insert into material (id, code, name, created_at, updated_at) values ` +
-        `('material-sentinel', 'MAT-SENTINEL', 'Mang giu lai', 1, 1)`,
+      `insert into material (id, code, name, name_key, material_group, material_unit, status, created_at, updated_at) values ` +
+        `('material-sentinel', 'MAT-SENTINEL', 'Mang giu lai', 'mang giu lai', 'film', 'meter', 'active', 1, 1)`,
     );
     db.exec(
       `insert into change_log (entity, entity_id, field, before, after, reason, actor_id, at) values ` +

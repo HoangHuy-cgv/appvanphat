@@ -687,16 +687,11 @@ describe("stock groups (Van Phat split)", () => {
     expect(blowing.map((row) => row.id)).toEqual(["m-plain"]);
   });
 
-  it("keeps group=material as an alias matching all four Van Phat sub-groups", async () => {
-    const rows = await balance("?group=material");
-    expect(rows.map((row) => row.id).sort()).toEqual([
-      "m-carton",
-      "m-glue",
-      "m-plain",
-      "m-printed:p-1",
-      "m-scr",
-      "m-spout",
-    ]);
+  it("refuses the removed group=material alias", async () => {
+    signIn("accountant");
+    const response = await stockBalance(env, request("?group=material"));
+    expect(response.status).toBe(400);
+    expect(await answered(response)).toEqual({ error: "invalid_group" });
   });
 });
 

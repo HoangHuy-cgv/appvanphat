@@ -694,7 +694,7 @@ product with no material, and `blowing_machine` holds the whole `blowing_machine
 The Kho view shows five tabs in operations order: `Màng in`, `Màng NVL`, `Vật tư tiêu hao`,
 `Túi NGCS`, `Phế liệu` (the last tab shows the scrap balance to every role and the scrap-sale
 panel to roles with the scrap-sale right).
-The four Vạn Phát material groups divide the old `material` value:
+The four Vạn Phát material groups cover every stocked material row:
 
 | Code                       | Label           | Holds                                                                                                                                                        |
 | :------------------------- | :-------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -704,13 +704,15 @@ The four Vạn Phát material groups divide the old `material` value:
 | `stock_group/scrap`        | Phế liệu        | Scrap weighed in the Vạn Phát warehouse: a `scrap`-group material row (existing row below).                                                                  |
 
 A `film`-group material row with no product reads as `plain_film` even when its artwork was printed
-outside the app: without a stored product link the ledger cannot tell it from bulk film. A material
-row with no usage group reads as `material` and joins the alias below. Waste has no
+outside the app: without a stored product link the ledger cannot tell it from bulk film. Every
+material row carries a usage group (`field/material_group` is mandatory since 0069 backfilled
+legacy rows to `accessory`); waste has no
 group, because waste never enters stock. v2 named the pouch group `tui_ngcs`; v3 names it by what it
 holds.
 
-`group=material` stays a valid balance filter and matches all four Vạn Phát material groups, so old
-callers keep their rows; the response `group` always carries the fine-grained value.
+`group=material` is refused (`400 invalid_group`): the catch-all alias was removed with the
+mandatory group, so callers name one of the six explicit groups and the response `group` always
+carries the fine-grained value.
 
 Two material-group labels use the legacy `stock_group` namespace because `/catalog` already carried them:
 
@@ -1033,44 +1035,44 @@ attribute accepts an empty value, stored as no value. Validators refuse attribut
 belong to the material's group. `name` is the short UI name (width before thickness; never a
 roll-length phrase such as `6000m/roll`). Legacy `material_spec` stays in the database and DTO.
 
-| Code                           | Label               | Meaning                                                                                                                                                     |
-| :----------------------------- | :------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `field/material_group`         | Nhóm                | The usage group of a material. One of the five group codes below. Process loss is never a group: waste is computed on the run and enters no stock (§14).    |
-| `field/material_spec`          | Quy cách            | Legacy free-text spec, trimmed, at most 200 characters. Kept when structured fields are filled from a parse.                                                |
-| `field/material_full_name`     | Tên đầy đủ          | Optional purchasing/invoice naming, distinct from partner `field/full_name`.                                                                                |
-| `field/material_width_mm`      | Khổ (mm)            | Film or packaging width in millimetres. Distinct from product `field/width_mm`.                                                                             |
-| `field/material_thickness_mic` | Độ dày (mic)        | Film thickness in micrometres. Distinct from product `field/thickness_um`.                                                                                  |
-| `field/material_kind`          | Loại vật tư         | Group-scoped kind; values live in `chemical_kind`, `accessory_kind`, `packaging_kind`, or `scrap_kind`.                                                     |
-| `field/pack_kg`                | Quy cách (kg)       | Chemical pack weight in kilograms.                                                                                                                          |
-| `field/mix_note`               | Tỷ lệ / ghi chú     | Optional chemical mix ratio or note.                                                                                                                        |
-| `field/size_mm`                | Kích thước (mm)     | Accessory size in millimetres.                                                                                                                              |
-| `field/material_colour`        | Màu vật tư          | Accessory colour text. Distinct from product `field/colour`.                                                                                                |
-| `field/material_length_mm`     | Dài (mm)            | Packaging length in millimetres. Distinct from product `field/length_mm`.                                                                                   |
-| `field/material_height_mm`     | Cao (mm)            | Packaging height in millimetres.                                                                                                                            |
-| `field/ply`                    | Lớp                 | Packaging ply, 3 or 5.                                                                                                                                      |
-| `field/unit`                   | Đơn vị tính         | The measurement unit a material or a BOM line is counted in (`m/kg/cái/cuộn`), disambiguated from accounting unit `Đơn vị` (`accounting_unit/unit` in §22). |
-| `material_group/film`          | Màng                | Film and sheet goods. Attributes: `material_width_mm`, then `material_thickness_mic`.                                                                       |
-| `material_group/chemical`      | Keo và hóa chất     | Glue and chemicals. Attributes: kind, `pack_kg`, optional `mix_note`.                                                                                       |
-| `material_group/packaging`     | Bao bì đóng gói     | Packing goods. Attributes: kind, length/width/height mm, optional ply.                                                                                      |
-| `unit/roll`                    | cuộn                | A roll of material. A `material_unit` value alongside `meter`, `kg`, and `piece` from §3. Never a product group unit.                                       |
-| `chemical_kind/adhesive`       | Keo ghép            | Chemical kind.                                                                                                                                              |
-| `chemical_kind/hardener`       | Chất đóng rắn       | Chemical kind.                                                                                                                                              |
-| `chemical_kind/solvent`        | Dung môi            | Chemical kind.                                                                                                                                              |
-| `chemical_kind/resin`          | Hạt nhựa            | Chemical kind.                                                                                                                                              |
-| `chemical_kind/additive`       | Phụ gia             | Chemical kind. The plastics industry term for a compounding additive, including masterbatch and filler.                                                     |
-| `accessory_kind/spout`         | Vòi                 | Accessory kind.                                                                                                                                             |
-| `accessory_kind/zipper`        | Zipper              | Accessory kind.                                                                                                                                             |
-| `accessory_kind/fit_handle`    | Quai nhựa           | Accessory kind.                                                                                                                                             |
-| `accessory_kind/tape`          | Băng keo            | Accessory kind.                                                                                                                                             |
-| `accessory_kind/valve`         | Van                 | Accessory kind.                                                                                                                                             |
-| `accessory_kind/label`         | Tem                 | Accessory kind.                                                                                                                                             |
-| `packaging_kind/carton`        | Thùng carton        | Packaging kind.                                                                                                                                             |
-| `packaging_kind/core`          | Lõi giấy            | Packaging kind.                                                                                                                                             |
-| `packaging_kind/pp_sack`       | Bao tải PP          | Packaging kind.                                                                                                                                             |
-| `packaging_kind/carton_tape`   | Băng keo đóng thùng | Packaging kind.                                                                                                                                             |
-| `scrap_kind/laminated_film`    | Màng ghép           | Scrap kind.                                                                                                                                                 |
-| `scrap_kind/mono_film`         | Màng đơn PE/PP      | Scrap kind.                                                                                                                                                 |
-| `scrap_kind/blown_plastic`     | Nhựa thổi           | Scrap kind.                                                                                                                                                 |
+| Code                           | Label               | Meaning                                                                                                                                                                        |
+| :----------------------------- | :------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `field/material_group`         | Nhóm                | The usage group of a material, mandatory since 0069. One of the five group codes below. Process loss is never a group: waste is computed on the run and enters no stock (§14). |
+| `field/material_spec`          | Quy cách            | Legacy free-text spec, trimmed, at most 200 characters. Kept when structured fields are filled from a parse.                                                                   |
+| `field/material_full_name`     | Tên đầy đủ          | Optional purchasing/invoice naming, distinct from partner `field/full_name`.                                                                                                   |
+| `field/material_width_mm`      | Khổ (mm)            | Film or packaging width in millimetres. Distinct from product `field/width_mm`.                                                                                                |
+| `field/material_thickness_mic` | Độ dày (mic)        | Film thickness in micrometres. Distinct from product `field/thickness_um`.                                                                                                     |
+| `field/material_kind`          | Loại vật tư         | Group-scoped kind; values live in `chemical_kind`, `accessory_kind`, `packaging_kind`, or `scrap_kind`.                                                                        |
+| `field/pack_kg`                | Quy cách (kg)       | Chemical pack weight in kilograms.                                                                                                                                             |
+| `field/mix_note`               | Tỷ lệ / ghi chú     | Optional chemical mix ratio or note.                                                                                                                                           |
+| `field/size_mm`                | Kích thước (mm)     | Accessory size in millimetres.                                                                                                                                                 |
+| `field/material_colour`        | Màu vật tư          | Accessory colour text. Distinct from product `field/colour`.                                                                                                                   |
+| `field/material_length_mm`     | Dài (mm)            | Packaging length in millimetres. Distinct from product `field/length_mm`.                                                                                                      |
+| `field/material_height_mm`     | Cao (mm)            | Packaging height in millimetres.                                                                                                                                               |
+| `field/ply`                    | Lớp                 | Packaging ply, 3 or 5.                                                                                                                                                         |
+| `field/unit`                   | Đơn vị tính         | The measurement unit a material or a BOM line is counted in (`m/kg/cái/cuộn`), disambiguated from accounting unit `Đơn vị` (`accounting_unit/unit` in §22).                    |
+| `material_group/film`          | Màng                | Film and sheet goods. Attributes: `material_width_mm`, then `material_thickness_mic`.                                                                                          |
+| `material_group/chemical`      | Keo và hóa chất     | Glue and chemicals. Attributes: kind, `pack_kg`, optional `mix_note`.                                                                                                          |
+| `material_group/packaging`     | Bao bì đóng gói     | Packing goods. Attributes: kind, length/width/height mm, optional ply.                                                                                                         |
+| `unit/roll`                    | cuộn                | A roll of material. A `material_unit` value alongside `meter`, `kg`, and `piece` from §3. Never a product group unit.                                                          |
+| `chemical_kind/adhesive`       | Keo ghép            | Chemical kind.                                                                                                                                                                 |
+| `chemical_kind/hardener`       | Chất đóng rắn       | Chemical kind.                                                                                                                                                                 |
+| `chemical_kind/solvent`        | Dung môi            | Chemical kind.                                                                                                                                                                 |
+| `chemical_kind/resin`          | Hạt nhựa            | Chemical kind.                                                                                                                                                                 |
+| `chemical_kind/additive`       | Phụ gia             | Chemical kind. The plastics industry term for a compounding additive, including masterbatch and filler.                                                                        |
+| `accessory_kind/spout`         | Vòi                 | Accessory kind.                                                                                                                                                                |
+| `accessory_kind/zipper`        | Zipper              | Accessory kind.                                                                                                                                                                |
+| `accessory_kind/fit_handle`    | Quai nhựa           | Accessory kind.                                                                                                                                                                |
+| `accessory_kind/tape`          | Băng keo            | Accessory kind.                                                                                                                                                                |
+| `accessory_kind/valve`         | Van                 | Accessory kind.                                                                                                                                                                |
+| `accessory_kind/label`         | Tem                 | Accessory kind.                                                                                                                                                                |
+| `packaging_kind/carton`        | Thùng carton        | Packaging kind.                                                                                                                                                                |
+| `packaging_kind/core`          | Lõi giấy            | Packaging kind.                                                                                                                                                                |
+| `packaging_kind/pp_sack`       | Bao tải PP          | Packaging kind.                                                                                                                                                                |
+| `packaging_kind/carton_tape`   | Băng keo đóng thùng | Packaging kind.                                                                                                                                                                |
+| `scrap_kind/laminated_film`    | Màng ghép           | Scrap kind.                                                                                                                                                                    |
+| `scrap_kind/mono_film`         | Màng đơn PE/PP      | Scrap kind.                                                                                                                                                                    |
+| `scrap_kind/blown_plastic`     | Nhựa thổi           | Scrap kind.                                                                                                                                                                    |
 
 `accessory` (Phụ kiện) and `scrap` (Phế liệu) are `material_group` values through their existing
 rows in §7 and §17; `meter` (m), `kg` (kg), and `piece` (cái) are `material_unit` values through
@@ -1118,6 +1120,7 @@ Every business rejection maps one English code to one Vietnamese refusal message
 | `error/stock_item_not_found`         | Không tìm thấy hàng trong kho                                                                    | A stock card names no material and no product                                                                                 |
 | `error/item_inactive`                | Mặt hàng đã ngừng dùng, không kiểm kê được                                                       | A count names an item whose catalog row left the active list; its history stays readable                                      |
 | `error/invalid_warehouse`            | Kho không hợp lệ                                                                                 | Warehouse is not `van_phat` or `blowing_machine`                                                                              |
+| `error/invalid_group`                | Nhóm kho không hợp lệ                                                                            | A stock balance group is not one of the six explicit groups (`group=material` alias removed)                                  |
 | `error/invalid_stock_window`         | Thời gian xem thẻ kho không hợp lệ                                                               | A stock card bound is not an instant                                                                                          |
 | `error/no_stock_change`              | Số thực tế trùng với số sổ sách                                                                  | A count matches the ledger balance, so it posts no zero row                                                                   |
 | `error/item_unit_missing`            | Hàng này chưa có đơn vị tính                                                                     | The item has no material unit, no ledger unit, and is not a product                                                           |
