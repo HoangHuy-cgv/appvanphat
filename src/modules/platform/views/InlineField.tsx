@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export type InlineFieldSize = "sm" | "md" | "lg";
+export type InlineFieldSize = "sm" | "md";
 
 /**
  * Underline (borderless) input shell. Single-line numeric and narrow-inline
@@ -8,8 +8,7 @@ export type InlineFieldSize = "sm" | "md" | "lg";
  * carries the line plus the focus / invalid / readonly / disabled states
  * while the wrapped input stays transparent and borderless. Numeric values
  * use tabular figures, with right alignment from the existing `num` marker
- * class. Sizes: default 36px row, `sm` for 32px table cells, `lg` for
- * title-scale inputs.
+ * class. Sizes: default 36px row, `sm` for 32px table cells.
  */
 export function InlineField({
   size = "md",

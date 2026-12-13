@@ -822,16 +822,6 @@ td.center {
   font-size: var(--text-compact);
 }
 
-.inline-field--lg {
-  height: 44px;
-}
-
-.inline-field--lg .inline-field__input,
-.inline-field--lg > input {
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
-}
-
 .inline-field--multiline {
   height: auto;
   min-height: 36px;
