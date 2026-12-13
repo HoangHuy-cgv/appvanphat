@@ -366,7 +366,6 @@ export function BlowingDocumentsTable({
                     invoiced={row.invoiced}
                     invoiceNumber={row.invoiceNumber}
                     emptyLabel="Nhập hóa đơn"
-                    legacyIssuedLabel={labelFor("invoice", "issued")}
                     testIdPrefix="film-sale-invoice"
                     disabled={togglingSaleId === row.id}
                     onSave={(invoiced, invoiceNumber) =>

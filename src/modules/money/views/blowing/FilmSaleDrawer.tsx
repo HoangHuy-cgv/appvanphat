@@ -107,15 +107,12 @@ export function FilmSaleDrawer({
                     invoiced={sale.invoiced}
                     invoiceNumber={sale.invoiceNumber}
                     emptyLabel="Nhập hóa đơn"
-                    legacyIssuedLabel={labelFor("invoice", "issued")}
                     testIdPrefix="film-sale-drawer-invoice"
                     disabled={togglingInvoice}
                     onSave={onToggleInvoice}
                   />
                 ) : sale.invoiceNumber ? (
                   `${labelFor("invoice", "issued")} · ${sale.invoiceNumber}`
-                ) : sale.invoiced ? (
-                  labelFor("invoice", "issued")
                 ) : (
                   labelFor("invoice", "not_issued")
                 )}

@@ -337,11 +337,23 @@ export async function setPurchaseOrderInvoiced(
   now: Date = new Date(),
 ): Promise<void> {
   await assertBlowingMonthOpen(env, record.unit, record.createdAt);
-  const nextNumber = invoiced
-    ? invoiceNumber === undefined
+  // Strict invoice rule (Phase 2C, Sếp 2026-12-13): invoiced=true strictly
+  // requires a non-empty invoice_number; clearing the number reverts to
+  // uninvoiced. A null/empty/whitespace-only number with invoiced=true is
+  // rejected instead of stored.
+  const trimmed =
+    invoiceNumber === undefined
       ? record.invoiceNumber
-      : invoiceNumber
-    : null;
+      : invoiceNumber?.trim() === "" || invoiceNumber === null
+        ? null
+        : invoiceNumber.trim();
+  const nextNumber = invoiced ? trimmed : null;
+  if (invoiced && nextNumber === null) {
+    throw new SupplyError(
+      "invalid_purchase_order_state",
+      "invoiced needs a non-empty invoice number",
+    );
+  }
   await dbFor(env)
     .update(purchaseOrder)
     .set({ invoiced, invoiceNumber: nextNumber, updatedAt: now })

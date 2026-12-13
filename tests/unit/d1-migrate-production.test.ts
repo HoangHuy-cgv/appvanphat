@@ -59,6 +59,7 @@ const NEWEST = [
   "0067_supplier_printed_film_kind.sql",
   "0068_drop_sales_order_line_quantity.sql",
   "0069_material_group_mandatory.sql",
+  "0070_strict_invoice_number.sql",
 ] as const;
 
 const QUERY_0030 =

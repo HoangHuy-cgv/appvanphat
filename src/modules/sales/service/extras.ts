@@ -261,16 +261,38 @@ export async function toggleOrderInvoiced(
       );
     }
     const raw = await readJsonRecord(request);
-    const invoiced =
-      raw !== null && typeof raw.invoiced === "boolean"
-        ? raw.invoiced
-        : !bundle.order.invoiced;
-    let invoiceNumber = bundle.order.invoiceNumber;
-    if (!invoiced) {
-      invoiceNumber = null;
-    } else if (raw !== null && Object.hasOwn(raw, "invoiceNumber")) {
-      invoiceNumber = textOrNull(raw.invoiceNumber);
+    // Strict invoice rule (Phase 2C, Sếp 2026-12-13): invoiced=true strictly
+    // requires a non-empty invoice_number. A non-empty number auto-marks
+    // invoiced; clearing the number reverts to uninvoiced. Boolean-only
+    // invoiced=true without a number is rejected.
+    const hasNumberKey = raw !== null && Object.hasOwn(raw, "invoiceNumber");
+    const explicitInvoiced =
+      raw !== null && typeof raw.invoiced === "boolean" ? raw.invoiced : null;
+    if (explicitInvoiced === null && !hasNumberKey) {
+      return fail(
+        new SalesError(
+          "invalid_order_state",
+          "invoice update names an invoice number",
+        ),
+      );
     }
+    let invoiceNumber = bundle.order.invoiceNumber;
+    if (explicitInvoiced === false) {
+      invoiceNumber = null;
+    } else if (hasNumberKey) {
+      invoiceNumber = textOrNull(
+        (raw as Record<string, unknown>).invoiceNumber,
+      );
+    }
+    if (explicitInvoiced === true && invoiceNumber === null) {
+      return fail(
+        new SalesError(
+          "invalid_order_state",
+          "invoiced needs a non-empty invoice number",
+        ),
+      );
+    }
+    const invoiced = invoiceNumber !== null;
     if (
       invoiced !== bundle.order.invoiced ||
       invoiceNumber !== bundle.order.invoiceNumber

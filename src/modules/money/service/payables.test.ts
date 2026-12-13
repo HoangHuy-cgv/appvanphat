@@ -79,9 +79,9 @@ beforeEach(() => {
       `('${SILK}', 'DT-00003', 'Xuong In', 'xuong in', 0, 1, 'silk', 'credit', 'active', 1, 1)`,
   );
   db.exec(
-    `insert into purchase_order (id, code, origin, supplier_id, unit, vat_rate, invoiced, created_by, created_at, updated_at) values ` +
-      `('po-1', 'PO-2611-001', 'stock', '${SUPPLIER}', 'van_phat', 8, 1, 'employee-accountant', 1, 1), ` +
-      `('po-2', 'PO-2611-002', 'stock', '${SUPPLIER}', 'van_phat', 8, 0, 'employee-accountant', 2, 2)`,
+    `insert into purchase_order (id, code, origin, supplier_id, unit, vat_rate, invoiced, invoice_number, created_by, created_at, updated_at) values ` +
+      `('po-1', 'PO-2611-001', 'stock', '${SUPPLIER}', 'van_phat', 8, 1, 'HD-2611-001', 'employee-accountant', 1, 1), ` +
+      `('po-2', 'PO-2611-002', 'stock', '${SUPPLIER}', 'van_phat', 8, 0, null, 'employee-accountant', 2, 2)`,
   );
   db.exec(
     `insert into purchase_order_line (id, purchase_order_id, position, kind, material_id, name, unit, quantity_micros, unit_price, created_at, updated_at) values ` +

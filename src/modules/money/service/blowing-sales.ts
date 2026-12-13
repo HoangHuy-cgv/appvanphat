@@ -405,16 +405,32 @@ export async function toggleFilmSaleInvoiced(
     }
     await assertBlowingMonthOpen(env, "blowing_machine", current.createdAt);
     const raw = await readJsonRecord(request);
-    const invoiced =
-      raw !== null && typeof raw.invoiced === "boolean"
-        ? raw.invoiced
-        : !current.invoiced;
+    // Strict invoice rule (Phase 2C, Sếp 2026-12-13): invoiced=true strictly
+    // requires a non-empty invoice_number. A non-empty number auto-marks
+    // invoiced; clearing the number reverts to uninvoiced. Boolean-only
+    // invoiced=true without a number is rejected.
+    const hasNumberKey = raw !== null && Object.hasOwn(raw, "invoiceNumber");
+    const explicitInvoiced =
+      raw !== null && typeof raw.invoiced === "boolean" ? raw.invoiced : null;
+    if (explicitInvoiced === null && !hasNumberKey) {
+      throw new MoneyError(
+        "invalid_film_sale_state",
+        "invoice update names an invoice number",
+      );
+    }
     let invoiceNumber = current.invoiceNumber;
-    if (!invoiced) {
+    if (explicitInvoiced === false) {
       invoiceNumber = null;
-    } else if (raw !== null && Object.hasOwn(raw, "invoiceNumber")) {
+    } else if (hasNumberKey) {
       invoiceNumber = textOrNull(raw.invoiceNumber);
     }
+    if (explicitInvoiced === true && invoiceNumber === null) {
+      throw new MoneyError(
+        "invalid_film_sale_state",
+        "invoiced needs a non-empty invoice number",
+      );
+    }
+    const invoiced = invoiceNumber !== null;
     if (
       invoiced !== current.invoiced ||
       invoiceNumber !== current.invoiceNumber

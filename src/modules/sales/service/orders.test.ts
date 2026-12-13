@@ -823,7 +823,11 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     expect(editAgain.status).toBe(200);
 
     const inv = await answered(
-      await toggleOrderInvoiced(env, request({ invoiced: true }), draft.id),
+      await toggleOrderInvoiced(
+        env,
+        request({ invoiced: true, invoiceNumber: "0001234" }),
+        draft.id,
+      ),
     );
     expect(inv.status).toBe(200);
     expect(inv.order?.invoiced).toBe(true);
@@ -902,6 +906,56 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
       (entry) => entry.field,
     );
     expect(fields).toContain("invoice_number");
+  });
+
+  it("rejects invoiced=true without a non-empty invoice number, auto-marks on a number, and clears on empty", async () => {
+    const draft = await draftOf([{ productId: PRICED_NGCS, quantity: 1000 }]);
+    seedPostedReceipt(draft.id, CUSTOMER_PREPAID, 5_076_000, 1);
+    signIn("sales", SELLER);
+    expect(
+      (await answered(await confirmOrder(env, request(undefined), draft.id)))
+        .status,
+    ).toBe(200);
+
+    signIn("director");
+    for (const body of [
+      { invoiced: true },
+      { invoiced: true, invoiceNumber: null },
+      { invoiced: true, invoiceNumber: "" },
+      { invoiced: true, invoiceNumber: "   " },
+      {},
+    ]) {
+      const refused = await answered(
+        await toggleOrderInvoiced(env, request(body), draft.id),
+      );
+      expect(refused.status).toBe(400);
+      expect(refused.error).toBe("invalid_order_state");
+    }
+    expect(
+      db
+        .prepare(
+          "select invoiced, invoice_number from sales_order where id = ?",
+        )
+        .get(draft.id),
+    ).toEqual({ invoiced: 0, invoice_number: null });
+
+    const autoMarked = await answered(
+      await toggleOrderInvoiced(
+        env,
+        request({ invoiceNumber: "  HD-00123  " }),
+        draft.id,
+      ),
+    );
+    expect(autoMarked.status).toBe(200);
+    expect(autoMarked.order?.invoiced).toBe(true);
+    expect(autoMarked.order?.invoiceNumber).toBe("HD-00123");
+
+    const clearedByEmpty = await answered(
+      await toggleOrderInvoiced(env, request({ invoiceNumber: "" }), draft.id),
+    );
+    expect(clearedByEmpty.status).toBe(200);
+    expect(clearedByEmpty.order?.invoiced).toBe(false);
+    expect(clearedByEmpty.order?.invoiceNumber).toBeNull();
   });
 
   it("lets sales attach design on reprint when no v3 history exists, and resolves prior sale design automatically", async () => {

@@ -833,6 +833,76 @@ describe("blowing film sale invoice tracking", () => {
     expect(countLogs()).toBe(logsBefore);
   });
 
+  it("rejects invoiced=true without a non-empty invoice number, auto-marks on a number, and clears on empty", async () => {
+    const created = await answered(
+      await createFilmSale(
+        env,
+        request({
+          buyer: "van_phat",
+          materialId: FILM,
+          quantity: 100,
+          unitPrice: 10_000,
+        }),
+        NOW,
+      ),
+    );
+    expect(created.status).toBe(201);
+    const strictSale = (created.sale ?? {}) as { id: string };
+
+    for (const body of [
+      { invoiced: true },
+      { invoiced: true, invoiceNumber: null },
+      { invoiced: true, invoiceNumber: "" },
+      { invoiced: true, invoiceNumber: "   " },
+      {},
+    ]) {
+      const refused = await answered(
+        await toggleFilmSaleInvoiced(env, request(body), strictSale.id, LATER),
+      );
+      expect(refused).toMatchObject({
+        status: 400,
+        error: "invalid_film_sale_state",
+      });
+    }
+    expect(
+      db
+        .prepare(
+          "select invoiced, invoice_number as invoiceNumber from blowing_film_sale where id = ?",
+        )
+        .get(strictSale.id),
+    ).toEqual({ invoiced: 0, invoiceNumber: null });
+
+    const autoMarked = await answered(
+      await toggleFilmSaleInvoiced(
+        env,
+        request({ invoiceNumber: "  HD-00321  " }),
+        strictSale.id,
+        LATER,
+      ),
+    );
+    expect(autoMarked.status).toBe(200);
+    expect(autoMarked.sale).toMatchObject({
+      id: strictSale.id,
+      invoiced: true,
+      invoiceNumber: "HD-00321",
+    });
+
+    const clearedByEmpty = await answered(
+      await toggleFilmSaleInvoiced(
+        env,
+        request({ invoiceNumber: "" }),
+        strictSale.id,
+        LATER,
+      ),
+    );
+    expect(clearedByEmpty.status).toBe(200);
+    expect(clearedByEmpty.sale).toMatchObject({
+      id: strictSale.id,
+      invoiced: false,
+      invoiceNumber: null,
+    });
+  });
+
   it("reverts a cancel and rejects when the month closes between pre-read and write", async () => {
     const created = await answered(
       await createFilmSale(
