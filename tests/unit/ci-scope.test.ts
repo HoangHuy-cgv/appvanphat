@@ -122,6 +122,20 @@ describe("ci-tier", () => {
     );
   });
 
+  it("routes TLA-only changes to the light tier without browser E2E", () => {
+    expect(
+      classifyTier([
+        "specs/tla/cash-voucher-invariants/CashVoucherLifecycle.tla",
+      ]).tier,
+    ).toBe("light");
+    expect(
+      classifyTier([
+        "specs/tla/order-production-delivery-invariants/model/OrderProductionDelivery.tla",
+        "docs/tech/setup-and-organization.md",
+      ]).tier,
+    ).toBe("light");
+  });
+
   it("routes eslint config changes to the module tier with the lint-rule guard", () => {
     expect(classifyTier(["eslint.config.js"])).toEqual({
       tier: "module",

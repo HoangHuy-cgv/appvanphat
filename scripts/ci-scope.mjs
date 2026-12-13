@@ -80,11 +80,14 @@ const HIGH_RISK_PATTERNS = [
 // Files that cannot change app behavior. eslint.config.js is deliberately not
 // here: the light tier skips vitest, so a weakened lint rule would pass
 // silently. It routes to the module tier with the lint-rule guard test below.
-const LIGHT_PATTERNS = [
+// TLA+ specs under specs/tla/ prove concurrency offline; they run static plus
+// freshness checks instead of browser E2E.
+export const LIGHT_PATTERNS = [
   /^(?:docs\/|.*\.md$)/,
   /^\.vscode\//,
   /^\.github\/(ISSUE_TEMPLATE\/|PULL_REQUEST_TEMPLATE)/,
   /^(\.prettierrc.*|prettier\.config\.[a-z]+|knip\.json)$/,
+  /^specs\/tla\//,
 ];
 
 // Single-module tier is limited to modules with a proven E2E spec mapping

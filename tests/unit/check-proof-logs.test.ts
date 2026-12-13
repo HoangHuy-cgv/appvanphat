@@ -36,7 +36,7 @@ describe("check-proof-logs", () => {
     });
     const result = run();
     expect(result.status, result.stderr).toBe(0);
-    expect(result.stdout).toContain("no .log files");
+    expect(result.stdout).toContain("no .log/image/binary files");
   });
 
   it("fails when a .log file is present anywhere under docs/proof/", () => {
@@ -47,9 +47,34 @@ describe("check-proof-logs", () => {
     });
     const result = run();
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain("2 committed .log file(s)");
+    expect(result.stderr).toContain("2 committed binary/log file(s)");
     expect(result.stderr).toContain("run.log");
     expect(result.stderr).toContain("debug.log");
+  });
+
+  it("rejects committed .png, .pdf, and .json artifacts under docs/proof/", () => {
+    resetProof({
+      "docs/proof/wave3-verify/summary.md": "# proof summary\n",
+      "docs/proof/shot/before.png": "png-bytes\n",
+      "docs/proof/shot/report.pdf": "pdf-bytes\n",
+      "docs/proof/shot/snapshot.JSON": "{}\n",
+    });
+    const result = run();
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("3 committed binary/log file(s)");
+    expect(result.stderr).toContain("before.png");
+    expect(result.stderr).toContain("report.pdf");
+    expect(result.stderr).toContain("snapshot.JSON");
+  });
+
+  it("accepts .md summaries while rejecting mixed binary alongside them", () => {
+    resetProof({
+      "docs/proof/wave3-verify/summary.md": "# proof summary\n",
+      "docs/proof/wave3-verify/extra.PNG": "png-bytes\n",
+    });
+    const result = run();
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("extra.PNG");
   });
 
   it("passes when docs/proof/ does not exist yet", () => {

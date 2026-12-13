@@ -179,6 +179,116 @@ describe("check-pr-evidence", () => {
     const failures = checkEvidence(body({ "Bằng chứng": "pnpm check exit 0" }));
     expect(failures.join("\n")).toContain("target thật");
   });
+
+  it("accepts a bare user-attachments pasted image URL", () => {
+    const text = body({
+      "Bằng chứng":
+        "pnpm check:fast, https://github.com/user-attachments/assets/abc123-def456",
+    });
+    expect(checkEvidence(text)).toEqual([]);
+  });
+
+  it("accepts a user-attachments files URL alongside a test path", () => {
+    const text = body({
+      "Bằng chứng":
+        "pnpm check:fast + tests/unit/check-pr-evidence.test.ts https://github.com/user-attachments/files/xyz789-report.png",
+    });
+    expect(checkEvidence(text)).toEqual([]);
+  });
+
+  it("accepts a markdown image with a user-attachments URL", () => {
+    const text = body({
+      "Bằng chứng":
+        "before/after ![before](https://github.com/user-attachments/assets/before123) ![after](https://github.com/user-attachments/assets/after456)",
+    });
+    expect(checkEvidence(text)).toEqual([]);
+  });
+
+  it("accepts an HTML img tag with a user-attachments URL", () => {
+    const text = body({
+      "Bằng chứng":
+        'screenshot <img src="https://github.com/user-attachments/assets/html123" alt="after">',
+    });
+    expect(checkEvidence(text)).toEqual([]);
+  });
+
+  it("accepts user-images and private-user-images URLs", () => {
+    for (const url of [
+      "https://user-images.githubusercontent.com/12345/abc.png",
+      "https://private-user-images.githubusercontent.com/12345/abc.png?jwt=xyz",
+    ]) {
+      const text = body({ "Bằng chứng": `screenshot ${url}` });
+      expect(checkEvidence(text)).toEqual([]);
+    }
+  });
+
+  it("accepts a backticked user-attachments URL without trailing backtick", () => {
+    const text = body({
+      "Bằng chứng":
+        "screenshot `https://github.com/user-attachments/assets/tick123` pasted",
+    });
+    expect(checkEvidence(text)).toEqual([]);
+  });
+
+  it("accepts a same-repo Actions artifact URL paired with head SHA", () => {
+    const text = body({
+      "Bằng chứng":
+        "e2e screenshots https://github.com/HoangHuy-cgv/baobivanphat-v3/actions/runs/46807319852/artifacts/12345 head abcdef1",
+    });
+    expect(
+      checkEvidence(text, {
+        headSha: "abcdef1",
+        runInspector: () => ({ conclusion: "success", headSha: "abcdef1" }),
+      }),
+    ).toEqual([]);
+  });
+
+  it("rejects a same-repo artifact URL without a SHA and still calls inspector when SHA present", () => {
+    const missing = checkEvidence(
+      body({
+        "Bằng chứng":
+          "screenshots https://github.com/HoangHuy-cgv/baobivanphat-v3/actions/runs/46807319852/artifacts/12345",
+      }),
+    );
+    expect(missing.join("\n")).toContain("thiếu head SHA");
+    let called = 0;
+    const ok = checkEvidence(
+      body({
+        "Bằng chứng":
+          "screenshots https://github.com/HoangHuy-cgv/baobivanphat-v3/actions/runs/46807319852/artifacts/12345 head abcdef1",
+      }),
+      {
+        headSha: "abcdef1",
+        runInspector: ({ runId }) => {
+          called += 1;
+          expect(runId).toBe("46807319852");
+          return { conclusion: "success", headSha: "abcdef1" };
+        },
+      },
+    );
+    expect(ok).toEqual([]);
+    expect(called).toBe(1);
+  });
+
+  it("still rejects foreign URLs next to a pasted screenshot", () => {
+    const failures = checkEvidence(
+      body({
+        "Bằng chứng":
+          "screenshot https://github.com/user-attachments/assets/ok123, see https://example.com/report",
+      }),
+    );
+    expect(failures.join("\n")).toContain("ngoài repo");
+  });
+
+  it("rejects other-repo github URLs even with attachment-like paths", () => {
+    const failures = checkEvidence(
+      body({
+        "Bằng chứng":
+          "run https://github.com/other/repo/actions/runs/123/artifacts/456 head abcdef1",
+      }),
+    );
+    expect(failures.join("\n")).toContain("ngoài repo");
+  });
 });
 
 describe("check-pr-evidence file existence", () => {

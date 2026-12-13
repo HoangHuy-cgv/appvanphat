@@ -29,7 +29,7 @@ pnpm check:fast                         # static gates locally; full `pnpm check
 ## Verification order (the 1→2→3 sequence)
 
 1. **Testing coverage + mobile E2E.** Vitest coverage thresholds in `vitest.config.ts` (68/60/68/70, set below the measured 2026-12-10 baseline). Playwright has a `mobile-390` project running `tests/e2e/mobile-smoke.spec.ts` at 390×844; every UI change also captures a 390px screenshot.
-2. **TLA+ in scheduled CI.** `node scripts/check-tla-freshness.mjs` compares model hashes in `scripts/tla-model-hashes.json`; `.github/workflows/tla.yml` runs the guarded TLC configs weekly (Mondays 03:17 UTC) and on manual dispatch — not on every PR.
+2. **TLA+ in scheduled CI.** Models live in `specs/tla/` (`cash-voucher-invariants`, `order-production-delivery-invariants/model/`). `node scripts/check-tla-freshness.mjs` compares model hashes in `scripts/tla-model-hashes.json`; `.github/workflows/tla.yml` runs the guarded TLC configs weekly (Mondays 03:17 UTC) and on manual dispatch — not on every PR.
 3. **Secret scanning + logs alert + backup drill.** `node scripts/check-secrets.mjs` runs in `pnpm check`. Workers Logs alert and the D1 backup-restore drill live in [backup-restore.md](backup-restore.md).
 
 ## Removed outdated/conflicting content
