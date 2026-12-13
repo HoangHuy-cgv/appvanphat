@@ -401,16 +401,6 @@
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   }
 
-  .field__input,
-  input[type="text"],
-  input[type="search"],
-  input[type="number"],
-  input:not([type]),
-  select,
-  textarea {
-    font-size: 16px;
-  }
-
   .nav__item {
     min-height: 44px;
   }

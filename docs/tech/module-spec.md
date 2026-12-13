@@ -20,6 +20,8 @@ src/modules/<name>/
 
 The current modules are those under `src/modules/`; `check-architecture.mjs` reads the actual imports and verifies they form an acyclic DAG, and that another module is reachable only through its `public.ts` or `public.css`. There is no separate boundary declaration to keep in sync. Note that optional files (`routes.ts`, `entry.tsx`, `schema.ts`, `views/`) are omitted when a module has no HTTP, UI, or stored tables.
 
+Stylesheet layout: every non-platform UI module ships `public.css` as a single-line entry importing `./views/<module>.css` (`access` keeps `./views/screens.css`); all module-scoped rules live in that views file. `platform/public.css` alone owns global tokens, layout primitives, and all shared narrow-viewport (`max-width: 900px`) rules.
+
 ## 1.1 Name fields
 
 `name`, `full_name`, and `code` are owned by [glossary.md §26](../business/glossary.md#26-name-fields).

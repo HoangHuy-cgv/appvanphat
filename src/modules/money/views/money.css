@@ -759,3 +759,32 @@
     line-height: 34px;
   }
 }
+
+@media (max-width: 900px) {
+  .money-page .catalog-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .money-page .catalog-toolbar__actions {
+    width: 100%;
+  }
+
+  .money-page .catalog-toolbar .catalog-search {
+    flex: 1 1 auto;
+  }
+
+  .money-page .catalog-toolbar .seg-group {
+    height: auto;
+    min-height: 36px;
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  .money-drawer-form .field__input,
+  .money-section .field__input,
+  .money-cancel-bar .field__input,
+  .money-month-select {
+    font-size: 16px;
+  }
+}

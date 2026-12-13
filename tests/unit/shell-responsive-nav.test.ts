@@ -67,16 +67,18 @@ describe("module filter stacking under 900px", () => {
   it("stacks platform, money and sales toolbars on narrow screens", () => {
     for (const rel of [
       "src/modules/platform/public.css",
-      "src/modules/money/public.css",
-      "src/modules/sales/public.css",
+      "src/modules/money/views/money.css",
+      "src/modules/sales/views/sales.css",
     ]) {
       expect(source(rel)).toMatch(/@media\s*\(\s*max-width:\s*900px\s*\)/);
     }
   });
 
   it("lets the money status seg group wrap instead of spilling over Lap phieu", () => {
-    const css = source("src/modules/money/public.css");
-    const block = css.slice(css.indexOf(".catalog-toolbar .seg-group"));
+    const css = source("src/modules/money/views/money.css");
+    const block = css.slice(
+      css.indexOf(".money-page .catalog-toolbar .seg-group"),
+    );
     expect(block).toContain("height: auto");
     expect(block).toContain("min-height: 36px");
     expect(block).toContain("flex-wrap: wrap");
