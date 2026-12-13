@@ -10,14 +10,14 @@ import {
   type MaterialGroup,
   type MaterialRow,
 } from "../../model/material.ts";
-import { isOneOf } from "../../model/record.ts";
-import { labelFor } from "../../../../labels/index.ts";
 import {
   DrawerFooter,
   formatGroupedInput,
   InlineField,
+  isOneOf,
   parseGroupedInput,
 } from "../../../platform/public.ts";
+import { labelFor } from "../../../../labels/index.ts";
 import {
   MATERIAL_GROUP_LABEL,
   MATERIAL_UNIT_LABEL,

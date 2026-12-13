@@ -1,4 +1,21 @@
 const TABLE_MONEY = new Intl.NumberFormat("vi-VN");
+const VI_MONEY = new Intl.NumberFormat("vi-VN");
+const VI_INTEGER = new Intl.NumberFormat("vi-VN");
+const VI_QUANTITY = new Intl.NumberFormat("vi-VN", {
+  maximumFractionDigits: 6,
+});
+
+export function formatDong(amount: number): string {
+  return `${VI_MONEY.format(amount)} đ`;
+}
+
+export function formatNumber(value: number): string {
+  return VI_INTEGER.format(value);
+}
+
+export function formatQuantityNumber(value: number): string {
+  return VI_QUANTITY.format(value);
+}
 
 export function formatTableMoney(
   amount: number | null | undefined,
@@ -49,12 +66,17 @@ export function parseGroupedInput(
       : `${cleanInt}.${cleanDec}`;
   }
   const dotParts = input.split(".");
-  if (dotParts.length === 2 && dotParts[1]!.length <= 1) {
-    const cleanInt = dotParts[0]!.replace(/\D/g, "");
-    const cleanDec = dotParts[1]!.replace(/\D/g, "");
-    return cleanDec === "" && input.endsWith(".")
-      ? `${cleanInt}.`
-      : `${cleanInt}.${cleanDec}`;
+  if (dotParts.length > 2) return input.replace(/\D/g, "");
+  if (dotParts.length === 2) {
+    const [intRaw = "", decRaw = ""] = dotParts as [string, string];
+    const cleanInt = intRaw.replace(/\D/g, "");
+    const cleanDec = decRaw.replace(/\D/g, "");
+    if (decRaw === "" && input.endsWith(".")) return `${cleanInt}.`;
+    if (cleanDec.length === 0) return input.replace(/\D/g, "");
+    if (cleanDec.length === 1) return `${cleanInt}.${cleanDec}`;
+    if (cleanDec.length === 2 && cleanDec !== "00")
+      return `${cleanInt}.${cleanDec}`;
+    return input.replace(/\D/g, "");
   }
   return input.replace(/\D/g, "");
 }

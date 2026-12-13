@@ -1,4 +1,5 @@
 import type { SalesTab } from "./frame.ts";
+import { isOneOf } from "../../platform/public.ts";
 
 export const SALES_TAB_IDS: readonly SalesTab[] = [
   "pending",
@@ -11,7 +12,7 @@ export const SALES_TAB_IDS: readonly SalesTab[] = [
 export const DEFAULT_SALES_TAB: SalesTab = "active";
 
 function isSalesTab(value: string | null): value is SalesTab {
-  return value !== null && (SALES_TAB_IDS as readonly string[]).includes(value);
+  return isOneOf(SALES_TAB_IDS, value);
 }
 
 export function readSalesTab(params: URLSearchParams): SalesTab {

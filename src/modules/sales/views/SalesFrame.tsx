@@ -13,6 +13,7 @@ import {
   Pagination,
   PdfPreviewModal,
   pillClassName,
+  formatNumber,
   SearchField,
   SmartDate,
   usePdfPreview,
@@ -919,7 +920,7 @@ export function SalesFrame({
                       <td className="num">
                         {activeOrder.printType !== "offset" &&
                         activeOrder.tool.cylinderQuantity > 0
-                          ? `${activeOrder.tool.cylinderQuantity.toLocaleString("vi-VN")} trục`
+                          ? `${formatNumber(activeOrder.tool.cylinderQuantity)} trục`
                           : "—"}
                       </td>
                       <td className="num">

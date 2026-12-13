@@ -1,14 +1,18 @@
 import type { RouteObject } from "react-router";
 
+import { isRecord } from "../platform/public.ts";
+
 import "./public.css";
+
+function isOfflineResult(value: unknown): boolean {
+  return isRecord(value) && value.error === "offline";
+}
 
 export const routes: RouteObject[] = [
   {
     path: "quotations",
     shouldRevalidate: ({ actionResult, defaultShouldRevalidate }) =>
-      (actionResult as { error?: string } | null)?.error === "offline"
-        ? false
-        : defaultShouldRevalidate,
+      isOfflineResult(actionResult) ? false : defaultShouldRevalidate,
     lazy: () =>
       import("./views/QuotationPage.tsx").then((module) => ({
         Component: module.default,
@@ -19,9 +23,7 @@ export const routes: RouteObject[] = [
   {
     path: "sales",
     shouldRevalidate: ({ actionResult, defaultShouldRevalidate }) =>
-      (actionResult as { error?: string } | null)?.error === "offline"
-        ? false
-        : defaultShouldRevalidate,
+      isOfflineResult(actionResult) ? false : defaultShouldRevalidate,
     lazy: () =>
       import("./views/SalesPage.tsx").then((module) => ({
         Component: module.default,

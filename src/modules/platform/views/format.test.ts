@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatDong,
   formatGroupedInput,
+  formatNumber,
+  formatQuantityNumber,
   formatTableMoney,
   parseGroupedInput,
 } from "./format.ts";
@@ -120,5 +123,34 @@ describe("parseGroupedInput", () => {
     }
     expect(shown).toBe("1.200,5");
     expect(wire).toBe("1200.5");
+  });
+
+  it("unifies Vietnamese grouped integers", () => {
+    expect(parseGroupedInput("1.000", true)).toBe("1000");
+    expect(parseGroupedInput("1.000.000", true)).toBe("1000000");
+    expect(formatGroupedInput("1000000", false)).toBe("1.000.000");
+  });
+
+  it("unifies comma and dot decimals", () => {
+    expect(parseGroupedInput("12,5", true)).toBe("12.5");
+    expect(parseGroupedInput("12.5", true)).toBe("12.5");
+    expect(parseGroupedInput("12.55", true)).toBe("12.55");
+    expect(formatGroupedInput("12.55", true)).toBe("12,55");
+  });
+
+  it("keeps backspace inside grouped digits exact", () => {
+    expect(parseGroupedInput("1.00", true)).toBe("100");
+    expect(parseGroupedInput("1.2005", true)).toBe("12005");
+  });
+});
+
+describe("canonical money and number formatters", () => {
+  it("formats đồng with vi-VN grouping", () => {
+    expect(formatDong(9720000)).toBe("9.720.000 đ");
+    expect(formatNumber(9720000)).toBe("9.720.000");
+  });
+
+  it("formats quantities with up to 6 fraction digits", () => {
+    expect(formatQuantityNumber(1200.5)).toBe("1.200,5");
   });
 });

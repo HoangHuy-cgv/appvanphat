@@ -3,6 +3,7 @@ import { Form } from "react-router";
 
 import {
   PAYMENT_MODES,
+  SUPPLIER_KINDS,
   isPaymentMode,
   rolesOf,
   type PartnerRole,
@@ -11,7 +12,11 @@ import {
   type SupplierKind,
 } from "../../model/partner.ts";
 import { labelFor } from "../../../../labels/index.ts";
-import { DrawerFooter, InlineField } from "../../../platform/public.ts";
+import {
+  DrawerFooter,
+  InlineField,
+  isOneOf,
+} from "../../../platform/public.ts";
 import { LABEL, PAYMENT_LABEL, SUPPLIER_KIND_LABEL, TERM } from "../labels.ts";
 
 function PartnerIdentityFields({
@@ -342,7 +347,10 @@ function PartnerSupplierFields({
             aria-label={labelFor("field", "partner_kind")}
             className="inline-field__select"
             value={kind}
-            onChange={(event) => onChange(event.target.value as SupplierKind)}
+            onChange={(event) => {
+              const next = event.target.value;
+              if (isOneOf(SUPPLIER_KINDS, next)) onChange(next);
+            }}
             disabled={locked}
             data-testid={`${scope}-supplier-kind`}
           >

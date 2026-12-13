@@ -1,4 +1,5 @@
 import { labelFor, labelMap, type TextOf } from "../../../labels/index.ts";
+import { formatDong } from "../../platform/public.ts";
 import type { SupplierKind } from "../../catalog/public.ts";
 import {
   ACCOUNTS,
@@ -155,7 +156,7 @@ const ERROR_LABEL: Record<UiErrorCode, string> = {
 
 const UNKNOWN_ERROR = labelFor("refusal", "unknown_error");
 
-const DONG = new Intl.NumberFormat("vi-VN");
+export { formatDong };
 
 export type GridField = { label: string; value: string };
 
@@ -167,10 +168,6 @@ export function moneyErrorLabel(code: MoneyErrorCode | string): string {
   if (code === "concurrent_edit") return labelFor("refusal", "concurrent_edit");
   if (isUiErrorCode(code)) return ERROR_LABEL[code];
   return UNKNOWN_ERROR;
-}
-
-export function formatDong(amount: number): string {
-  return `${DONG.format(amount)} đ`;
 }
 
 export function moneyKpiDisplayValues(board: MoneyBoard): {

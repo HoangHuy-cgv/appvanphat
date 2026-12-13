@@ -3,6 +3,7 @@ import { Form } from "react-router";
 
 import {
   Drawer,
+  formatQuantityNumber,
   InlineField,
   SmartDate,
   pillClassName,
@@ -12,8 +13,6 @@ import { labelFor } from "../../../../labels/index.ts";
 import type { MoneyCommand } from "../commands.ts";
 import { InvoiceNumberCell } from "../InvoiceNumberCell.tsx";
 import { formatDong, moneyErrorLabel } from "../labels.ts";
-
-const QUANTITY = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 6 });
 
 export function FilmSaleDrawer({
   sale,
@@ -80,7 +79,7 @@ export function FilmSaleDrawer({
             <div className="money-spec-item">
               <dt>{labelFor("field", "quantity")}</dt>
               <dd className="num-tabular">
-                {QUANTITY.format(sale.quantity)} kg
+                {formatQuantityNumber(sale.quantity)} kg
               </dd>
             </div>
             <div className="money-spec-item">

@@ -1,14 +1,18 @@
 import type { PrintJobView, PurchaseOrderView } from "./types.ts";
-
-const NUMBER_FORMAT = new Intl.NumberFormat("vi-VN");
+import {
+  formatDong,
+  formatNumber as formatPlatformNumber,
+} from "../../platform/public.ts";
 
 export function formatNumber(value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return "0";
-  return NUMBER_FORMAT.format(value);
+  return formatPlatformNumber(value);
 }
 
 export function formatMoney(amount: number | null | undefined): string {
-  return `${formatNumber(amount)} đ`;
+  if (amount === null || amount === undefined || Number.isNaN(amount))
+    return "0 đ";
+  return formatDong(amount);
 }
 
 export function purchaseOrderTone(

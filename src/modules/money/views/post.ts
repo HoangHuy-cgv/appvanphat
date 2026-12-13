@@ -7,7 +7,12 @@ import {
 import { loadEmployees, readScreenMe } from "../../access/public.ts";
 import type { MaterialRow } from "../../catalog/public.ts";
 import type { BlowingOutputView } from "../../inventory/public.ts";
-import { apiFetch, readJson, tryReadJson } from "../../platform/public.ts";
+import {
+  apiFetch,
+  isRecord,
+  readJson,
+  tryReadJson,
+} from "../../platform/public.ts";
 import {
   type FilmTradeView,
   type MoneyRole,
@@ -82,13 +87,15 @@ function isCommandKind(kind: unknown): kind is MoneyCommand["kind"] {
   return false;
 }
 
-function parseCommand(raw: FormDataEntryValue | null): MoneyCommand | null {
+export function parseCommand(
+  raw: FormDataEntryValue | null,
+): MoneyCommand | null {
   if (typeof raw !== "string") return null;
   try {
     const parsed: unknown = JSON.parse(raw);
-    if (parsed === null || typeof parsed !== "object") return null;
+    if (!isRecord(parsed)) return null;
     if (!("kind" in parsed) || !isCommandKind(parsed.kind)) return null;
-    return parsed as MoneyCommand;
+    return parsed as unknown as MoneyCommand;
   } catch {
     return null;
   }

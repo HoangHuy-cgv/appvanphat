@@ -6,7 +6,9 @@ import {
   CatalogTable,
   Drawer,
   ExportCsvButton,
+  formatDong,
   formatGroupedInput,
+  formatNumber,
   formatTableMoney,
   InlineField,
   Pagination,
@@ -31,14 +33,6 @@ type ScrapMaterial = {
 };
 
 const ACCOUNTS = ["sacom", "acb", "vietcom", "cash"] as const;
-
-function formatNumber(value: number): string {
-  return new Intl.NumberFormat("vi-VN").format(value);
-}
-
-function formatMoney(value: number): string {
-  return `${new Intl.NumberFormat("vi-VN").format(value)} đ`;
-}
 
 export function ScrapSaleExport({ sales }: { sales: ScrapSaleView[] }) {
   return (
@@ -495,7 +489,7 @@ export function ScrapSalePanel({
                   </div>
                   <div className="money-spec-item">
                     <dt>{labelFor("field", "amount")}</dt>
-                    <dd className="num-tabular">{formatMoney(view.amount)}</dd>
+                    <dd className="num-tabular">{formatDong(view.amount)}</dd>
                   </div>
                   <div className="money-spec-item">
                     <dt>{labelFor("field", "status")}</dt>

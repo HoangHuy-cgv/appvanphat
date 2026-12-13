@@ -43,13 +43,14 @@ export const purchaseOrderPdfSpec = (
     order.origin === "order"
       ? order.lines
           .filter(
-            (line) =>
-              line.designFileKey !== null && line.designFileKey.trim() !== "",
+            (line): line is typeof line & { designFileKey: string } =>
+              typeof line.designFileKey === "string" &&
+              line.designFileKey.trim() !== "",
           )
           .map((line) => ({
             name: line.fullName ?? line.name,
             detail: `${formatNumber(line.quantity)} ${labelFor("unit", line.unit)}`,
-            imageUrl: designFileUrl((line.designFileKey as string).trim()),
+            imageUrl: designFileUrl(line.designFileKey.trim()),
           }))
       : [];
   const singleAppendix =
@@ -171,7 +172,9 @@ export const printJobPdfSpec = (job: PrintJobView): PdfSheetSpec => {
   const date = formatDocumentDate(job.sentAt ?? job.createdAt);
   const lineAppendices = job.lines
     .filter(
-      (line) => line.designFileKey !== null && line.designFileKey.trim() !== "",
+      (line): line is typeof line & { designFileKey: string } =>
+        typeof line.designFileKey === "string" &&
+        line.designFileKey.trim() !== "",
     )
     .map((line) => ({
       name: line.name,
@@ -179,7 +182,7 @@ export const printJobPdfSpec = (job: PrintJobView): PdfSheetSpec => {
         line.materialSpec === null
           ? `${formatNumber(line.sent)} ${silkUnitOf(line)} • Đã gửi`
           : `${line.materialSpec} • ${formatNumber(line.sent)} ${silkUnitOf(line)} • Đã gửi`,
-      imageUrl: designFileUrl((line.designFileKey as string).trim()),
+      imageUrl: designFileUrl(line.designFileKey.trim()),
     }));
   return {
     filename: pdfFilenameFor("silk_job", job.code),

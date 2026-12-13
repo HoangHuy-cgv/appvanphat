@@ -1,4 +1,5 @@
 import type { PurchaseTab } from "./types.ts";
+import { isOneOf } from "../../platform/public.ts";
 
 export const PURCHASE_TAB_IDS: readonly PurchaseTab[] = [
   "order",
@@ -9,9 +10,7 @@ export const PURCHASE_TAB_IDS: readonly PurchaseTab[] = [
 export const DEFAULT_PURCHASE_TAB: PurchaseTab = "order";
 
 function isPurchaseTab(value: string | null): value is PurchaseTab {
-  return (
-    value !== null && (PURCHASE_TAB_IDS as readonly string[]).includes(value)
-  );
+  return isOneOf(PURCHASE_TAB_IDS, value);
 }
 
 export function readPurchaseTab(params: URLSearchParams): PurchaseTab {

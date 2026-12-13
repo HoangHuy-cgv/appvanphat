@@ -11,6 +11,7 @@ import {
   TERM,
 } from "../labels.ts";
 import { BomPanel } from "./BomPanel.tsx";
+import { formatDong } from "../../../platform/public.ts";
 
 export function ProductViewDrawer({
   product,
@@ -37,7 +38,7 @@ export function ProductViewDrawer({
             <dd className="num">
               {product.sellingPrice !== null &&
               product.sellingPrice !== undefined
-                ? `${product.sellingPrice.toLocaleString("vi-VN")} đ`
+                ? formatDong(product.sellingPrice)
                 : "—"}
             </dd>
             {product.customerId ? (
@@ -49,7 +50,7 @@ export function ProductViewDrawer({
             {product.pendingPlateFee > 0 ? (
               <>
                 <dt>Phí khuôn</dt>
-                <dd className="num">{`${product.pendingPlateFee.toLocaleString("vi-VN")} đ`}</dd>
+                <dd className="num">{formatDong(product.pendingPlateFee)}</dd>
               </>
             ) : null}
           </dl>
