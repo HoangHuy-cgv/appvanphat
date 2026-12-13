@@ -108,6 +108,11 @@ export function stockGroupOf(
   if (warehouse === "blowing_machine") return "blowing_machine";
   if (!ref.isPair && ref.productGroup === "tui_ngcs") return "pouch_ngcs";
   if (ref.isPair) return "printed_film";
+  // Finished film-based products with no material link (laminated/single-film
+  // pouches and rolls) are converted film stock in van_phat, so they read as
+  // printed_film. pouch_ngcs stays reserved for tui_ngcs; the removed
+  // group=material catch-all is never restored.
+  if (ref.productGroup !== null) return "printed_film";
   switch (ref.materialGroup) {
     case "film":
       return "plain_film";

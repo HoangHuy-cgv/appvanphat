@@ -94,6 +94,7 @@ async function seedPricedNgcs(
 ): Promise<string> {
   const mat = await api(director, "POST", "/api/catalog/materials", {
     name: `Màng gốc ${stamp} ${colour}`,
+    group: "film",
   });
   expect(mat.status).toBe(201);
   const product = await api(director, "POST", "/api/catalog/products", {

@@ -27,7 +27,7 @@ test(
     };
 
     const matReply = await page.request.post("/api/catalog/materials", {
-      data: { name: `Màng gốc ${stamp}` },
+      data: { name: `Màng gốc ${stamp}`, group: "film" },
     });
     expect(matReply.status()).toBe(201);
     const { material } = (await matReply.json()) as {

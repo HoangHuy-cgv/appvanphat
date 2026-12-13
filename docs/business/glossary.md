@@ -690,18 +690,20 @@ Stock is tracked in one append-only workshop ledger (`stock_ledger_entry`). Ever
 
 The `/inventory` reporting group is derived, not stored, and has six values: `printed_film`,
 `plain_film`, `supplies`, and `scrap` split the Vạn Phát stock, `pouch_ngcs` holds a `tui_ngcs`
-product with no material, and `blowing_machine` holds the whole `blowing_machine` warehouse.
+product with no material, finished film-based products with no material (laminated/single-film
+pouches and rolls) read as `printed_film`, and `blowing_machine` holds the whole
+`blowing_machine` warehouse.
 The Kho view shows five tabs in operations order: `Màng in`, `Màng NVL`, `Vật tư tiêu hao`,
 `Túi NGCS`, `Phế liệu` (the last tab shows the scrap balance to every role and the scrap-sale
 panel to roles with the scrap-sale right).
 The four Vạn Phát material groups cover every stocked material row:
 
-| Code                       | Label           | Holds                                                                                                                                                        |
-| :------------------------- | :-------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `stock_group/printed_film` | Màng in         | Printed film tied to one customer product or order: a ledger row carrying both `material_id` and `product_id` (the `printed_film` purchase line kind in §7). |
-| `stock_group/plain_film`   | Màng NVL        | Plain bulk film bought for production: a `film`-group material row with no product.                                                                          |
-| `stock_group/supplies`     | Vật tư tiêu hao | Glue, chemicals, accessories, and packaging: a `chemical`-, `accessory`-, or `packaging`-group material row with no product.                                 |
-| `stock_group/scrap`        | Phế liệu        | Scrap weighed in the Vạn Phát warehouse: a `scrap`-group material row (existing row below).                                                                  |
+| Code                       | Label           | Holds                                                                                                                                                                                                                                                               |
+| :------------------------- | :-------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `stock_group/printed_film` | Màng in         | Printed film tied to one customer product or order: a ledger row carrying both `material_id` and `product_id` (the `printed_film` purchase line kind in §7); finished film-based products with no material link also read as `printed_film` (converted film stock). |
+| `stock_group/plain_film`   | Màng NVL        | Plain bulk film bought for production: a `film`-group material row with no product.                                                                                                                                                                                 |
+| `stock_group/supplies`     | Vật tư tiêu hao | Glue, chemicals, accessories, and packaging: a `chemical`-, `accessory`-, or `packaging`-group material row with no product.                                                                                                                                        |
+| `stock_group/scrap`        | Phế liệu        | Scrap weighed in the Vạn Phát warehouse: a `scrap`-group material row (existing row below).                                                                                                                                                                         |
 
 A `film`-group material row with no product reads as `plain_film` even when its artwork was printed
 outside the app: without a stored product link the ledger cannot tell it from bulk film. Every

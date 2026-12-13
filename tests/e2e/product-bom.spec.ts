@@ -44,6 +44,7 @@ async function createMaterial(page: Page, name: string): Promise<MaterialRow> {
   await page.getByTestId("open-create-material").click();
   await expect(drawer).toBeVisible();
   await drawer.locator('input[name="name"]').fill(name);
+  await drawer.locator("#create-material-group").selectOption("film");
   const [response] = await Promise.all([
     page.waitForResponse(
       (candidate) =>
