@@ -45,6 +45,7 @@ type CreateVoucherInput = {
   postedAt: Date | null;
   settlementMonth: string | null;
   allocations?: readonly VoucherLineInput[];
+  settlementInsert?: SettlementGuard;
 };
 
 function dbFor(env: Env) {
@@ -63,25 +64,78 @@ export async function createVoucherRecord(
     requestId: `cash-voucher:${id}`,
   });
   const db = dbFor(env);
-  await db.insert(cashVoucher).values({
-    id,
-    code: allocated.code,
-    kind: input.kind,
-    category: input.category,
-    partnerId: input.partnerId,
-    employeeId: input.employeeId,
-    account: input.account,
-    unit: input.unit,
-    amount: input.amount,
-    state: input.state,
-    note: input.note,
-    createdBy: input.createdBy,
-    postedBy: input.postedBy,
-    postedAt: input.postedAt,
-    settlementMonth: input.settlementMonth,
-    createdAt: now,
-    updatedAt: now,
-  });
+  if (input.settlementInsert !== undefined && input.state === "posted") {
+    const guard = input.settlementInsert;
+    const partnerCondition =
+      guard.owner === "van_phat"
+        ? "partner_id is null"
+        : "partner_id is not null";
+    const paidSql =
+      `(select coalesce(sum(amount), 0) from cash_voucher where unit = 'blowing_machine' and settlement_month = ? and state = 'posted' and kind = 'pay' and ${partnerCondition})` as const;
+    const contributedSql =
+      `(select coalesce(sum(amount), 0) from cash_voucher where unit = 'blowing_machine' and settlement_month = ? and state = 'posted' and kind = 'receive' and ${partnerCondition})` as const;
+    const guardSql =
+      guard.kind === "pay"
+        ? `where ? <= (? - ${paidSql} + ${contributedSql})`
+        : `where ? <= (${paidSql} - ${contributedSql} - ?)`;
+    const guardValues =
+      guard.kind === "pay"
+        ? [guard.amount, guard.share, guard.month, guard.month]
+        : [guard.amount, guard.month, guard.month, guard.share];
+    const seconds = (value: Date | null) =>
+      value === null ? null : Math.floor(value.getTime() / 1000);
+    const inserted = await env.DB.prepare(
+      `insert into cash_voucher (id, code, kind, category, partner_id, employee_id, account, unit, amount, state, note, created_by, posted_by, posted_at, settlement_month, created_at, updated_at) ` +
+        `select ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? ${guardSql}`,
+    )
+      .bind(
+        id,
+        allocated.code,
+        input.kind,
+        input.category,
+        input.partnerId,
+        input.employeeId,
+        input.account,
+        input.unit,
+        input.amount,
+        input.state,
+        input.note,
+        input.createdBy,
+        input.postedBy,
+        seconds(input.postedAt),
+        input.settlementMonth,
+        seconds(now),
+        seconds(now),
+        ...guardValues,
+      )
+      .run();
+    if (runChanges(inserted) === 0) {
+      throw new MoneyError(
+        "payout_exceeds_share",
+        `amount ${input.amount} exceeds the share still due for ${guard.month}`,
+      );
+    }
+  } else {
+    await db.insert(cashVoucher).values({
+      id,
+      code: allocated.code,
+      kind: input.kind,
+      category: input.category,
+      partnerId: input.partnerId,
+      employeeId: input.employeeId,
+      account: input.account,
+      unit: input.unit,
+      amount: input.amount,
+      state: input.state,
+      note: input.note,
+      createdBy: input.createdBy,
+      postedBy: input.postedBy,
+      postedAt: input.postedAt,
+      settlementMonth: input.settlementMonth,
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
   for (const line of input.allocations ?? []) {
     if (line.referenceType === "film_sale") {
       const inserted = await insertFilmSaleVoucherLineGuarded(
