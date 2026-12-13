@@ -66,7 +66,8 @@ export async function createBlowingPayout(
       kind: row.kind === "receive" ? "receive" : "pay",
       amount: Number(row.amount),
     }));
-    const state = settlementOf(owner, ownerShare(close, owner), rows);
+    const share = ownerShare(close, owner);
+    const state = settlementOf(owner, share, rows);
     const event = settlementEvent(state.remaining);
     if (event === null || amount > event.cap) {
       throw new MoneyError(
@@ -118,6 +119,17 @@ export async function createBlowingPayout(
         postedBy: voucherState === "posted" ? session.employeeId : null,
         postedAt: voucherState === "posted" ? now : null,
         settlementMonth: month,
+        ...(voucherState === "posted"
+          ? {
+              settlementInsert: {
+                month,
+                owner,
+                kind: event.kind,
+                amount,
+                share,
+              },
+            }
+          : {}),
       },
       now,
     );

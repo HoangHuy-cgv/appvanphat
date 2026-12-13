@@ -503,4 +503,41 @@ describe("blowing payouts", () => {
     expect(warehouseRefused.error).toBe("no_permission");
     expect(voucherCount(db)).toBe(0);
   });
+
+  it("concurrent director payouts: exactly one posts and the share is not overdrawn", async () => {
+    signIn("accountant");
+    const closed = await readBody(
+      await closeBlowingMonth(
+        env,
+        postClose({ month: "2026-09", revenue: 90_000_000, cost: 0 }),
+        NOW,
+      ),
+    );
+    expect(closed.status).toBe(201);
+    const shareRow = db
+      .prepare(
+        "select vp_share as share from blowing_month_close where month = '2026-09'",
+      )
+      .get() as { share: number };
+    signIn("director");
+    const body = {
+      month: "2026-09",
+      owner: "van_phat",
+      amount: Number(shareRow.share),
+      account: "cash",
+    };
+    const [first, second] = await Promise.all([
+      createBlowingPayout(env, payoutReq(body), NOW),
+      createBlowingPayout(env, payoutReq(body), NOW),
+    ]);
+    const results = [await readBody(first), await readBody(second)];
+    const statuses = results.map((r) => r.status).sort();
+    expect(statuses[0]).toBe(201);
+    expect(statuses[1]).not.toBe(201);
+    const loser = results.find((r) => r.status !== 201);
+    expect(loser?.error).toBe("payout_exceeds_share");
+    expect(voucherCount(db)).toBe(1);
+    const rows = settlementRows(db);
+    expect(remainingFor(rows, Number(shareRow.share), null)).toBe(0);
+  });
 });
