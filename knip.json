@@ -7,9 +7,6 @@
     "src/modules/*/entry.tsx",
     "src/modules/*/public.ts",
     "scripts/check-architecture.mjs",
-    "scripts/check-comments.mjs",
-    "scripts/check-doc-budget.mjs",
-    "scripts/check-features.mjs",
     "scripts/check-proof-logs.mjs",
     "scripts/check-refusals.mjs",
     "scripts/control-v3.mjs",
@@ -24,8 +21,7 @@
     "tests/fixtures/d1-fake-cf.mjs",
     "cloudflare.config.ts",
     "scripts/check-secrets.mjs",
-    "scripts/d1-backup-drill.mjs",
-    ".agents/skills/verify-baobivanphat-v3/scripts/fixture-sales.mjs"
+    "scripts/d1-backup-drill.mjs"
   ],
   "ignore": ["scripts/**/*.d.mts"],
   "ignoreExportsUsedInFile": true,

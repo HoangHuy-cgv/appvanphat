@@ -48,12 +48,11 @@ const INTERACTION = "PR này đổi màn hình hoặc hành vi";
 const NO_INTERACTION = "PR này không đổi tương tác";
 
 // A behavior change (src/, api/, app/) must move its document with it:
-// docs/business/, the user-POV feature map, or docs/BACKLOG.md — or say why
-// not in one validated "No-doc:" line. Docs, tests, and scripts alone move no
-// behavior, so they never trip this gate.
+// docs/business/ or docs/BACKLOG.md — or say why not in one validated
+// "No-doc:" line. Docs, tests, and scripts alone move no behavior, so they
+// never trip this gate.
 const BEHAVIOR_PATTERN = /^(?:src|api|app)\//;
-const DOC_TOUCH_PATTERN =
-  /^(?:docs\/business\/|\.agents\/skills\/verify-baobivanphat-v3\/features\/|docs\/BACKLOG\.md$)/;
+const DOC_TOUCH_PATTERN = /^(?:docs\/business\/|docs\/BACKLOG\.md$)/;
 
 const DEFAULT_REPO = "HoangHuy-cgv/baobivanphat-v3";
 
@@ -190,7 +189,7 @@ export function checkDocTouch(changedFiles, lines) {
       .slice(0, 3)
       .join(", ");
     return [
-      `đổi ${sample} mà không chạm docs/business/, feature-map, hoặc docs/BACKLOG.md: chạm doc hoặc thêm dòng "- No-doc: <lý do>"`,
+      `đổi ${sample} mà không chạm docs/business/ hoặc docs/BACKLOG.md: chạm doc hoặc thêm dòng "- No-doc: <lý do>"`,
     ];
   }
   if (reason.length < 10) return ['dòng "No-doc" chưa có nội dung thật'];

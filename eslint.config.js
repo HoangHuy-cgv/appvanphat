@@ -149,6 +149,76 @@ const noTestSkip = {
   },
 };
 
+// Suppressions rot: every eslint-disable* / @ts-expect-error carries a reason
+// and an expiry date (`until YYYY-MM-DD`). An expired suppression fails the
+// same way a missing one does — remove it or renew it.
+const noUnjustifiedSuppression = {
+  meta: {
+    type: "problem",
+    schema: [],
+    messages: {
+      unjustified:
+        "Suppression '{{text}}' needs '-- <reason> until YYYY-MM-DD'. Remove it or renew it.",
+      expired:
+        "Suppression '{{text}}' expired ({{date}}). Remove it or renew it.",
+    },
+  },
+  create(context) {
+    function check(comment) {
+      const text = comment.value.trim();
+      const isSuppression =
+        /^eslint-disable(?:-next-line|-line)?\b/.test(text) ||
+        /@ts-expect-error\b/.test(text);
+      if (!isSuppression) return;
+      const short = text.slice(0, 60);
+      if (!/--\s+\S/.test(text)) {
+        context.report({
+          node: comment,
+          messageId: "unjustified",
+          data: { text: short },
+        });
+        return;
+      }
+      const match = /\buntil\s+(\d{4})-(\d{2})-(\d{2})\b/.exec(text);
+      const date = match
+        ? new Date(Date.UTC(+match[1], +match[2] - 1, +match[3]))
+        : null;
+      const malformed =
+        !match ||
+        date.getUTCFullYear() !== +match[1] ||
+        date.getUTCMonth() !== +match[2] - 1 ||
+        date.getUTCDate() !== +match[3];
+      if (malformed) {
+        context.report({
+          node: comment,
+          messageId: "unjustified",
+          data: { text: short },
+        });
+        return;
+      }
+      const now = new Date();
+      const today = Date.UTC(
+        now.getUTCFullYear(),
+        now.getUTCMonth(),
+        now.getUTCDate(),
+      );
+      if (date.getTime() < today) {
+        context.report({
+          node: comment,
+          messageId: "expired",
+          data: { text: short, date: match[0] },
+        });
+      }
+    }
+    return {
+      Program() {
+        for (const comment of context.sourceCode.getAllComments())
+          check(comment);
+      },
+    };
+  },
+};
+
 const baseRestrictedSyntax = [
   {
     // #no-explicit-any
@@ -205,8 +275,12 @@ export default [
           "no-async-promise-executor": noAsyncPromiseExecutor,
           "no-async-array-callback": noAsyncArrayCallback,
           "no-floating-then": noFloatingThen,
+          "no-unjustified-suppression": noUnjustifiedSuppression,
         },
       },
+    },
+    rules: {
+      "local/no-unjustified-suppression": "error",
     },
   },
   {

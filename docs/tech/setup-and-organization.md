@@ -6,7 +6,7 @@ This file owns how this repo is organized and set up. It supersedes older setup 
 
 1. **Model the domain first.** Pure types and state machines in `src/modules/<name>/model/`; I/O in `service/`; thin `views/`. Ordinary CRUD stays plain code.
 2. **Formal methods only for hard paths.** TLA+/TLC guards cash-voucher and order→production→delivery lifecycles (concurrency, cancel, ledger). Not used for ordinary CRUD.
-3. **Feature map is user-POV.** `.agents/skills/verify-baobivanphat-v3/features/` — one file per screen, runnable drives, no implementation internals. Shape is gated by `scripts/check-features.mjs`.
+3. **Targeted E2E is the source of truth for UI journeys.** `tests/e2e/` owns one spec per flow; CI runs the suite on app-code changes, and a behavior PR runs the affected spec locally before pushing. No duplicate user-POV map is kept in docs.
 4. **Runtime safety = pre-merge proof.** A change is safe when its targeted unit tests, E2E spec, and (for UI) desktop + 390px mobile screenshots pass before merge. No production-ops theatre.
 5. **Agent judgment stays prose-minimal.** `AGENTS.md` keeps only high-judgment rules a check cannot hold; everything else is a script, lint, or test that fails the build.
 6. **Modules are the boundary.** Cross-module imports only via `public.ts`/`public.css`; the architecture check enforces the DAG. ERPNext/Odoo are vocabulary references only, copied minimally.
@@ -37,4 +37,4 @@ pnpm check:fast                         # static gates locally; full `pnpm check
 - `docs/proof/wave1-format-node-pin/SUMMARY.md` — stated TLA/TLC was intentionally out of scope; TLC is now scheduled CI (step 2 above). Deleted in this change.
 - README device line "desktop only, scales down to 1024px" — superseded: desktop 1920×1080 primary plus a proved 390px mobile path.
 
-Historical proof summaries under `docs/proof/` remain as records; they are not guidance and do not override this file, `AGENTS.md`, or `docs/business/`.
+Historical PR summaries under `docs/proof/` were pruned (2026-12-13); only `docs/proof/phase4-6files/RECONCILIATION.md` is retained as a reference record. They are not guidance and do not override this file, `AGENTS.md`, or `docs/business/`.
