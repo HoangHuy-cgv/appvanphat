@@ -154,8 +154,8 @@ function seedOrder(input: {
       ? "null"
       : `'${input.route}'`;
   db.exec(
-    "insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, route, quantity, quantity_micros, unit_price, spec_json, created_at, updated_at) values " +
-      `('${input.lineId}', '${input.id}', '${input.productId}', '${input.productId}', '${input.productGroup}', '${input.printType}', ${route}, ${input.quantityMicros / PIECE}, ${input.quantityMicros}, ${input.unitPrice}, '{}', 1, 1)`,
+    "insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, route, quantity_micros, unit_price, spec_json, created_at, updated_at) values " +
+      `('${input.lineId}', '${input.id}', '${input.productId}', '${input.productId}', '${input.productGroup}', '${input.printType}', ${route}, ${input.quantityMicros}, ${input.unitPrice}, '{}', 1, 1)`,
   );
 }
 

@@ -346,7 +346,6 @@ export async function persistOrderRecord(
       productGroup: line.productGroup,
       printType: line.printType,
       route: null,
-      quantity: microsToQuantity(line.quantityMicros),
       quantityMicros: line.quantityMicros,
       unitPrice: line.unitPrice,
       deliveryDate: line.deliveryDate,

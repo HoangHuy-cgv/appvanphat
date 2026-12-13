@@ -46,10 +46,10 @@ function seed(): void {
       `('${PREPAID_ORDER}', 'DH-2611-102', '${CUSTOMER_PREPAID}', null, 'prepaid', 8, 'sale', 1, 1)`,
   );
   db.exec(
-    `insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, route, quantity, quantity_micros, unit_price, spec_json, created_at, updated_at) values ` +
-      `('${CREDIT_LINE_A}', '${CREDIT_ORDER}', '${PRODUCT}', 'Tui ghep A', 'laminated_pouch', 'rotogravure', 'in_house', 1000, ${1000 * PIECE}, 5000, '{}', 1, 1), ` +
-      `('${CREDIT_LINE_B}', '${CREDIT_ORDER}', '${PRODUCT}', 'Tui ghep A', 'laminated_pouch', 'rotogravure', 'in_house', 1000, ${1000 * PIECE}, 5000, '{}', 1, 1), ` +
-      `('${PREPAID_LINE}', '${PREPAID_ORDER}', '${PRODUCT}', 'Tui ghep A', 'laminated_pouch', 'rotogravure', 'in_house', 1000, ${1000 * PIECE}, 5000, '{}', 1, 1)`,
+    `insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, route, quantity_micros, unit_price, spec_json, created_at, updated_at) values ` +
+      `('${CREDIT_LINE_A}', '${CREDIT_ORDER}', '${PRODUCT}', 'Tui ghep A', 'laminated_pouch', 'rotogravure', 'in_house', ${1000 * PIECE}, 5000, '{}', 1, 1), ` +
+      `('${CREDIT_LINE_B}', '${CREDIT_ORDER}', '${PRODUCT}', 'Tui ghep A', 'laminated_pouch', 'rotogravure', 'in_house', ${1000 * PIECE}, 5000, '{}', 1, 1), ` +
+      `('${PREPAID_LINE}', '${PREPAID_ORDER}', '${PRODUCT}', 'Tui ghep A', 'laminated_pouch', 'rotogravure', 'in_house', ${1000 * PIECE}, 5000, '{}', 1, 1)`,
   );
   db.exec(
     `insert into sales_line_ledger (sales_order_line_id, produced_micros, open_work_orders, updated_at) values ` +
@@ -279,8 +279,8 @@ describe("partial delivery while production runs", () => {
 
   it("refuses a prepaid draft when another line still has an open work order", async () => {
     db.exec(
-      `insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, route, quantity, quantity_micros, unit_price, spec_json, created_at, updated_at) values ` +
-        `('line-prepaid-b', '${PREPAID_ORDER}', '${PRODUCT}', 'Tui ghep A', 'laminated_pouch', 'rotogravure', 'in_house', 1000, ${1000 * PIECE}, 5000, '{}', 1, 1)`,
+      `insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, route, quantity_micros, unit_price, spec_json, created_at, updated_at) values ` +
+        `('line-prepaid-b', '${PREPAID_ORDER}', '${PRODUCT}', 'Tui ghep A', 'laminated_pouch', 'rotogravure', 'in_house', ${1000 * PIECE}, 5000, '{}', 1, 1)`,
     );
     db.exec(
       `insert into sales_line_ledger (sales_order_line_id, produced_micros, open_work_orders, updated_at) values ('line-prepaid-b', ${400 * PIECE}, 1, 1)`,

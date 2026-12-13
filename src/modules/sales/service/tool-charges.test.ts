@@ -72,8 +72,8 @@ function seedOrder(): void {
       `('${ORDER}', 'DH-2611-001', '${CUSTOMER}', 'postpaid', 8, 'sale', 0, 0, 0, 0, 1, 1)`,
   );
   db.exec(
-    `insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, quantity, quantity_micros, unit_price, spec_json, created_at, updated_at) values ` +
-      `('${LINE}', '${ORDER}', 'product-1', 'Tui An Nhien', 'laminated_pouch', 'rotogravure', 1000, 1000000000, 5000, '{}', 1, 1)`,
+    `insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, quantity_micros, unit_price, spec_json, created_at, updated_at) values ` +
+      `('${LINE}', '${ORDER}', 'product-1', 'Tui An Nhien', 'laminated_pouch', 'rotogravure', 1000000000, 5000, '{}', 1, 1)`,
   );
 }
 

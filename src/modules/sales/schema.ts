@@ -165,7 +165,6 @@ export const salesOrderLine = sqliteTable(
     productGroup: text("product_group").notNull(),
     printType: text("print_type").notNull(),
     route: text("route"),
-    quantity: integer("quantity").notNull(),
     quantityMicros: integer("quantity_micros").notNull().default(0),
     unitPrice: integer("unit_price"),
     deliveryDate: text("delivery_date"),
@@ -189,7 +188,6 @@ export const salesOrderLine = sqliteTable(
       "sales_order_line_route_allowed",
       sql`${table.route} is null or ${table.route} in ('in_house', 'combine', 'trading')`,
     ),
-    check("sales_order_line_quantity_positive", sql`${table.quantity} > 0`),
     check(
       "sales_order_line_quantity_micros_positive",
       sql`${table.quantityMicros} > 0`,

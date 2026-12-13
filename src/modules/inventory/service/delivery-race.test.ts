@@ -71,8 +71,8 @@ function seedProductionOrder(): void {
     `insert into sales_order (id, code, customer_id, payment_mode, vat_rate, state, created_at, updated_at) values ('${ORDER}', 'DH-2611-002', '${CUSTOMER}', 'credit', 8, 'sale', 1, 1)`,
   );
   db.exec(
-    "insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, route, quantity, quantity_micros, unit_price, spec_json, created_at, updated_at) values " +
-      `('${LINE}', '${ORDER}', '${PRODUCT}', '${PRODUCT}', 'laminated_roll', 'rotogravure', null, 1100, ${1100 * PIECE}, 40000, '{}', 1, 1)`,
+    "insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, route, quantity_micros, unit_price, spec_json, created_at, updated_at) values " +
+      `('${LINE}', '${ORDER}', '${PRODUCT}', '${PRODUCT}', 'laminated_roll', 'rotogravure', null, ${1100 * PIECE}, 40000, '{}', 1, 1)`,
   );
   db.exec(
     `insert into sales_line_ledger (sales_order_line_id, produced_micros, open_work_orders, updated_at) values ('${LINE}', ${1100 * PIECE}, 0, 1)`,

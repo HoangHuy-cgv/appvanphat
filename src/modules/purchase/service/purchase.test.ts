@@ -161,9 +161,9 @@ function seed(): void {
       `('${NGCS_ORDER}', 'DH-2611-002', '${CUSTOMER}', 'postpaid', 8, 'sale', 2, 2)`,
   );
   db.exec(
-    `insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, quantity, quantity_micros, unit_price, spec_json, created_at, updated_at) values ` +
-      `('${ROLL_LINE}', '${ORDER}', '${ROLL}', 'Cuon An Nhien', 'laminated_roll', 'rotogravure', 1000, 1000000000, 40000, '{}', 1, 1), ` +
-      `('${NGCS_LINE}', '${NGCS_ORDER}', '${NGCS}', 'Tui NGCS lon', 'tui_ngcs', 'silk_screen', 500, 500000000, 9400, '{}', 2, 2)`,
+    `insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, quantity_micros, unit_price, spec_json, created_at, updated_at) values ` +
+      `('${ROLL_LINE}', '${ORDER}', '${ROLL}', 'Cuon An Nhien', 'laminated_roll', 'rotogravure', 1000000000, 40000, '{}', 1, 1), ` +
+      `('${NGCS_LINE}', '${NGCS_ORDER}', '${NGCS}', 'Tui NGCS lon', 'tui_ngcs', 'silk_screen', 500000000, 9400, '{}', 2, 2)`,
   );
 }
 
@@ -514,8 +514,8 @@ describe("order-driven purchase orders", () => {
         `('order-pouch', 'DH-2611-003', '${CUSTOMER}', 'postpaid', 8, 'new_print', 'design/pouch.png', 'sale', 3, 3)`,
     );
     db.exec(
-      `insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, route, quantity, quantity_micros, unit_price, spec_json, created_at, updated_at) values ` +
-        `('sol-pouch', 'order-pouch', 'product-pouch', 'Tui ghep', 'laminated_pouch', 'rotogravure', 'combine', 100, 100000000, 50000, '{}', 3, 3)`,
+      `insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, route, quantity_micros, unit_price, spec_json, created_at, updated_at) values ` +
+        `('sol-pouch', 'order-pouch', 'product-pouch', 'Tui ghep', 'laminated_pouch', 'rotogravure', 'combine', 100000000, 50000, '{}', 3, 3)`,
     );
     signIn("accountant");
     const created = await answered(
@@ -1169,7 +1169,7 @@ describe("tui_ngcs never becomes an order need", () => {
       `insert into sales_order (id, code, customer_id, payment_mode, vat_rate, state, created_at, updated_at) values ('order-guard', 'DH-2611-009', '${CUSTOMER}', 'postpaid', 8, 'sale', 9, 9)`,
     );
     db.exec(
-      `insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, quantity, quantity_micros, unit_price, spec_json, created_at, updated_at) values ('sol-guard', 'order-guard', '${NGCS}', 'Tui NGCS lon', 'tui_ngcs', 'silk_screen', ${ORDERED}, ${ORDERED}000000, 9400, '{}', 9, 9)`,
+      `insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, quantity_micros, unit_price, spec_json, created_at, updated_at) values ('sol-guard', 'order-guard', '${NGCS}', 'Tui NGCS lon', 'tui_ngcs', 'silk_screen', ${ORDERED}000000, 9400, '{}', 9, 9)`,
     );
     db.exec(
       `insert into stock_ledger_entry (id, move, product_id, unit, quantity_micros, reference_type, reference_id, created_by, created_at) values ('seed-guard', 'adjustment', '${NGCS}', 'piece', ${STOCK}000000, 'receipt', 'seed', 'x', 1)`,
@@ -1508,8 +1508,8 @@ describe("silk print jobs", () => {
         `('order-silk', 'DH-2611-019', '${CUSTOMER}', 'postpaid', 8, 'sale', 9, 9)`,
     );
     db.exec(
-      `insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, quantity, quantity_micros, unit_price, spec_json, created_at, updated_at) values ` +
-        `('sol-silk', 'order-silk', 'product-film-silk', 'Tui mang don in lua', 'single_film_pouch', 'silk_screen', 100, 100000000, 55000, '{}', 9, 9)`,
+      `insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, quantity_micros, unit_price, spec_json, created_at, updated_at) values ` +
+        `('sol-silk', 'order-silk', 'product-film-silk', 'Tui mang don in lua', 'single_film_pouch', 'silk_screen', 100000000, 55000, '{}', 9, 9)`,
     );
     signIn("accountant");
     const created = await answered(
@@ -1549,7 +1549,7 @@ describe("silk print jobs", () => {
       `insert into sales_order (id, code, customer_id, payment_mode, vat_rate, state, created_at, updated_at) values ('${SECOND}', 'DH-2611-003', '${CUSTOMER}', 'postpaid', 8, 'sale', 3, 3)`,
     );
     db.exec(
-      `insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, quantity, quantity_micros, unit_price, spec_json, created_at, updated_at) values ('${SECOND_LINE}', '${SECOND}', '${NGCS}', 'Tui NGCS lon', 'tui_ngcs', 'silk_screen', 200, 200000000, 9400, '{}', 3, 3)`,
+      `insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, quantity_micros, unit_price, spec_json, created_at, updated_at) values ('${SECOND_LINE}', '${SECOND}', '${NGCS}', 'Tui NGCS lon', 'tui_ngcs', 'silk_screen', 200000000, 9400, '{}', 3, 3)`,
     );
     db.exec(
       `insert into stock_ledger_entry (id, move, product_id, unit, quantity_micros, reference_type, reference_id, created_by, created_at) values ('seed-silk', 'adjustment', '${NGCS}', 'piece', 500000000, 'receipt', 'seed', 'x', 1)`,
