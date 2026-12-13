@@ -8,10 +8,10 @@
   "src/modules/money/service/voucher-lifecycle.ts": "8c38361d2c1d58a7",
   "src/modules/money/service/voucher-posted-allocation.ts": "ab3499007407367c",
   "src/modules/production/service/close.ts": "00605c954c305bcc",
-  "src/modules/production/service/orders.ts": "76ec6573f427cce1",
-  "src/modules/production/service/stages.ts": "ca4f91611e6e497b",
+  "src/modules/production/service/orders.ts": "1b5825075246b7ba",
+  "src/modules/production/service/stages.ts": "233c1ef8edeef439",
   "src/modules/sales/model/delivery.ts": "590408f4174ffe9e",
-  "src/modules/sales/model/order.ts": "8ad853b9214cd9b7",
+  "src/modules/sales/model/order.ts": "aa22990cb4ccf6ba",
   "src/modules/sales/service/cancel.ts": "88535e654adfef81",
   "src/modules/sales/service/deliveries.ts": "bf2dd6e206e38a72",
   "src/modules/supply/service/stock.ts": "11af87b7b3f36a05"

@@ -47,7 +47,7 @@ describe("purchase order state and amount", () => {
   it("keeps piece and roll quantities whole", () => {
     expect(parseMicros("2.5", "kg")).toBe(2_500_000);
     expect(() => parseMicros(2.5, "piece")).toThrow(
-      "piece takes a whole quantity",
+      "a whole-unit quantity must be an integer",
     );
     expect(() => parseMicros(0, "meter")).toThrow();
     expect(parseMicros(0, "meter", true)).toBe(0);

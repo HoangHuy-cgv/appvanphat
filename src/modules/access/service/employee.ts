@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/d1";
 
 import type { Env } from "../../platform/public.ts";
 import {
+  isRecord,
   jsonResponse as json,
   readRequestJson,
   readSession,
@@ -126,21 +127,22 @@ export async function listEmployeeNames(
     .orderBy(employee.name);
 }
 
+function isActionCode(value: unknown): value is ActionCode {
+  return typeof value === "string" && Object.hasOwn(ACTION_MATRIX, value);
+}
+
 export async function checkAction(
   env: Env,
   request: Request,
 ): Promise<Response> {
   const body = await readRequestJson(request);
-  const action =
-    body !== null && typeof body === "object" && "action" in body
-      ? body.action
-      : null;
-  if (typeof action !== "string" || !(action in ACTION_MATRIX)) {
+  const action = isRecord(body) ? body.action : null;
+  if (!isActionCode(action)) {
     return json({ error: "unknown_intent" }, 400);
   }
   const session = await resolveEmployeeSession(env, request);
   if (!session) return unauthorized();
-  if (can(session.role, action as ActionCode) === "allow") {
+  if (can(session.role, action) === "allow") {
     return json({ ok: true, action }, 200);
   }
   return json({ error: "no_permission", action }, 403);

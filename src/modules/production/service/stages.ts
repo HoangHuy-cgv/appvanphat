@@ -1,5 +1,6 @@
 import type { Env } from "../../platform/public.ts";
 import {
+  isOneOf,
   prepareChangeStatement,
   runBatchChanges,
 } from "../../platform/public.ts";
@@ -19,7 +20,6 @@ import {
   type Stage,
   type StockUnit,
 } from "../model/production.ts";
-import { isOneOf } from "../model/record.ts";
 import {
   loadContext,
   workOrderMovement,

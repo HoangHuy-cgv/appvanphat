@@ -1,8 +1,9 @@
+import { MICROS, parseMicrosQuantity } from "../../platform/model/micros.ts";
 import type { ToolChargeView } from "./tool-charge.ts";
 
 const VAT_RATE = 8;
 
-export const QUANTITY_MICROS_SCALE = 1_000_000;
+export const QUANTITY_MICROS_SCALE = MICROS;
 
 export const ORDER_STATES = ["draft", "sale", "cancel"] as const;
 export type OrderState = (typeof ORDER_STATES)[number];
@@ -139,31 +140,12 @@ export function parseQuantityMicros(
   value: unknown,
   productGroup: ProductGroup,
 ): number {
-  const num = typeof value === "string" ? Number(value.trim()) : value;
-  if (typeof num !== "number" || !Number.isFinite(num) || num <= 0) {
-    throw new SalesError(
-      "invalid_quantity",
-      "quantity must be a finite number above zero",
-    );
-  }
-  const scaled = num * QUANTITY_MICROS_SCALE;
-  const micros = Math.round(scaled);
-  if (micros <= 0 || Math.abs(scaled - micros) > 1e-4) {
-    throw new SalesError(
-      "invalid_quantity",
-      "quantity supports at most 6 decimal places above zero",
-    );
-  }
-  if (
-    !allowsDecimalQuantity(productGroup) &&
-    micros % QUANTITY_MICROS_SCALE !== 0
-  ) {
-    throw new SalesError(
-      "invalid_quantity",
-      `${productGroup} requires a whole-integer piece quantity`,
-    );
-  }
-  return micros;
+  return parseMicrosQuantity(value, {
+    wholeOnly: !allowsDecimalQuantity(productGroup),
+    fail: (message) => {
+      throw new SalesError("invalid_quantity", message);
+    },
+  });
 }
 
 export function formatMicrosQuantity(micros: number): string {

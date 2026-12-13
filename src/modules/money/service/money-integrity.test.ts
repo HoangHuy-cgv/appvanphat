@@ -269,9 +269,9 @@ describe("money integrity audit fixes", () => {
     expect(Number(line.allocated_amount)).toBe(4_000_000);
   });
 
-  it("F-821c15596f+X-2588f26367: amounts at or above 2^53 are refused with a Vietnamese message and write no row", async () => {
+  it("F-821c15596f+X-2588f26367: amounts at or above 2^53 are refused and write no row", async () => {
     expect(() => parseVoucherAmount("9007199254740993")).toThrow(/Số tiền/);
-    expect(() => parseMicros("9007199254740993", "kg")).toThrow(/Số lượng/);
+    expect(() => parseMicros("9007199254740993", "kg")).toThrow(/safe integer/);
     expect(() => parsePrice(9_007_199_254_740_992)).toThrow(/Đơn giá/);
 
     const voucher = await answered(

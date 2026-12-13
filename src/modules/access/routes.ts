@@ -1,6 +1,7 @@
 import type { ApiGateEntry, ApiRoute } from "../platform/public.ts";
 import {
   handleAuth,
+  isRecord,
   jsonResponse,
   readSession,
   routeParam,
@@ -51,15 +52,8 @@ export const routes: ApiRoute[] = [
       const raw = c.req.raw;
       let body: Record<string, unknown> | null = null;
       try {
-        const parsed = (await raw.clone().json()) as Record<
-          string,
-          unknown
-        > | null;
-        if (
-          parsed !== null &&
-          typeof parsed === "object" &&
-          !Array.isArray(parsed)
-        ) {
+        const parsed: unknown = await raw.clone().json();
+        if (isRecord(parsed)) {
           body = parsed;
         }
       } catch {

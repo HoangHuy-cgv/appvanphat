@@ -1,11 +1,4 @@
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
-export function isOneOf<T extends string | number>(
-  list: readonly T[],
-  value: unknown,
-): value is T {
-  if (typeof value !== "string" && typeof value !== "number") return false;
-  return list.some((entry) => entry === value);
-}
+// Compatibility shim for views/material/Drawers.tsx (non-UI PR: views untouched).
+// Canonical helpers live in platform/model/record.ts; delete this shim when the
+// views import is migrated.
+export { isOneOf } from "../../platform/model/record.ts";

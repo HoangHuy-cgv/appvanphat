@@ -1,6 +1,5 @@
-import type { Env } from "../../platform/public.ts";
+import { MICROS, type Env } from "../../platform/public.ts";
 import {
-  MICROS,
   listPurchaseOrderRecords,
   member,
   readStockAverageCosts,

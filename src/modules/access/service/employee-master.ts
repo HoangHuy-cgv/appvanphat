@@ -5,6 +5,8 @@ import type { Env } from "../../platform/public.ts";
 import {
   allocateCode,
   createCredentialUser,
+  isOneOf,
+  isRecord,
   jsonResponse as json,
   listChanges,
   readRequestJson,
@@ -92,9 +94,9 @@ function toRow(row: typeof employee.$inferSelect): EmployeeRow {
 }
 
 function readText(input: unknown, field: string): string | null {
-  if (input === null || typeof input !== "object") return null;
+  if (!isRecord(input)) return null;
   if (!(field in input)) return null;
-  const value = (input as Record<string, unknown>)[field];
+  const value = input[field];
   return typeof value === "string" ? value : null;
 }
 
@@ -114,18 +116,16 @@ function parsePhone(input: unknown): string | null {
 }
 
 function parseRole(input: unknown): { role: Role } | { error: string } {
-  if (input !== null && typeof input === "object") {
-    const record = input as Record<string, unknown>;
-    if (Array.isArray(record.roles) || typeof record.secondRole === "string") {
+  if (isRecord(input)) {
+    if (Array.isArray(input.roles) || typeof input.secondRole === "string") {
       return { error: "second_role" };
     }
   }
   const raw = readText(input, "role");
   if (raw === null) return { error: "invalid_role" };
   if (raw === "director") return { error: "director_not_assignable" };
-  if (!(ASSIGNABLE_ROLES as readonly string[]).includes(raw))
-    return { error: "invalid_role" };
-  return { role: raw as Role };
+  if (!isOneOf(ASSIGNABLE_ROLES, raw)) return { error: "invalid_role" };
+  return { role: raw };
 }
 
 async function phoneTaken(

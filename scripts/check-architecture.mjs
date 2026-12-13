@@ -129,7 +129,14 @@ for (const mod of moduleDirs) {
       if (target === null || target.targetMod === mod) continue;
       if (!moduleSet.has(target.targetMod)) continue;
       edges.add(target.targetMod);
-      if (!published(target.subpath)) {
+      // Base-layer exception: platform/model/* is pure domain code with no UI
+      // or server dependencies, so other modules' model/ files import it
+      // directly instead of via platform/public.ts (which would drag .tsx
+      // views into the domain layer and trip the Dune lint rule).
+      const platformModelSurface =
+        target.targetMod === "platform" &&
+        (target.subpath === "model" || target.subpath.startsWith("model/"));
+      if (!published(target.subpath) && !platformModelSurface) {
         failures.push(
           `${rel}:${lineAt(src, index)}: imports "${target.targetMod}/${target.subpath}". Another module is reachable only through its public.ts, so export the type or helper there.`,
         );

@@ -1,3 +1,4 @@
+import { MICROS } from "../../platform/model/micros.ts";
 import { MoneyError } from "./voucher.ts";
 
 export const FILM_SALE_BUYERS = ["van_phat", "tue_nhi"] as const;
@@ -7,7 +8,6 @@ export const FILM_SALE_STATES = ["posted", "cancel"] as const;
 export type FilmSaleState = (typeof FILM_SALE_STATES)[number];
 
 export const FILM_SALE_VAT_RATE = 8;
-const MICROS = 1_000_000;
 
 export type FilmSaleParty =
   | { buyer: "van_phat"; partnerId: string | null }

@@ -6,6 +6,7 @@ import {
   InputError,
   isInputError,
   allocateCode,
+  isRecord,
   listChanges,
   prepareChangeStatement,
   recordChange,
@@ -16,7 +17,6 @@ import {
   type Env,
 } from "../../platform/public.ts";
 import { isNameKeyConflict, nameKey } from "../model/name.ts";
-import { isRecord } from "../model/record.ts";
 import {
   BomError,
   formatBomQuantity,

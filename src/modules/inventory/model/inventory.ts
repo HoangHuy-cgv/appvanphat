@@ -1,3 +1,5 @@
+import { isOneOf } from "../../platform/model/record.ts";
+
 export const INVENTORY_PERIODS = ["month", "week", "today", "all"] as const;
 export type InventoryPeriod = (typeof INVENTORY_PERIODS)[number];
 
@@ -40,10 +42,7 @@ export function resolveInventoryPeriod(
   params: URLSearchParams,
 ): InventoryPeriod {
   const value = params.get("period");
-  return value !== null &&
-    (INVENTORY_PERIODS as readonly string[]).includes(value)
-    ? (value as InventoryPeriod)
-    : "month";
+  return value !== null && isOneOf(INVENTORY_PERIODS, value) ? value : "month";
 }
 
 export function resolveInventoryGroup(
@@ -54,9 +53,8 @@ export function resolveInventoryGroup(
   if (scope === "blowing_machine") return "blowing_machine";
   if (view === "scrap") return "scrap";
   const value = params.get("group");
-  return value !== null &&
-    (VAN_PHAT_STOCK_TABS as readonly string[]).includes(value)
-    ? (value as StockGroup)
+  return value !== null && isOneOf(VAN_PHAT_STOCK_TABS, value)
+    ? value
     : "printed_film";
 }
 
