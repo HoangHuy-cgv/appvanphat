@@ -68,9 +68,9 @@ const AUDITED = [
   "src/modules/access/views/screens.css",
   "src/modules/money/views/money.css",
   "src/modules/sales/views/sales.css",
-  "src/modules/purchase/public.css",
+  "src/modules/purchase/views/purchase.css",
   "src/modules/catalog/views/catalog.css",
-  "src/modules/production/public.css",
+  "src/modules/production/views/production.css",
 ];
 
 describe("UI CON-01: faint text meets WCAG AA on dark surfaces", () => {

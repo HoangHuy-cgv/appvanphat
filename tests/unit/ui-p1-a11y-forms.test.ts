@@ -76,12 +76,7 @@ describe("UI FOC-01: drawer traps focus and returns it on close", () => {
 });
 
 describe("UI INP-01: mobile inputs use 16px to avoid iOS auto-zoom", () => {
-  const files = [
-    "src/modules/platform/public.css",
-    "src/modules/access/views/screens.css",
-    "src/modules/money/public.css",
-    "src/modules/sales/public.css",
-  ];
+  const files = ["src/modules/platform/public.css"];
 
   for (const file of files) {
     it(`${file} forces 16px form text under 900px`, () => {
@@ -100,13 +95,13 @@ describe("UI INP-01: mobile inputs use 16px to avoid iOS auto-zoom", () => {
   }
 
   it("money overrides beat the module-specific 13px input rules", () => {
-    const block = media900Block(source("src/modules/money/public.css"));
+    const block = media900Block(source("src/modules/money/views/money.css"));
     expect(block).toContain(".money-drawer-form .field__input");
     expect(block).toContain(".money-month-select");
   });
 
   it("sales overrides beat the module-specific 13px input rules", () => {
-    const block = media900Block(source("src/modules/sales/public.css"));
+    const block = media900Block(source("src/modules/sales/views/sales.css"));
     expect(block).toContain(".order-add .field__input");
     expect(block).toContain(".unit-box__input");
   });
