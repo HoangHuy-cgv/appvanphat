@@ -43,6 +43,29 @@ import {
   unauthorized,
 } from "./session.ts";
 
+export type AllocationSnapshotLine = {
+  referenceType: string;
+  referenceId: string;
+  allocatedAmount: number;
+};
+
+/**
+ * Compact deterministic snapshot of allocation targets for `change_log`.
+ * Each line serializes as `<type>:<id>:<amount>` and sorts canonically,
+ * so the same targets always produce the same text. An empty allocation
+ * set serializes as `[]`, which never collides with an allocated one.
+ */
+export function serializeAllocationSnapshot(
+  lines: readonly AllocationSnapshotLine[],
+): string {
+  const tokens = lines.map(
+    (line) =>
+      `${line.referenceType}:${line.referenceId}:${line.allocatedAmount}`,
+  );
+  tokens.sort();
+  return JSON.stringify(tokens);
+}
+
 export async function updateDraftVoucher(
   env: Env,
   request: Request,
@@ -126,7 +149,6 @@ export async function updateDraftVoucher(
     }
 
     const lines = await listVoucherLines(env, current.id);
-    let linesChanged = false;
     let nextLines: VoucherLineInput[] | null = null;
     let refundLineAmount: { lineId: string; amount: number } | null = null;
 
@@ -144,7 +166,6 @@ export async function updateDraftVoucher(
           );
         }
         nextLines = next;
-        linesChanged = true;
       } else {
         const allocated = lines.reduce(
           (sum, line) => sum + line.allocatedAmount,
@@ -177,7 +198,6 @@ export async function updateDraftVoucher(
           current.id,
         );
         nextLines = next;
-        linesChanged = true;
       } else {
         const allocated = lines.reduce(
           (sum, line) => sum + line.allocatedAmount,
@@ -223,7 +243,6 @@ export async function updateDraftVoucher(
           );
         }
         refundLineAmount = { lineId: line.id, amount };
-        linesChanged = true;
       }
     } else if (category === "supplier_payment") {
       if (scoped) return forbidden();
@@ -239,7 +258,6 @@ export async function updateDraftVoucher(
           current.id,
         );
         nextLines = next;
-        linesChanged = true;
       } else {
         const allocated = lines.reduce(
           (sum, line) => sum + line.allocatedAmount,
@@ -263,6 +281,24 @@ export async function updateDraftVoucher(
       );
     } else if (scoped) {
       return forbidden();
+    }
+
+    let allocationChange: { before: string; after: string } | null = null;
+    if (nextLines !== null) {
+      const before = serializeAllocationSnapshot(lines);
+      const after = serializeAllocationSnapshot(nextLines);
+      if (before !== after) allocationChange = { before, after };
+    } else if (refundLineAmount !== null) {
+      const refund = refundLineAmount;
+      const before = serializeAllocationSnapshot(lines);
+      const after = serializeAllocationSnapshot(
+        lines.map((entry) =>
+          entry.id === refund.lineId
+            ? { ...entry, allocatedAmount: refund.amount }
+            : entry,
+        ),
+      );
+      if (before !== after) allocationChange = { before, after };
     }
 
     const moved = await applyDraftVoucherEdit(
@@ -297,8 +333,14 @@ export async function updateDraftVoucher(
         ...(note !== current.note
           ? [{ field: "note", before: current.note, after: note }]
           : []),
-        ...(linesChanged
-          ? [{ field: "allocation", before: "previous", after: "edited" }]
+        ...(allocationChange !== null
+          ? [
+              {
+                field: "allocation",
+                before: allocationChange.before,
+                after: allocationChange.after,
+              },
+            ]
           : []),
       ],
       session.actor?.userId ?? null,
