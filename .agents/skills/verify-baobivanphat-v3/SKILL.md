@@ -18,19 +18,19 @@ Routes (14): `/`, `/sign-in`, `/change-password`, `/catalog`, `/quotations`, `/s
 | `0901000004` | `sales`            | Kinh doanh       |
 | `0901000005` | `workshop_manager` | Quản lý xưởng    |
 
-Temporary password `VanPhat!2026` until changed. `control-v3` mints dev sessions via `POST /api/dev/session` (a bypass, not a sign-in): prove sign-in, lockout, and role rights through `/sign-in` with the form.
+Temporary password `VanPhat!2026` until changed. `control-v3` and the E2E fixtures mint dev sessions via `POST /api/dev/session` (a bypass, not a sign-in), injecting `x-seed-key` from `.dev.vars` automatically — the endpoint additionally requires `DEV_AUTH_BYPASS=1` (copy `.dev.vars.example`; `wt-start` copies it into worktrees). Prove sign-in, lockout, and role rights through `/sign-in` with the form.
 
 ## Verify a screen
 
-UI journeys: targeted Playwright E2E is the single source of truth. Run one spec locally, never the whole suite: `ALLOW_LOCAL_E2E=1 pnpm test:e2e <spec>` (for example `tests/e2e/sales.spec.ts -g "@S1"`). Sidebar label coverage lives in `tests/e2e/nav-labels.spec.ts` (every sidebar destination lands on its declared screen).
+UI journeys: targeted Playwright E2E is the single source of truth. Run one spec locally, never the whole suite: `ALLOW_LOCAL_E2E=1 pnpm test:e2e <spec>` (for example `tests/e2e/sales.spec.ts -g "@S1"`). Sidebar label coverage lives in `tests/e2e/nav-labels.spec.ts` (every sidebar destination lands on its declared screen). List every new spec in `scripts/e2e-shards.mjs` (4-shard CI matrix; `node scripts/e2e-shards.mjs --check` enforces exactly-once coverage).
 
-Before/after screenshots: `node scripts/control-v3.mjs doctor --isolated --fresh`, then `node scripts/control-v3.mjs snapshot <route> --isolated --phone <phone> --expect-screen "<name>" --expect-no-text "Không có quyền" [--click <testid> --before]`. `--isolated` boots ephemeral Vite/D1 on a per-run `state-control-<runId>` dir, migrates, auto-seeds, and tears down. Pass `--viewport 390x844` for the mobile path.
+Before/after screenshots: `node scripts/control-v3.mjs doctor --isolated --fresh`, then `node scripts/control-v3.mjs snapshot <route> --isolated --phone <phone> --expect-screen "<name>" --expect-no-text "Không có quyền" [--click <testid> --before]`. `--isolated` boots an ephemeral Vite/D1 server (migrates, auto-seeds, tears down). `--expect-screen` matches the `main h1` heading, not the sidebar label (`/blowing` → `"Sổ quỹ Máy thổi"`). Fresh isolated data shows the empty state, so pass `--allow-empty` (or an action) when the screen may legitimately be empty — the heading assertions still run. Pass `--viewport 390x844` for the mobile path.
 
-Form verbs (`--click`, `--fill`, `--select`, `--press`) apply in command-line order and settle before the next step; `--click` takes a testid only, never CSS or coordinates. `node scripts/control-v3.mjs --help` is canonical when this file and the CLI disagree.
+Form verbs (`--click`, `--fill`, `--select`, `--press`, plus semantic `--click-role`, `--fill-label`) apply in command-line order and settle before the next step; `--click` takes a testid only, never CSS or coordinates. Expect verbs: `--expect-screen`/`--expect-heading`/`--expect-text`/`--expect-no-text`. `node scripts/control-v3.mjs --help` is canonical when this file and the CLI disagree.
 
 ## Evidence
 
-An evidence pair names the command, its exit code, and the artifact path, and pairs the action with the state it produced. A refusal renders the same heading and nav plus a `Không có quyền` alert, so prove authorized access with `--expect-no-text "Không có quyền"`. One passing screen proves one executed path, not every entry point or role.
+An evidence pair names the command, its exit code, and the artifact path, and pairs the action with the state it produced. A refusal renders the same heading and nav plus a `Không có quyền` alert and a `Về trang chủ` link, so prove authorized access with `--expect-no-text "Không có quyền"`. One passing screen proves one executed path, not every entry point or role.
 
 Paste screenshots into the PR via GitHub `user-attachments`, or link the same-repo CI artifact URL with the head SHA. Never commit `.png`/`.pdf`/`.log` under `docs/proof/` (only `.md`/`.txt` pass the gate).
 
