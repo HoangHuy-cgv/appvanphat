@@ -31,8 +31,9 @@ partner-level statement spec lives in
 
 Internal-only sheets are not exported from any drawer: `Lệnh sản xuất`
 kept in code for workshop use but removed from the order picker,
-per-order `Biên bản đối soát công nợ` kept in code but out of scope for the
-export buttons, and `Phiếu thu` / `Phiếu chi` have no paper form (§4).
+and `Phiếu thu` / `Phiếu chi` have no paper form (§4).
+The per-order `Biên bản đối soát công nợ` sheet was removed (Sếp:
+partner-level reconciliation in sheet 9 is the only debt statement).
 
 No sheet recomputes money from displayed floats: booked and settled sheets
 take the grand from the server-owned view field (`orderTotal` /
@@ -107,7 +108,7 @@ The port omits what v3 cannot supply and never invents it.
   actual completed quantity via Thông báo thanh toán; working days read
   `trừ Thứ 7, Chủ nhật, ngày lễ`. The bank block reads
   `Tài khoản nhận thanh toán: 060158384267 – Sacombank CN Bình Chánh, TP.HCM`
-  with `Chủ tài khoản: CÔNG TY TNHH TM SX BAO BÌ VẠN PHÁT`; the
+  with `Chủ tài khoản: CÔNG TY TNHH SX TM BAO BÌ VẠN PHÁT`; the
   `Tài khoản thụ hưởng` / `Tên người thụ hưởng` and `STK` / `Chủ TK`
   variants are gone.
 - The three A5 landscape slips (Phiếu giao hàng gia công, Phiếu xuất kho,
@@ -119,7 +120,9 @@ The port omits what v3 cannot supply and never invents it.
   `Ngày giao:` to match the sheet title. Phiếu xuất kho drops the hardcoded
   `Đủ chuẩn` filler column (note lines carry no per-line note) and prints
   four columns: STT / name / ĐVT / actual delivered quantity.
-- Warehouse line on Phiếu xuất kho (`Kho Bình Chánh — 336 …`) is v1 copy.
+- Warehouse line on Phiếu xuất kho prints the workshop address only
+  (`336 Đoàn Nguyễn Tuấn, Xã Hưng Long, TP. Hồ Chí Minh`); the old
+  warehouse prefix and district wording are dropped.
 - Phiếu xuất kho prints the customer name joined from its sales order and the
   `PX` actual delivered lines; Phiếu nhập kho prints the supplier name from its
   purchase order and the `PN` actual received lines.
@@ -127,10 +130,10 @@ The port omits what v3 cannot supply and never invents it.
 ## 4. Known gaps (not ported, no v3 data or no matching module yet)
 
 - Phiếu thu / Phiếu chi (`PT` / `PC` per Thông tư 99/2025/TT-BTC): v3 money
-  vouchers have no paper form yet.
+  vouchers have no paper form yet (deferred post-go-live, see `BACKLOG.md`).
 - Production work-order (`SX`) level sheets: v1 station sheets are
-  order-level; v3 `SX` documents have no paper form yet, and the owner
-  confirmed the two production orders need no printout.
+  order-level; v3 `SX` documents have no paper form, and the owner
+  confirmed the two production orders need no printout (dropped).
 - Design appendix rides on `design-file-*` keys and legacy `design/` paths
   only; other image keys print no appendix page.
 

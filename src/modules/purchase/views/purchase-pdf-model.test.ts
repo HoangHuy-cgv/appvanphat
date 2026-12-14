@@ -226,7 +226,7 @@ describe("purchaseOrderPdfSpec", () => {
     expect(typst).toContain("Cơ sở in Thanh Tùng (ANHTUNG)");
     expect(typst).toContain("Địa chỉ giao hàng:");
     expect(typst).toContain(
-      "336 Đoàn Nguyễn Tuấn, Hưng Long, Bình Chánh, TP.HCM",
+      "336 Đoàn Nguyễn Tuấn, Xã Hưng Long, TP. Hồ Chí Minh",
     );
     expect(typst).toContain("Thuế GTGT (8%):");
     expect(typst).toContain("TỔNG GIÁ TRỊ ĐƠN MUA:");
@@ -236,7 +236,7 @@ describe("purchaseOrderPdfSpec", () => {
     expect(typst).toContain("1.000 kg");
     expect(typst).not.toContain("ĐVT");
     expect(typst).not.toContain(
-      "336 Đoàn Nguyễn Tuấn, Hưng Long, Bình Chánh, TP.HCM).",
+      "336 Đoàn Nguyễn Tuấn, Xã Hưng Long, TP. Hồ Chí Minh).",
     );
     expect(typst).not.toContain("VAT (8%):");
     expect(typst).not.toContain("Tổng Cộng Thanh Toán:");

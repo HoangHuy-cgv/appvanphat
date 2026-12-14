@@ -37,8 +37,7 @@ export type SalesPrintDoc =
   | "contract"
   | "production"
   | "payment_request"
-  | "delivery"
-  | "settlement";
+  | "delivery";
 
 /** Printable goods or tooling row shared by quotation and sales order sheets. */
 export type GoodsLine = {
@@ -518,8 +517,7 @@ export const deliveryNotePdfSpec = (note: DeliveryNoteView): PdfSheetSpec => {
           },
           {
             label: "Kho xuất hàng:",
-            value:
-              "Kho Bình Chánh — 336 Đoàn Nguyễn Tuấn, Xã Hưng Long, H. Bình Chánh, TP.HCM",
+            value: COMPANY.address,
             boldValue: true,
           },
         ],
@@ -693,59 +691,6 @@ export const orderSheetPdfSpec = (
     };
   }
 
-  if (doc === "settlement") {
-    const settled = settledTotals(order);
-    return {
-      filename: pdfFilenameFor("settlement", order.code),
-      pageSetup: "a4-portrait",
-      title: "BIÊN BẢN ĐỐI SOÁT CÔNG NỢ",
-      subtitleSpans: [
-        { text: "Mã đơn hàng: " },
-        { text: order.code, bold: true },
-        { text: "   |   Ngày lập: " },
-        { text: date, bold: true },
-      ],
-      showWatermark: true,
-      showLetterhead: true,
-      infoBlocks: [
-        {
-          kind: "kv",
-          rows: [
-            { label: "Bên mua:", value: order.customer.name, boldValue: true },
-            { label: "Mã đơn hàng:", value: order.code, boldValue: true },
-          ],
-        },
-      ],
-      table: {
-        columns: GOODS_COLUMNS,
-        rows: lineTableRows(settled.lines),
-        tfootRows: goodsTfootRows(settled.subtotal, settled.vat, settled.grand),
-      },
-      wordsLine: { text: `${capitalizeWords(settled.grand)} đồng.` },
-      debtSummary: [
-        {
-          label: "Tổng tiền:",
-          value: `${fmtVND(settled.grand)} đ`,
-          boldValue: true,
-          suffix: "(đã gồm VAT)",
-        },
-        { label: "Đã thu:", value: `${fmtVND(order.orderPaid)} đ` },
-        {
-          label: "Còn phải thu:",
-          value: `${fmtVND(order.orderReceivable)} đ`,
-          boldValue: true,
-        },
-      ],
-      signatures: {
-        layout: "columns",
-        items: [
-          { role: "ĐẠI DIỆN BÊN MUA", hint: "(Ký, ghi rõ họ tên & đóng dấu)" },
-          { role: "ĐẠI DIỆN BÊN BÁN", hint: "(Ký, ghi rõ họ tên & đóng dấu)" },
-        ],
-      },
-    };
-  }
-
   if (doc === "contract") {
     const booked = bookedTotals(order);
     const readyMade = isReadyMadeGroup(order.productGroup);
@@ -779,7 +724,7 @@ export const orderSheetPdfSpec = (
             },
             {
               label: "Nhà máy:",
-              value: "336 Đoàn Nguyễn Tuấn, Hưng Long, Bình Chánh, TP.HCM",
+              value: COMPANY.address,
             },
             {
               label: "Đại diện:",

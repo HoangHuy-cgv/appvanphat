@@ -1,6 +1,7 @@
 import { labelFor } from "../../../labels/index.ts";
 import {
   capitalizeWords,
+  COMPANY,
   formatDocumentDate,
   HUONG_A_A4_TYPOGRAPHY,
   HUONG_A_A5_TYPOGRAPHY,
@@ -95,7 +96,7 @@ export const purchaseOrderPdfSpec = (
           },
           {
             label: "Địa chỉ giao hàng:",
-            value: "336 Đoàn Nguyễn Tuấn, Hưng Long, Bình Chánh, TP.HCM",
+            value: COMPANY.address,
           },
           ...(order.note !== null && order.note.trim() !== ""
             ? [{ label: "Ghi chú:", value: order.note }]

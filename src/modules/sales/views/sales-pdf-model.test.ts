@@ -237,9 +237,6 @@ describe("pdfFilenameFor", () => {
     expect(pdfFilenameFor("delivery", "DH-2612-001")).toBe(
       "DH-2612-001-phieu-xuat-kho.pdf",
     );
-    expect(pdfFilenameFor("settlement", "DH-2612-001")).toBe(
-      "DH-2612-001-bien-ban-doi-soat-cong-no.pdf",
-    );
     expect(pdfFilenameFor("purchase", "PO-2612-001")).toBe(
       "PO-2612-001-don-mua-hang.pdf",
     );
@@ -694,7 +691,7 @@ describe("orderSheetPdfSpec and domain reconciliation", () => {
     ).toContain("HĐ-DH-2612-001");
   });
 
-  it("anchors settled sheets (payment_request, settlement) to settlementTotal with debt summary", () => {
+  it("anchors the payment request sheet to settlementTotal", () => {
     const expected = settlementTotal(
       ORDER.lines.map((l) => ({
         quantity: l.ledger.settled,
@@ -704,28 +701,16 @@ describe("orderSheetPdfSpec and domain reconciliation", () => {
     );
     expect(expected).toBe(ORDER.settlementTotal);
 
-    for (const doc of ["payment_request", "settlement"] as const) {
-      const settled = settledTotals(ORDER);
-      expect(settled.grand).toBe(ORDER.settlementTotal);
-      const spec = orderSheetPdfSpec(doc, ORDER);
-      expect(spec.appendix).toBeUndefined();
-      const rowAmounts = spec.table.rows.map((row) =>
-        parseVnd(String(row[row.length - 1] ?? "0")),
-      );
-      const subtotal = parseVnd(spec.table.tfootRows?.[0]?.value ?? "0");
-      expect(rowAmounts.reduce((sum, amount) => sum + amount, 0)).toBe(
-        subtotal,
-      );
-    }
-    const settlementSpec = orderSheetPdfSpec("settlement", ORDER);
-    expect(settlementSpec.table.tfootRows?.at(-1)?.value).toBe(
-      fmtVND(ORDER.settlementTotal),
-    );
-    expect(settlementSpec.wordsLine?.text).toContain(
-      capitalizeWords(ORDER.settlementTotal),
-    );
-
+    const settled = settledTotals(ORDER);
+    expect(settled.grand).toBe(ORDER.settlementTotal);
     const paymentSpec = orderSheetPdfSpec("payment_request", ORDER);
+    expect(paymentSpec.appendix).toBeUndefined();
+    const paymentRowAmounts = paymentSpec.table.rows.map((row) =>
+      parseVnd(String(row[row.length - 1] ?? "0")),
+    );
+    expect(paymentRowAmounts.reduce((sum, amount) => sum + amount, 0)).toBe(
+      parseVnd(paymentSpec.table.tfootRows?.[0]?.value ?? "0"),
+    );
     expect(paymentSpec.table.columns.map((column) => column.header)).toEqual([
       "STT",
       "Nội Dung & Quy Cách Sản Xuất",
@@ -793,14 +778,6 @@ describe("orderSheetPdfSpec and domain reconciliation", () => {
     expect(paymentTypst).toContain("Thông tin chuyển khoản:");
     expect(paymentTypst).not.toContain("Đã thu:");
     expect(paymentTypst).not.toContain("Còn phải thu:");
-
-    const settlementTypst = buildTypstDocument(
-      orderSheetPdfSpec("settlement", ORDER),
-      null,
-    );
-    expect(settlementTypst).toContain("BIÊN BẢN ĐỐI SOÁT CÔNG NỢ");
-    expect(settlementTypst).toContain("Còn phải thu:");
-    expect(settlementTypst).toContain("(đã gồm VAT)");
   });
 
   it("renders production sheet with workshop steps and conditional note, no appendix", () => {
@@ -940,11 +917,6 @@ describe("Typst compilation for all 7 sales sheets", () => {
         label: "delivery_note",
         spec: deliveryNotePdfSpec(NOTE),
         expectedPortrait: false,
-      },
-      {
-        label: "settlement",
-        spec: orderSheetPdfSpec("settlement", ORDER),
-        expectedPortrait: true,
       },
     ];
 

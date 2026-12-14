@@ -1,11 +1,10 @@
 export type PaymentLine = { label: string; detail: string };
 
 export const COMPANY = {
-  name: "CÔNG TY TNHH TM SX BAO BÌ VẠN PHÁT",
+  name: "CÔNG TY TNHH SX TM BAO BÌ VẠN PHÁT",
   fullName: "CÔNG TY TNHH SẢN XUẤT THƯƠNG MẠI BAO BÌ VẠN PHÁT",
   address: "336 Đoàn Nguyễn Tuấn, Xã Hưng Long, TP. Hồ Chí Minh",
   hotline: "0941.201.949",
-  phone2: "02836.206.746",
   web: "baobivanphat.com",
   taxId: "0314587660",
   repName: "DOÃN THỊ TƯỜNG LAM",
@@ -50,7 +49,7 @@ export const CONTRACT_TERMS: readonly string[] = [
   "Tiêu chuẩn & Dung sai: Hàng mới 100%, màu in đạt tối thiểu 8/10 so với mẫu duyệt. Dung sai sản xuất tối đa ±20% (cho phép thiếu hoặc vượt), quyết toán theo số lượng thực xuất.",
   "Thời gian & Giao nhận: Khắc trục 05 – 07 ngày làm việc; sản xuất và giao tại địa chỉ Bên B đăng ký trong 17 – 22 ngày làm việc sau khi xong trục và duyệt mẫu (trừ Thứ 7, Chủ nhật, ngày lễ).",
   "Tiến độ thanh toán: Đợt 1 cọc 50% tiền hàng và 100% tiền trục khi ký hợp đồng, duyệt file in; Đợt 2 tất toán phần còn lại theo Thông báo thanh toán (tính trên số lượng hoàn thành thực tế) trước khi giao hàng.",
-  "Tài khoản nhận thanh toán: 060158384267 – Sacombank CN Bình Chánh, TP.HCM; Chủ tài khoản: CÔNG TY TNHH TM SX BAO BÌ VẠN PHÁT.",
+  "Tài khoản nhận thanh toán: 060158384267 – Sacombank CN Bình Chánh, TP.HCM; Chủ tài khoản: CÔNG TY TNHH SX TM BAO BÌ VẠN PHÁT.",
   "Bản quyền & Hiệu lực: Bên B chịu hoàn toàn trách nhiệm pháp lý về nhãn hiệu và bản quyền thiết kế in ấn. Hợp đồng lập thành 02 bản có giá trị như nhau, hiệu lực từ ngày ký.",
 ] as const;
 
@@ -58,7 +57,7 @@ export const CONTRACT_TERMS_READY_MADE: readonly string[] = [
   "Tiêu chuẩn & Dung sai: Hàng có sẵn (phôi nền in trục, in lụa thương hiệu), màu in đạt tối thiểu 8/10 so với mẫu duyệt. Giao đúng số lượng đặt, không áp dụng dung sai.",
   "Thời gian & Giao nhận: 06 – 08 ngày làm việc kể từ ngày duyệt mẫu (trừ Thứ 7, Chủ nhật, ngày lễ), giao tại địa chỉ Bên B đăng ký.",
   "Tiến độ thanh toán: Đợt 1 cọc 50% tiền hàng khi duyệt mẫu; Đợt 2 tất toán phần còn lại theo Thông báo thanh toán (tính trên số lượng hoàn thành thực tế) trước khi giao hàng.",
-  "Tài khoản nhận thanh toán: 060158384267 – Sacombank CN Bình Chánh, TP.HCM; Chủ tài khoản: CÔNG TY TNHH TM SX BAO BÌ VẠN PHÁT.",
+  "Tài khoản nhận thanh toán: 060158384267 – Sacombank CN Bình Chánh, TP.HCM; Chủ tài khoản: CÔNG TY TNHH SX TM BAO BÌ VẠN PHÁT.",
   "Bản quyền & Hiệu lực: Bên B chịu hoàn toàn trách nhiệm pháp lý về nhãn hiệu và bản quyền thiết kế in ấn. Hợp đồng lập thành 02 bản có giá trị như nhau, hiệu lực từ ngày ký.",
 ] as const;
 

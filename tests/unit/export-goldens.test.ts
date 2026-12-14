@@ -302,7 +302,6 @@ describe("print sheet goldens", () => {
       ["contract", orderSheetPdfSpec("contract", order)],
       ["production", orderSheetPdfSpec("production", order)],
       ["payment_request", orderSheetPdfSpec("payment_request", order)],
-      ["settlement", orderSheetPdfSpec("settlement", order)],
       ["delivery", deliveryNotePdfSpec(GOLDEN_NOTE)],
     ];
     for (const [name, spec] of specs) {
@@ -354,7 +353,6 @@ describe("print sheet goldens", () => {
       pdfFilenameFor("production", "DH-2612-001"),
       pdfFilenameFor("payment_request", "DH-2612-001"),
       pdfFilenameFor("delivery", "PX-2612-001"),
-      pdfFilenameFor("settlement", "DH-2612-001"),
       pdfFilenameFor("purchase", "PO-2612-001"),
       pdfFilenameFor("receipt", "PN-2612-001"),
       pdfFilenameFor("silk_job", "IN-2612-001"),
@@ -366,7 +364,6 @@ describe("print sheet goldens", () => {
       "DH-2612-001-lenh-san-xuat.pdf",
       "DH-2612-001-thong-bao-thanh-toan.pdf",
       "PX-2612-001-phieu-xuat-kho.pdf",
-      "DH-2612-001-bien-ban-doi-soat-cong-no.pdf",
       "PO-2612-001-don-mua-hang.pdf",
       "PN-2612-001-phieu-nhap-kho.pdf",
       "IN-2612-001-phieu-giao-hang-gia-cong.pdf",
