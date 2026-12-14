@@ -248,15 +248,24 @@ export async function deleteVoucherLineById(
  * Apply a draft voucher header + line edit in one atomic batch.
  *
  * Every statement is guarded on the voucher still being a draft at the
- * caller's version: statement 0 moves the header only when
- * `updated_at` still reads the version seen before, the blowing ICT month
- * is still open whenever the edit touches the blowing unit (current or
- * incoming), and every later statement (line delete/insert or refund-line
- * update, change_log rows) additionally requires the header to have moved
- * to the new strictly monotonic `updated_at` inside this same batch.
- * D1 executes `DB.batch` in a single SQLite transaction, so a lost CAS,
- * a month that closed mid-race, or any statement failure commits zero
- * partial writes: header, lines, and change log stay untouched.
+ * caller's version: statement 0 moves the header only when `updated_at`
+ * still reads the version seen before and the blowing ICT month is still
+ * open whenever the edit touches the blowing unit (current or incoming),
+ * but it parks the header on a per-attempt nonce (a negative random
+ * integer that can never equal a real Unix-epoch `updated_at` and,
+ * with 32 random bits, effectively never repeats across two attempts) instead of the
+ * final timestamp. Every later statement (line delete/insert or
+ * refund-line update, change_log rows) additionally requires the header
+ * to still carry this attempt's nonce, and the last statement finalizes
+ * the header to the new strictly monotonic `updated_at` only where the
+ * nonce still holds. A stale loser that lost statement 0's CAS therefore
+ * matches zero rows in every later statement — even in the same wall
+ * second, where the deterministic `max(now, expected + 1)` it computed
+ * equals the winner's committed timestamp — so it can never execute its
+ * line or change_log writes against the winning edit's header.
+ * D1 executes `env.DB.batch` in a single SQLite transaction, so a lost
+ * CAS, a month that closed mid-race, or any statement failure commits
+ * zero partial writes: header, lines, and change log stay untouched.
  * Returns whether the header CAS moved (false means concurrent edit).
  */
 export async function applyDraftVoucherEdit(
@@ -284,6 +293,7 @@ export async function applyDraftVoucherEdit(
   const at = Math.floor(now.getTime() / 1000);
   const expected = Math.floor(expectedUpdatedAt.getTime() / 1000);
   const nextUpdatedAt = Math.max(at, expected + 1);
+  const nonce = -(crypto.getRandomValues(new Uint32Array(1))[0]! + 1);
   const guard =
     "exists (select 1 from cash_voucher where id = ? and state = 'draft' and updated_at = ?)";
   const statements = [
@@ -297,7 +307,7 @@ export async function applyDraftVoucherEdit(
       patch.account,
       patch.unit,
       patch.note,
-      nextUpdatedAt,
+      nonce,
       voucherId,
       expected,
       patch.unit,
@@ -307,7 +317,7 @@ export async function applyDraftVoucherEdit(
     statements.push(
       env.DB.prepare(
         `delete from cash_voucher_line where cash_voucher_id = ? and ${guard}`,
-      ).bind(voucherId, voucherId, nextUpdatedAt),
+      ).bind(voucherId, voucherId, nonce),
       ...lines.lines.map((line) =>
         env.DB.prepare(
           "insert into cash_voucher_line (id, cash_voucher_id, reference_type, reference_id, allocated_amount, created_at, updated_at) " +
@@ -321,7 +331,7 @@ export async function applyDraftVoucherEdit(
           at,
           at,
           voucherId,
-          nextUpdatedAt,
+          nonce,
         ),
       ),
     );
@@ -330,7 +340,7 @@ export async function applyDraftVoucherEdit(
       env.DB.prepare(
         "update cash_voucher_line set allocated_amount = ?, updated_at = ? " +
           `where id = ? and ${guard}`,
-      ).bind(lines.amount, at, lines.lineId, voucherId, nextUpdatedAt),
+      ).bind(lines.amount, at, lines.lineId, voucherId, nonce),
     );
   }
   const logger = actorId === null ? "" : actorId.trim();
@@ -351,11 +361,16 @@ export async function applyDraftVoucherEdit(
           logger,
           at,
           voucherId,
-          nextUpdatedAt,
+          nonce,
         ),
       );
     }
   }
+  statements.push(
+    env.DB.prepare(
+      "update cash_voucher set updated_at = ? where id = ? and updated_at = ?",
+    ).bind(nextUpdatedAt, voucherId, nonce),
+  );
   const results = await env.DB.batch(statements);
   return runBatchChanges(results, 0) === 1;
 }

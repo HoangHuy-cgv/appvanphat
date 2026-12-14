@@ -2025,4 +2025,197 @@ describe("draft voucher edits (PATCH /api/money/vouchers/:id)", () => {
     ).total;
     expect(logCount).toBe(0);
   });
+
+  it("blocks a same-second stale loser from overwriting the winner's replace lines and change_log", async () => {
+    const createdAt = Math.floor(Date.UTC(2026, 10, 15, 0, 0, 0) / 1000);
+    const seen = createdAt + 3600;
+    db.exec(
+      `insert into cash_voucher (id, code, kind, category, partner_id, account, unit, amount, state, created_by, created_at, updated_at) ` +
+        `values ('race-winner-loser-1', 'PT-2699-104', 'receive', 'customer_receipt', '${CUSTOMER}', 'cash', 'van_phat', 1000000, 'draft', 'employee-accountant', ${createdAt}, ${seen})`,
+    );
+    db.exec(
+      `insert into cash_voucher_line (id, cash_voucher_id, reference_type, reference_id, allocated_amount, created_at, updated_at) ` +
+        `values ('race-wl-line-0', 'race-winner-loser-1', 'sales_order', '${ORDER_1}', 1000000, ${seen}, ${seen})`,
+    );
+    const at = new Date(seen * 1000);
+    const expected = new Date(seen * 1000);
+    const winner = await applyDraftVoucherEdit(
+      env,
+      "race-winner-loser-1",
+      { amount: 1100000, account: "cash", unit: "van_phat", note: null },
+      {
+        mode: "replace",
+        lines: [
+          {
+            referenceType: "sales_order",
+            referenceId: ORDER_1,
+            allocatedAmount: 1100000,
+          },
+        ],
+      },
+      [{ field: "amount", before: "1000000", after: "1100000" }],
+      "user-accountant",
+      at,
+      expected,
+    );
+    expect(winner).toBe(true);
+    const loser = await applyDraftVoucherEdit(
+      env,
+      "race-winner-loser-1",
+      { amount: 1200000, account: "cash", unit: "van_phat", note: null },
+      {
+        mode: "replace",
+        lines: [
+          {
+            referenceType: "sales_order",
+            referenceId: ORDER_1,
+            allocatedAmount: 1200000,
+          },
+        ],
+      },
+      [{ field: "amount", before: "1000000", after: "1200000" }],
+      "user-accountant",
+      at,
+      expected,
+    );
+    expect(loser).toBe(false);
+    const row = db
+      .prepare(
+        "select amount, updated_at as updatedAt from cash_voucher where id = ?",
+      )
+      .get("race-winner-loser-1") as { amount: number; updatedAt: number };
+    expect(row.amount).toBe(1100000);
+    expect(row.updatedAt).toBe(seen + 1);
+    const lines = db
+      .prepare(
+        "select allocated_amount as allocatedAmount from cash_voucher_line where cash_voucher_id = ?",
+      )
+      .all("race-winner-loser-1") as { allocatedAmount: number }[];
+    expect(lines).toHaveLength(1);
+    expect(lines[0]!.allocatedAmount).toBe(1100000);
+    const logs = db
+      .prepare(
+        "select field, before, after from change_log where entity_id = ? order by rowid",
+      )
+      .all("race-winner-loser-1") as {
+      field: string;
+      before: string | null;
+      after: string | null;
+    }[];
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).toMatchObject({
+      field: "amount",
+      before: "1000000",
+      after: "1100000",
+    });
+  });
+
+  it("writes zero change_log rows for a same-second stale loser in keep mode", async () => {
+    const createdAt = Math.floor(Date.UTC(2026, 10, 15, 0, 0, 0) / 1000);
+    const seen = createdAt + 3600;
+    db.exec(
+      `insert into cash_voucher (id, code, kind, category, partner_id, account, unit, amount, state, created_by, created_at, updated_at) ` +
+        `values ('race-winner-loser-2', 'PT-2699-105', 'receive', 'customer_receipt', '${CUSTOMER}', 'cash', 'van_phat', 1000000, 'draft', 'employee-accountant', ${createdAt}, ${seen})`,
+    );
+    const at = new Date(seen * 1000);
+    const expected = new Date(seen * 1000);
+    const winner = await applyDraftVoucherEdit(
+      env,
+      "race-winner-loser-2",
+      { amount: 1100000, account: "cash", unit: "van_phat", note: null },
+      { mode: "keep" },
+      [{ field: "amount", before: "1000000", after: "1100000" }],
+      "user-accountant",
+      at,
+      expected,
+    );
+    expect(winner).toBe(true);
+    const loser = await applyDraftVoucherEdit(
+      env,
+      "race-winner-loser-2",
+      { amount: 1200000, account: "cash", unit: "van_phat", note: "stale" },
+      { mode: "keep" },
+      [
+        { field: "amount", before: "1000000", after: "1200000" },
+        { field: "note", before: null, after: "stale" },
+      ],
+      "user-accountant",
+      at,
+      expected,
+    );
+    expect(loser).toBe(false);
+    const row = db
+      .prepare(
+        "select amount, note, updated_at as updatedAt from cash_voucher where id = ?",
+      )
+      .get("race-winner-loser-2") as {
+      amount: number;
+      note: string | null;
+      updatedAt: number;
+    };
+    expect(row.amount).toBe(1100000);
+    expect(row.note).toBe(null);
+    expect(row.updatedAt).toBe(seen + 1);
+    const logCount = (
+      db
+        .prepare("select count(*) as total from change_log where entity_id = ?")
+        .get("race-winner-loser-2") as { total: number }
+    ).total;
+    expect(logCount).toBe(1);
+  });
+
+  it("writes zero line updates for a same-second stale loser in refund mode", async () => {
+    const createdAt = Math.floor(Date.UTC(2026, 10, 15, 0, 0, 0) / 1000);
+    const seen = createdAt + 3600;
+    db.exec(
+      `insert into cash_voucher (id, code, kind, category, partner_id, account, unit, amount, state, created_by, created_at, updated_at) ` +
+        `values ('race-winner-loser-3', 'PT-2699-106', 'pay', 'customer_refund', '${CUSTOMER}', 'cash', 'van_phat', 1000000, 'draft', 'employee-accountant', ${createdAt}, ${seen})`,
+    );
+    db.exec(
+      `insert into cash_voucher_line (id, cash_voucher_id, reference_type, reference_id, allocated_amount, created_at, updated_at) ` +
+        `values ('race-wl-refund-1', 'race-winner-loser-3', 'cash_voucher', 'race-winner-loser-3', 1000000, ${seen}, ${seen})`,
+    );
+    const at = new Date(seen * 1000);
+    const expected = new Date(seen * 1000);
+    const winner = await applyDraftVoucherEdit(
+      env,
+      "race-winner-loser-3",
+      { amount: 900000, account: "cash", unit: "van_phat", note: null },
+      { mode: "refund", lineId: "race-wl-refund-1", amount: 900000 },
+      [{ field: "amount", before: "1000000", after: "900000" }],
+      "user-accountant",
+      at,
+      expected,
+    );
+    expect(winner).toBe(true);
+    const loser = await applyDraftVoucherEdit(
+      env,
+      "race-winner-loser-3",
+      { amount: 800000, account: "cash", unit: "van_phat", note: null },
+      { mode: "refund", lineId: "race-wl-refund-1", amount: 800000 },
+      [{ field: "amount", before: "1000000", after: "800000" }],
+      "user-accountant",
+      at,
+      expected,
+    );
+    expect(loser).toBe(false);
+    const row = db
+      .prepare(
+        "select amount, updated_at as updatedAt from cash_voucher where id = ?",
+      )
+      .get("race-winner-loser-3") as { amount: number; updatedAt: number };
+    expect(row.amount).toBe(900000);
+    expect(row.updatedAt).toBe(seen + 1);
+    const line = db
+      .prepare(
+        "select allocated_amount as allocatedAmount from cash_voucher_line where id = ?",
+      )
+      .get("race-wl-refund-1") as { allocatedAmount: number };
+    expect(line.allocatedAmount).toBe(900000);
+    const logs = db
+      .prepare("select after from change_log where entity_id = ?")
+      .all("race-winner-loser-3") as { after: string | null }[];
+    expect(logs).toHaveLength(1);
+    expect(logs[0]!.after).toBe("900000");
+  });
 });
