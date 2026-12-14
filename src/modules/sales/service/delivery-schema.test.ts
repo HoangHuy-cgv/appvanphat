@@ -17,7 +17,7 @@ function insertHeader(input: {
 }): void {
   db.prepare(
     "insert into delivery (id, code, sales_order_id, state, is_return, return_against, return_reason, photo_key, created_by, created_at, updated_at) " +
-      "values (?, ?, 'order-1', ?, ?, ?, ?, ?, 'warehouse', 10, 10)",
+      "values (?, ?, 'order-1', ?, ?, ?, ?, ?, 'accountant', 10, 10)",
   ).run(
     input.id,
     input.code,

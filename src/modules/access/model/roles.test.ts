@@ -112,7 +112,7 @@ describe("actions by role", () => {
     expect(ROLE_RANK.sales).toBe(lowest);
   });
 
-  it("grants the accountant operational draft actions, never prices or approvals", () => {
+  it("grants the accountant the three receipt and delivery draft actions", () => {
     const allowed = actions.filter(
       (action) => can("accountant", action) !== "deny",
     );
