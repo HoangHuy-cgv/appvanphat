@@ -76,6 +76,7 @@ export function OrderWorkspacePanel({
   const [allocVoucherId, setAllocVoucherId] = useState("");
   const [allocAmount, setAllocAmount] = useState("");
   const [reasonText, setReasonText] = useState("");
+  const [editingVoucherId, setEditingVoucherId] = useState("");
   const [editingInvoice, setEditingInvoice] = useState(false);
   const [invoiceDraft, setInvoiceDraft] = useState("");
   const invoiceFormRef = useRef<HTMLFormElement>(null);
@@ -542,6 +543,9 @@ export function OrderWorkspacePanel({
                 voucher.state === "draft" &&
                 (permissions.canApproveReceipt ||
                   voucher.createdBy === permissions.employeeId);
+              const canEditDraftPt =
+                voucher.state === "draft" &&
+                voucher.createdBy === permissions.employeeId;
               const canUnlink =
                 voucher.state === "posted" &&
                 order.state === "draft" &&
@@ -607,6 +611,26 @@ export function OrderWorkspacePanel({
                         </button>
                       </Form>
                     ) : null}
+                    {canEditDraftPt ? (
+                      editingVoucherId === voucher.id ? (
+                        <SalesPtEditForm
+                          voucher={voucher}
+                          orderId={order.id}
+                          pending={pending}
+                          onClose={() => setEditingVoucherId("")}
+                        />
+                      ) : (
+                        <button
+                          type="button"
+                          className="button button--secondary"
+                          data-testid={`sales-pt-edit-${voucher.code}`}
+                          disabled={pending}
+                          onClick={() => setEditingVoucherId(voucher.id)}
+                        >
+                          Sửa
+                        </button>
+                      )
+                    ) : null}
                     {canUnlink ? (
                       <Form method="post" className="sales-inline-form">
                         <input type="hidden" name="intent" value="unlink-pt" />
@@ -653,5 +677,112 @@ export function OrderWorkspacePanel({
         )}
       </details>
     </>
+  );
+}
+
+function SalesPtEditForm({
+  voucher,
+  orderId,
+  pending,
+  onClose,
+}: {
+  voucher: OrderVoucherRow;
+  orderId: string;
+  pending: boolean;
+  onClose: () => void;
+}) {
+  const [editAccount, setEditAccount] = useState(voucher.account);
+  const [editAmount, setEditAmount] = useState(String(voucher.amount));
+  const [editAllocated, setEditAllocated] = useState(
+    String(voucher.allocatedAmount),
+  );
+  const [editNote, setEditNote] = useState(voucher.note ?? "");
+  const amountValue = Number(editAmount);
+  const allocatedValue = Number(editAllocated);
+  const ready =
+    Number.isSafeInteger(amountValue) &&
+    amountValue > 0 &&
+    Number.isSafeInteger(allocatedValue) &&
+    allocatedValue > 0 &&
+    allocatedValue <= amountValue;
+  return (
+    <Form method="post" className="sales-inline-form">
+      <input type="hidden" name="intent" value="edit-pt" />
+      <input type="hidden" name="id" value={voucher.id} />
+      <input type="hidden" name="orderId" value={orderId} />
+      <InlineField>
+        <select
+          aria-label="Tài khoản"
+          name="account"
+          className="inline-field__select"
+          value={editAccount}
+          onChange={(event) => setEditAccount(event.target.value)}
+        >
+          {Object.entries(ACCOUNT_LABEL).map(([code, name]) => (
+            <option key={code} value={code}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </InlineField>
+      <InlineField>
+        <input
+          type="text"
+          inputMode="numeric"
+          name="amount"
+          aria-label="Tổng phiếu thu"
+          placeholder="Tổng phiếu thu"
+          className="inline-field__input num"
+          data-testid="sales-pt-edit-amount"
+          value={editAmount}
+          onChange={(event) =>
+            setEditAmount(event.target.value.replace(/[^0-9]/g, ""))
+          }
+        />
+      </InlineField>
+      <InlineField>
+        <input
+          type="text"
+          inputMode="numeric"
+          name="allocatedAmount"
+          aria-label="Phân bổ vào đơn"
+          placeholder="Phân bổ vào đơn"
+          className="inline-field__input num"
+          data-testid="sales-pt-edit-allocated"
+          value={editAllocated}
+          onChange={(event) =>
+            setEditAllocated(event.target.value.replace(/[^0-9]/g, ""))
+          }
+        />
+      </InlineField>
+      <InlineField>
+        <input
+          type="text"
+          name="note"
+          aria-label="Ghi chú"
+          placeholder="Ghi chú"
+          className="inline-field__input"
+          data-testid="sales-pt-edit-note"
+          value={editNote}
+          onChange={(event) => setEditNote(event.target.value)}
+        />
+      </InlineField>
+      <button
+        type="submit"
+        className="button button--primary"
+        data-testid="sales-pt-edit-submit"
+        disabled={pending || !ready}
+      >
+        Lưu
+      </button>
+      <button
+        type="button"
+        className="button button--ghost"
+        disabled={pending}
+        onClick={onClose}
+      >
+        Hủy sửa
+      </button>
+    </Form>
   );
 }

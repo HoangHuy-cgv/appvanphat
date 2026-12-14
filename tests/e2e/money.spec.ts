@@ -1021,3 +1021,153 @@ test(
     });
   },
 );
+
+test(
+  "M3 accountant edits a draft refund in place; posted rows hide the edit button",
+  { tag: ["@M2"] },
+  async ({ page, request }) => {
+    test.setTimeout(240_000);
+    await resetFixture(request);
+    await establishSession(page, DIRECTOR);
+
+    const stamp = Date.now();
+    const customerName = `KH Draft Edit ${stamp}`;
+    const customerReply = await page.request.post("/api/catalog/partners", {
+      data: {
+        name: customerName,
+        roles: ["customer"],
+        customerPaymentMode: "postpaid",
+      },
+    });
+    expect(customerReply.status()).toBe(201);
+    const { partner: customer } = (await customerReply.json()) as {
+      partner: { id: string };
+    };
+
+    await establishSession(page, ACCOUNTANT);
+
+    const receiptReply = await page.request.post("/api/money/vouchers", {
+      data: {
+        category: "customer_receipt",
+        partnerId: customer.id,
+        account: "sacom",
+        amount: 5000000,
+      },
+    });
+    expect(receiptReply.status()).toBe(201);
+    const { voucher: receipt } = (await receiptReply.json()) as {
+      voucher: { id: string; code: string; state: string };
+    };
+    expect(receipt.state).toBe("posted");
+
+    const refundNote = `Hoan khach ${stamp}`;
+    const refundReply = await page.request.post("/api/money/refunds", {
+      data: {
+        partnerId: customer.id,
+        voucherId: receipt.id,
+        account: "sacom",
+        amount: 3000000,
+        note: refundNote,
+      },
+    });
+    expect(refundReply.status()).toBe(201);
+    const { voucher: refund } = (await refundReply.json()) as {
+      voucher: { id: string; code: string; state: string; updatedAt: string };
+    };
+    expect(refund.state).toBe("draft");
+
+    await test.step("eligible draft shows Sửa, opens a prefilled form, saves amount and note", async () => {
+      await page.goto("/money");
+      const ledger = page.getByTestId("money-ledger-table");
+      const draftRow = ledger
+        .getByTestId("money-ledger-row")
+        .filter({ hasText: customerName })
+        .filter({ hasText: "Nháp" });
+      await expect(draftRow).toContainText("3.000.000");
+      await draftRow.first().click();
+      const drawer = page.getByRole("dialog");
+      await expect(drawer).toContainText(refundNote);
+      await expect(drawer.getByTestId("money-edit-voucher")).toBeVisible();
+      await drawer.getByTestId("money-edit-voucher").click();
+      await expect(drawer.getByTestId("money-edit-amount")).toHaveValue(
+        /3\.000\.000/,
+      );
+
+      const editedNote = `Hoan khach sua ${stamp}`;
+      await drawer.getByTestId("money-edit-amount").fill("3200000");
+      await drawer.getByTestId("money-edit-note").fill(editedNote);
+      const [editRes] = await Promise.all([
+        page.waitForResponse(
+          (res) =>
+            new URL(res.url()).pathname ===
+              `/api/money/vouchers/${refund.id}` &&
+            res.request().method() === "PATCH",
+        ),
+        drawer.getByTestId("money-edit-submit").click(),
+      ]);
+      expect(editRes.status()).toBe(200);
+      const { voucher: edited } = (await editRes.json()) as {
+        voucher: { amount: number; state: string };
+      };
+      expect(edited.amount).toBe(3200000);
+      expect(edited.state).toBe("draft");
+      await expect(drawer).toContainText(editedNote);
+      await expect(drawer).toContainText("Nháp");
+      await expectViewportFit(page);
+      await page.screenshot({
+        path: `${test.info().outputDir}/m3-draft-refund-edited.png`,
+        fullPage: false,
+      });
+    });
+
+    await test.step("API refuses edits on posted vouchers and stale tokens", async () => {
+      const postedRefused = await page.request.patch(
+        `/api/money/vouchers/${receipt.id}`,
+        { data: { amount: 6000000 } },
+      );
+      expect(postedRefused.status()).toBe(400);
+      expect((await postedRefused.json()) as { error: string }).toEqual({
+        error: "voucher_not_editable",
+      });
+
+      const staleRefused = await page.request.patch(
+        `/api/money/vouchers/${refund.id}`,
+        { data: { amount: 3300000, updatedAt: refund.updatedAt } },
+      );
+      expect(staleRefused.status()).toBe(409);
+      expect((await staleRefused.json()) as { error: string }).toEqual({
+        error: "concurrent_edit",
+      });
+    });
+
+    await test.step("posted refund hides the edit button", async () => {
+      await establishSession(page, DIRECTOR);
+      const approveReply = await page.request.post(
+        `/api/money/vouchers/${refund.id}/approve`,
+      );
+      expect(approveReply.status()).toBe(200);
+
+      await page.goto("/money");
+      const ledger = page.getByTestId("money-ledger-table");
+      await ledger
+        .getByTestId("money-ledger-row")
+        .filter({ hasText: customerName })
+        .filter({ hasText: "3.200.000" })
+        .first()
+        .click();
+      const drawer = page.getByRole("dialog");
+      await expect(drawer).toContainText("Đã ghi sổ");
+      await expect(drawer.getByTestId("money-edit-voucher")).toHaveCount(0);
+    });
+
+    await test.step("390px mobile renders the drawer without overflow", async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto("/money");
+      await expectViewportFit(page);
+      await page.screenshot({
+        path: `${test.info().outputDir}/m3-draft-edit-mobile.png`,
+        fullPage: false,
+      });
+    });
+  },
+);

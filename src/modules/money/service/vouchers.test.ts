@@ -37,6 +37,7 @@ import {
   listVoucherPage,
   listVouchersRoute,
   unlinkVoucherLine,
+  updateDraftVoucher,
 } from "./vouchers.ts";
 
 const SELLER = "employee-sales";
@@ -1335,5 +1336,356 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
       ),
     );
     expect(direct).toMatchObject({ status: 400, error: "scrap_sale_linked" });
+  });
+});
+
+describe("draft voucher edits (PATCH /api/money/vouchers/:id)", () => {
+  let db: DatabaseSync;
+  let env: Env;
+
+  beforeEach(() => {
+    ({ db, env } = freshDatabase("v3-money-draft-edit-"));
+    db.exec("pragma foreign_keys = on");
+    db.exec(
+      `insert into partner (id, code, name, name_key, is_customer, payment_mode, salesperson_id, is_supplier, status, created_at, updated_at) values ` +
+        `('${CUSTOMER}', 'DT-00001', 'Khach A', 'khach a', 1, 'prepaid', '${SELLER}', 0, 'active', 1, 1), ` +
+        `('${OTHER_CUSTOMER}', 'DT-00002', 'Khach B', 'khach b', 1, 'prepaid', '${OTHER_SELLER}', 0, 'active', 1, 1)`,
+    );
+    db.exec(
+      `insert into sales_order (id, code, customer_id, payment_mode, vat_rate, state, created_at, updated_at) values ` +
+        `('${ORDER_1}', 'DH-2611-001', '${CUSTOMER}', 'prepaid', 8, 'draft', 1, 1), ` +
+        `('${ORDER_2}', 'DH-2611-002', '${CUSTOMER}', 'prepaid', 8, 'draft', 1, 1)`,
+    );
+  });
+
+  it("lets sales edit own draft PT amount, allocation and note, staying draft with per-field change log", async () => {
+    signIn("sales", SELLER);
+    const drafted = await readJson(
+      await createCashReceiptVoucher(
+        env,
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 1_000_000,
+        }),
+      ),
+    );
+    expect(drafted.status).toBe(201);
+    expect(drafted.voucher?.state).toBe("draft");
+    const code = drafted.voucher!.code;
+
+    const edited = await readJson(
+      await updateDraftVoucher(
+        env,
+        req(
+          {
+            amount: 1_200_000,
+            note: "thu them",
+            allocations: [
+              {
+                referenceType: "sales_order",
+                referenceId: ORDER_1,
+                allocatedAmount: 1_200_000,
+              },
+            ],
+          },
+          "PATCH",
+        ),
+        drafted.voucher!.id,
+      ),
+    );
+    expect(edited.status).toBe(200);
+    expect(edited.voucher?.state).toBe("draft");
+    expect(edited.voucher?.code).toBe(code);
+    expect(edited.voucher?.amount).toBe(1_200_000);
+    expect(edited.voucher?.allocatedAmount).toBe(1_200_000);
+    const fields = (edited.voucher?.history ?? []).map((entry) => entry.field);
+    expect(fields).toContain("amount");
+    expect(fields).toContain("note");
+    expect(fields).toContain("allocation");
+
+    signIn("accountant");
+    const posted = await readJson(
+      await approveVoucher(env, req(), drafted.voucher!.id),
+    );
+    expect(posted.status).toBe(200);
+  });
+
+  it("refuses another sales rep, a unit switch away from van_phat, and production_manager", async () => {
+    signIn("sales", SELLER);
+    const drafted = await readJson(
+      await createCashReceiptVoucher(
+        env,
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 1_000_000,
+        }),
+      ),
+    );
+    expect(drafted.status).toBe(201);
+
+    signIn("sales", OTHER_SELLER);
+    const foreign = await readJson(
+      await updateDraftVoucher(
+        env,
+        req({ amount: 1_200_000 }, "PATCH"),
+        drafted.voucher!.id,
+      ),
+    );
+    expect(foreign.status).toBe(403);
+
+    signIn("sales", SELLER);
+    const switched = await readJson(
+      await updateDraftVoucher(
+        env,
+        req({ unit: "blowing_machine" }, "PATCH"),
+        drafted.voucher!.id,
+      ),
+    );
+    expect(switched.status).toBe(403);
+
+    signIn("workshop_manager");
+    const refused = await readJson(
+      await updateDraftVoucher(
+        env,
+        req({ amount: 1_200_000 }, "PATCH"),
+        drafted.voucher!.id,
+      ),
+    );
+    expect(refused.status).toBe(403);
+  });
+
+  it("lets accountant edit a sales-created draft, then refuses edits once posted, unapproved, or cancelled", async () => {
+    signIn("sales", SELLER);
+    const drafted = await readJson(
+      await createCashReceiptVoucher(
+        env,
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 5_000_000,
+        }),
+      ),
+    );
+    expect(drafted.voucher?.state).toBe("draft");
+
+    signIn("accountant");
+    const edited = await readJson(
+      await updateDraftVoucher(
+        env,
+        req({ amount: 6_000_000 }, "PATCH"),
+        drafted.voucher!.id,
+      ),
+    );
+    expect(edited.status).toBe(200);
+    expect(edited.voucher?.amount).toBe(6_000_000);
+
+    const posted = await readJson(
+      await approveVoucher(env, req(), drafted.voucher!.id),
+    );
+    expect(posted.status).toBe(200);
+    const postedRefused = await readJson(
+      await updateDraftVoucher(
+        env,
+        req({ amount: 7_000_000 }, "PATCH"),
+        drafted.voucher!.id,
+      ),
+    );
+    expect(postedRefused).toMatchObject({
+      status: 400,
+      error: "voucher_not_editable",
+    });
+
+    const payment = await readJson(
+      await createCashPaymentVoucher(
+        env,
+        req({ category: "operations", account: "cash", amount: 250_000 }),
+      ),
+    );
+    expect(payment.voucher?.state).toBe("unapproved");
+    const unapprovedRefused = await readJson(
+      await updateDraftVoucher(
+        env,
+        req({ amount: 300_000 }, "PATCH"),
+        payment.voucher!.id,
+      ),
+    );
+    expect(unapprovedRefused).toMatchObject({
+      status: 400,
+      error: "voucher_not_editable",
+    });
+
+    signIn("director");
+    const cancelled = await readJson(
+      await cancelVoucher(
+        env,
+        req({ reason: "huy vi nham" }),
+        payment.voucher!.id,
+      ),
+    );
+    expect(cancelled.voucher?.state).toBe("cancel");
+    const cancelledRefused = await readJson(
+      await updateDraftVoucher(
+        env,
+        req({ amount: 300_000 }, "PATCH"),
+        payment.voucher!.id,
+      ),
+    );
+    expect(cancelledRefused).toMatchObject({
+      status: 400,
+      error: "voucher_not_editable",
+    });
+  });
+
+  it("rejects stale updatedAt with concurrent_edit and accepts a fresh token", async () => {
+    signIn("sales", SELLER);
+    const drafted = await readJson(
+      await createCashReceiptVoucher(
+        env,
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 1_000_000,
+        }),
+      ),
+    );
+    const row = db
+      .prepare("select updated_at as updatedAt from cash_voucher where id = ?")
+      .get(drafted.voucher!.id) as { updatedAt: number };
+    const fresh = new Date(row.updatedAt * 1000).toISOString();
+
+    signIn("accountant");
+    const saved = await readJson(
+      await updateDraftVoucher(
+        env,
+        req({ amount: 1_100_000, updatedAt: fresh }, "PATCH"),
+        drafted.voucher!.id,
+      ),
+    );
+    expect(saved.status).toBe(200);
+
+    db.prepare("update cash_voucher set updated_at = ? where id = ?").run(
+      Date.parse(fresh) / 1000 + 60,
+      drafted.voucher!.id,
+    );
+    const stale = await readJson(
+      await updateDraftVoucher(
+        env,
+        req({ amount: 1_200_000, updatedAt: fresh }, "PATCH"),
+        drafted.voucher!.id,
+      ),
+    );
+    expect(stale).toMatchObject({ status: 409, error: "concurrent_edit" });
+  });
+
+  it("refuses a scrap_sale-linked draft with scrap_sale_linked", async () => {
+    db.exec(
+      `insert into cash_voucher (id, code, kind, category, account, unit, amount, state, created_by, created_at, updated_at) ` +
+        `values ('scrap-draft-1', 'PT-2699-001', 'receive', 'scrap_sale', 'cash', 'van_phat', 100000, 'draft', 'employee-accountant', 1, 1)`,
+    );
+    signIn("accountant");
+    const refused = await readJson(
+      await updateDraftVoucher(
+        env,
+        req({ amount: 200_000 }, "PATCH"),
+        "scrap-draft-1",
+      ),
+    );
+    expect(refused).toMatchObject({ status: 400, error: "scrap_sale_linked" });
+  });
+
+  it("refuses shrinking the amount below existing allocations and a settled-month draft", async () => {
+    signIn("sales", SELLER);
+    const drafted = await readJson(
+      await createCashReceiptVoucher(
+        env,
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 5_000_000,
+        }),
+      ),
+    );
+    expect(drafted.status).toBe(201);
+
+    signIn("accountant");
+    const shrunk = await readJson(
+      await updateDraftVoucher(
+        env,
+        req({ amount: 4_000_000 }, "PATCH"),
+        drafted.voucher!.id,
+      ),
+    );
+    expect(shrunk).toMatchObject({
+      status: 400,
+      error: "allocation_exceeds_amount",
+    });
+
+    db.exec(`update cash_voucher set settlement_month = '2026-11'`);
+    const settled = await readJson(
+      await updateDraftVoucher(
+        env,
+        req({ amount: 9_000_000 }, "PATCH"),
+        drafted.voucher!.id,
+      ),
+    );
+    expect(settled).toMatchObject({
+      status: 400,
+      error: "settled_month_locked",
+    });
+  });
+
+  it("edits a customer_refund draft only up to the remaining credit", async () => {
+    signIn("accountant");
+    await createCashReceiptVoucher(
+      env,
+      req({
+        partnerId: CUSTOMER,
+        orderId: ORDER_1,
+        account: "cash",
+        amount: 5_000_000,
+      }),
+    );
+    db.exec(`update sales_order set state = 'sale' where id = '${ORDER_1}'`);
+    const refund = await readJson(
+      await createCashRefund(
+        env,
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 3_000_000,
+        }),
+      ),
+    );
+    expect(refund.voucher?.state).toBe("draft");
+
+    const edited = await readJson(
+      await updateDraftVoucher(
+        env,
+        req({ amount: 4_000_000 }, "PATCH"),
+        refund.voucher!.id,
+      ),
+    );
+    expect(edited.status).toBe(200);
+    expect(edited.voucher?.amount).toBe(4_000_000);
+
+    const over = await readJson(
+      await updateDraftVoucher(
+        env,
+        req({ amount: 6_000_000 }, "PATCH"),
+        refund.voucher!.id,
+      ),
+    );
+    expect(over).toMatchObject({
+      status: 400,
+      error: "over_refund_exceeds_credit",
+    });
   });
 });

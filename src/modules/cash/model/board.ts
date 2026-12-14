@@ -190,6 +190,7 @@ export type LedgerFilter = "all" | (typeof LEDGER_FILTER_STATES)[number];
 export type LedgerAction =
   | { type: "post"; voucherId: string }
   | { type: "cancel"; voucherId: string; reason: "optional" | "required" }
+  | { type: "edit"; voucherId: string }
   | {
       type: "allocate";
       voucherId: string;
@@ -485,6 +486,9 @@ export function ledgerActions(
   }
   if (row.state === "draft") {
     const actions: LedgerAction[] = [];
+    if (row.category !== "scrap_sale") {
+      actions.push({ type: "edit", voucherId: row.id });
+    }
     if (row.category !== "customer_refund" || role === "director") {
       actions.push({ type: "post", voucherId: row.id });
     }

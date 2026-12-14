@@ -169,6 +169,24 @@ export const salesIntents: SalesIntentTable = {
     method: "POST",
     path: (voucherId) => `/api/money/vouchers/${voucherId}/approve`,
   },
+  "edit-pt": {
+    intent: "edit-pt",
+    method: "PATCH",
+    path: (voucherId) => `/api/money/vouchers/${voucherId}`,
+    body: (form) =>
+      JSON.stringify({
+        account: String(form.get("account") ?? "cash"),
+        amount: String(form.get("amount") ?? ""),
+        note: String(form.get("note") ?? ""),
+        allocations: [
+          {
+            referenceType: "sales_order",
+            referenceId: String(form.get("orderId") ?? ""),
+            allocatedAmount: String(form.get("allocatedAmount") ?? ""),
+          },
+        ],
+      }),
+  },
   "cancel-pt": {
     intent: "cancel-pt",
     method: "POST",

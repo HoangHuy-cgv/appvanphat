@@ -48,6 +48,7 @@ const COMMAND_KINDS = new Set<MoneyCommand["kind"]>([
   "post",
   "cancel",
   "allocate",
+  "edit-voucher",
   "toggle-invoiced",
   "toggle-payable-invoiced",
   "record-blowing-output",
@@ -205,6 +206,29 @@ function commandPath(
           orderId: command.orderId,
           allocatedAmount: command.allocatedAmount,
         },
+      };
+    case "edit-voucher":
+      return {
+        path: `/api/money/vouchers/${command.voucherId}`,
+        body: {
+          account: command.account,
+          unit: command.unit,
+          amount: command.amount,
+          note: command.note,
+          ...(command.allocations === undefined
+            ? {}
+            : {
+                allocations: command.allocations.map((line) => ({
+                  referenceType: line.referenceType,
+                  referenceId: line.referenceId,
+                  allocatedAmount: line.allocatedAmount,
+                })),
+              }),
+          ...(command.updatedAt == null
+            ? {}
+            : { updatedAt: command.updatedAt }),
+        },
+        method: "PATCH",
       };
     case "record-blowing-output":
       return {

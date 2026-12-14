@@ -241,7 +241,7 @@ describe("blowing slice", () => {
 describe("money actions", () => {
   const openOrder = order("o1", "DH-1", 80);
 
-  it("posts a draft, and withholds Hoàn khách posting from the accountant", () => {
+  it("posts a draft, edits it, and withholds Hoàn khách posting from the accountant", () => {
     const draft = voucher({
       id: "d",
       kind: "pay",
@@ -250,10 +250,10 @@ describe("money actions", () => {
     });
     expect(
       ledgerActions(draft, "accountant", []).map((action) => action.type),
-    ).toEqual(["cancel"]);
+    ).toEqual(["edit", "cancel"]);
     expect(
       ledgerActions(draft, "director", []).map((action) => action.type),
-    ).toEqual(["post", "cancel"]);
+    ).toEqual(["edit", "post", "cancel"]);
   });
 
   it("requires a reason to cancel a posted row and offers allocation only with open orders", () => {

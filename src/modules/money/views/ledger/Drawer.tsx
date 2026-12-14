@@ -8,7 +8,11 @@ import {
   pillClassName,
 } from "../../../platform/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
-import type { LedgerAction } from "../../../cash/public.ts";
+import type {
+  AccountingUnit,
+  FinancialAccount,
+  LedgerAction,
+} from "../../../cash/public.ts";
 import type { MoneyCommand } from "../commands.ts";
 import type { ResolvedLedgerFocus } from "../lens.ts";
 import { categoryLabel, moneyErrorLabel, stateLabel } from "../labels.ts";
@@ -29,8 +33,10 @@ export function LedgerDrawer({
   onClose: () => void;
 }) {
   const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const [editing, setEditing] = useState(false);
   const postAction = focus.actions.find((action) => action.type === "post");
   const cancelAction = focus.actions.find((action) => action.type === "cancel");
+  const editAction = focus.actions.find((action) => action.type === "edit");
   const allocateAction = focus.actions.find(
     (action) => action.type === "allocate",
   );
@@ -113,8 +119,20 @@ export function LedgerDrawer({
               />
             </div>
           )}
+          {editing && editAction !== undefined ? (
+            <div className="money-section">
+              <EditVoucherForm
+                key={editAction.voucherId}
+                voucherId={editAction.voucherId}
+                row={focus.row}
+                submitting={submitting}
+              />
+            </div>
+          ) : null}
         </div>
-        {cancelAction !== undefined || postAction !== undefined ? (
+        {cancelAction !== undefined ||
+        postAction !== undefined ||
+        editAction !== undefined ? (
           <div className="drawer-footer">
             {confirmingCancel && cancelAction !== undefined ? (
               <CancelBar
@@ -123,8 +141,28 @@ export function LedgerDrawer({
                 submitting={submitting}
                 onBack={() => setConfirmingCancel(false)}
               />
+            ) : editing ? (
+              <button
+                type="button"
+                className="button button--ghost"
+                disabled={submitting}
+                onClick={() => setEditing(false)}
+              >
+                Đóng sửa
+              </button>
             ) : (
               <>
+                {editAction === undefined ? null : (
+                  <button
+                    type="button"
+                    className="button button--secondary"
+                    disabled={submitting}
+                    onClick={() => setEditing(true)}
+                    data-testid="money-edit-voucher"
+                  >
+                    Sửa
+                  </button>
+                )}
                 {cancelAction === undefined ? null : (
                   <button
                     type="button"
@@ -221,6 +259,106 @@ function AllocateStrip({
         disabled={submitting || command === null}
       >
         Phân bổ
+      </button>
+    </Form>
+  );
+}
+
+function EditVoucherForm({
+  voucherId,
+  row,
+  submitting,
+}: {
+  voucherId: string;
+  row: {
+    kind: string;
+    category: string;
+    account: string;
+    unit: string;
+    amount: number;
+    note: string | null;
+  };
+  submitting: boolean;
+}) {
+  const [amount, setAmount] = useState(String(row.amount));
+  const [account, setAccount] = useState(row.account);
+  const [unit, setUnit] = useState(row.unit);
+  const [note, setNote] = useState(row.note ?? "");
+
+  const amountValue = Number(amount);
+  const ready = Number.isSafeInteger(amountValue) && amountValue > 0;
+  const command: MoneyCommand | null = ready
+    ? {
+        kind: "edit-voucher",
+        voucherId,
+        account: account as FinancialAccount,
+        unit: unit as AccountingUnit,
+        amount: amountValue,
+        note: note.trim() === "" ? null : note.trim(),
+      }
+    : null;
+  return (
+    <Form method="post" className="money-edit-form">
+      {command === null ? null : (
+        <input type="hidden" name="command" value={JSON.stringify(command)} />
+      )}
+      <AmountBox
+        label={AMOUNT_LABEL}
+        placeholder={AMOUNT_LABEL}
+        value={amount}
+        onChange={setAmount}
+        testId="money-edit-amount"
+      />
+      <div className="money-edit-grid">
+        <label>
+          {labelFor("field", "account")}
+          <select
+            aria-label={labelFor("field", "account")}
+            data-testid="money-edit-account"
+            value={account}
+            onChange={(event) => setAccount(event.target.value)}
+          >
+            {["cash", "sacom", "acb", "vietcom"].map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {labelFor("field", "unit")}
+          <select
+            aria-label={labelFor("field", "unit")}
+            data-testid="money-edit-unit"
+            value={unit}
+            onChange={(event) => setUnit(event.target.value)}
+          >
+            {["van_phat", "blowing_machine"].map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <label className="money-edit-note">
+        {labelFor("field", "note")}
+        <input
+          type="text"
+          aria-label={labelFor("field", "note")}
+          data-testid="money-edit-note"
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+          placeholder={labelFor("field", "note")}
+        />
+      </label>
+      <button
+        type="submit"
+        className="button button--primary"
+        disabled={submitting || command === null}
+        data-testid="money-edit-submit"
+      >
+        Lưu sửa
       </button>
     </Form>
   );
