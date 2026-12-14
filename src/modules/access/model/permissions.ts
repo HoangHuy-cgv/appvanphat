@@ -156,19 +156,19 @@ export const ACTION_MATRIX = {
     scoped: [],
   },
   complete_card_held_by_someone_else: {
-    allow: ["director", "workshop_manager"],
+    allow: ["director", "workshop_manager", "accountant"],
     scoped: [],
   },
   complete_work_stage: {
-    allow: ["director", "workshop_manager"],
+    allow: ["director", "workshop_manager", "accountant"],
     scoped: [],
   },
   pause_work_order: {
-    allow: ["director", "workshop_manager"],
+    allow: ["director", "workshop_manager", "accountant"],
     scoped: [],
   },
   claim_work_stage: {
-    allow: ["director", "workshop_manager"],
+    allow: ["director", "workshop_manager", "accountant"],
     scoped: [],
   },
   report_work_step: {

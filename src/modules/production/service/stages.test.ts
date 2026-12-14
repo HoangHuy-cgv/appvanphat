@@ -921,13 +921,13 @@ describe("claim", () => {
     ).toBe("gate2_receivable_unpaid");
   });
 
-  it("refuses a claim for the accountant and the warehouse", async () => {
+  it("lets the accountant claim on behalf of workers and still refuses the warehouse", async () => {
     const id = seedOrder();
     seedStage(id, "cut", 2);
     holders.session = sessionOf("accountant");
     expect(
       (await answered(await claimWorkOrder(env, request(), id))).status,
-    ).toBe(403);
+    ).toBe(200);
     expect(
       (
         db
@@ -936,7 +936,14 @@ describe("claim", () => {
           )
           .get(id) as { claimed_at: number | null }
       ).claimed_at,
-    ).toBeNull();
+    ).not.toBeNull();
+    holders.session = sessionOf("warehouse");
+    const warehouseId = seedOrder({ id: "wo-wh", code: "SX-2611-022" });
+    seedStage(warehouseId, "cut", 2);
+    expect(
+      (await answered(await claimWorkOrder(env, request(), warehouseId)))
+        .status,
+    ).toBe(403);
   });
 });
 
@@ -967,7 +974,7 @@ describe("board and role access", () => {
     expect(everyCard(answer.board)).toHaveLength(2);
   });
 
-  it("lets the accountant enter output and refuses create, claim, complete, approve, and close", async () => {
+  it("lets the accountant claim, report, pause, resume, and complete, and refuses create, approve, close, priority, and correction", async () => {
     const id = seedOrder();
     seedStage(id, "cut", 2);
     holders.session = sessionOf("accountant");
@@ -977,7 +984,17 @@ describe("board and role access", () => {
     expect(entered.status).toBe(200);
     expect(
       (await answered(await claimWorkOrder(env, request(), id))).status,
-    ).toBe(403);
+    ).toBe(200);
+    expect(
+      (
+        await answered(
+          await pauseWorkOrder(env, request({ reason: "Het mang" }), id),
+        )
+      ).status,
+    ).toBe(200);
+    expect(
+      (await answered(await resumeWorkOrder(env, request(), id))).status,
+    ).toBe(200);
     expect(
       (
         await answered(
@@ -989,7 +1006,7 @@ describe("board and role access", () => {
           ),
         )
       ).status,
-    ).toBe(403);
+    ).toBe(200);
     expect(
       (await answered(await createWorkOrder(env, request({ origin: "stock" }))))
         .status,
@@ -999,6 +1016,17 @@ describe("board and role access", () => {
     ).toBe(403);
     expect(
       (await answered(await closeWorkOrder(env, request(), id))).status,
+    ).toBe(403);
+    expect(
+      (await answered(await setPriority(env, request({ priority: true }), id)))
+        .status,
+    ).toBe(403);
+    expect(
+      (
+        await answered(
+          await correctStageOutput(env, request({ quantity: "9" }), id, "cut"),
+        )
+      ).status,
     ).toBe(403);
     expect(
       (

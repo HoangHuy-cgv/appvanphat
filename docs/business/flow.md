@@ -211,10 +211,10 @@ order is paused.
 - Draft column (`Lệnh sản xuất`): a flat list of draft orders. The `Phát` button (director,
   workshop_manager) issues BOM materials and moves the card to the first stage waiting queue.
 - Stage columns: a waiting card carries `Nhận` (or `Tiếp tục` when the order is paused) for
-  director/workshop_manager; the accountant, who reports but never claims, reports on a waiting
-  card directly through the same `Báo SL` modal. The accessories card of a `prepaid` or `postpaid`
+  director/workshop_manager/accountant, who claim on Desktop on behalf of factory workers; the accountant
+  reports through the same `Báo SL` modal. The accessories card of a `prepaid` or `postpaid`
   order with a receivable stays locked with `Khóa` under Gate 2 `Chờ tất toán`. An active card carries `Báo SL`
-  for director/workshop_manager/accountant and `Dừng` for director/workshop_manager.
+  for director/workshop_manager/accountant and `Dừng` for director/workshop_manager/accountant.
 - `Báo SL` adds the day's number cumulatively: `Lưu tạm` keeps the card active, while `Hoàn tất`
   closes the stage with one scrap weigh (zero allowed) and moves the card to the next stage waiting
   queue, or closes the order with `Hoàn tất & Đóng lệnh` on the final step. Completion is allowed
@@ -230,11 +230,13 @@ order is paused.
 - Sort order in each stage column: active cards first, then paused cards (newest first), then
   priority cards, then normal waiting cards. The card border marks state: green while the card is
   active, red while it waits paused or with priority, no accent otherwise.
-- The workshop manager, the director, and the accountant may enter a stage number; only the
-  director and the workshop manager may take the completion tick, mark `Ưu tiên`, pause, resume,
-  claim, approve, or close. The priority tag covers the card of its order and is written into the
+- The workshop manager, the director, and the accountant may enter a stage number, take the
+  completion tick (`Hoàn tất` with one scrap weigh, including a stage claimed by another authorized role),
+  pause, resume, and claim. Approving (`Phát`), closing (`Đóng lệnh`), cancelling (`SX`), and marking
+  `Ưu tiên` stay restricted to the director and the workshop manager. The priority tag covers the card of its order and is written into the
   order history. Pause stops the whole order.
-- Workers report outside the app. They claim no card, pause nothing, and resume nothing in the system.
+- Workers report outside the app. They claim no card, pause nothing, and resume nothing in the system:
+  the accountant (or the director/workshop_manager) performs these steps on Desktop on their behalf.
 - `Phụ kiện` is one merged stage, not three. Its target is the `cut` running total, `cut` is entered first, an accessory total above the cut total is refused, and a cut correction below the reported accessories is refused. A `prepaid` or `postpaid` order with any receivable cannot report accessories and waits under `Chờ tất toán`; a `credit` order passes.
 
 ### 3.4 Material issue, scrap, and finished output
