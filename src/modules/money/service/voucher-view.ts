@@ -284,6 +284,7 @@ export async function listCashVouchers(env: Env): Promise<VoucherRow[]> {
         note: row.note,
         createdAt: row.createdAt.toISOString(),
         createdBy: row.createdBy,
+        updatedAt: row.updatedAt.toISOString(),
       };
     });
 }

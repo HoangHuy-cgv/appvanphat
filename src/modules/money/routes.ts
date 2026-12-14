@@ -39,6 +39,7 @@ import {
   getVoucher,
   listVouchersRoute,
   unlinkVoucherLine,
+  updateDraftVoucher,
 } from "./service/vouchers.ts";
 
 export const gates: ApiGateEntry[] = [
@@ -110,6 +111,12 @@ export const routes: ApiRoute[] = [
     path: "/api/money/refunds",
     access: "employee",
     handler: (c) => createCashRefund(c.env, c.req.raw),
+  },
+  {
+    method: "PATCH",
+    path: "/api/money/vouchers/:id",
+    access: "employee",
+    handler: (c) => updateDraftVoucher(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "POST",

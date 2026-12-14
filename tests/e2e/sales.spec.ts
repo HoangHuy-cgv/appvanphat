@@ -962,3 +962,190 @@ test.describe("draft cancel 2-step (UI ACT-01)", () => {
     },
   );
 });
+
+test(
+  "S5 sales edits own draft PT inline; posted PT hides the edit button",
+  { tag: ["@S1"] },
+  async ({ browser, request }) => {
+    test.setTimeout(240_000);
+    await resetFixture(request);
+    const stamp = Date.now();
+
+    const director = await newPage(browser, DIRECTOR_PHONE);
+    const sellerId = await salesIdOf(director, SALES_PHONE);
+    const ngcsId = await seedPricedNgcs(
+      director,
+      stamp,
+      "red",
+      "Túi NGCS đỏ lớn",
+    );
+    const customerId = await seedCustomer(
+      director,
+      stamp,
+      sellerId,
+      "postpaid",
+      "An Nhiên",
+    );
+    await director.context().close();
+
+    const sales = await newPage(browser, SALES_PHONE);
+    const created = await api(sales, "POST", "/api/sales/orders", {
+      customerId,
+      brand: "An Nhiên",
+      orderType: "new_print",
+      designFileKey: "design/tui-ngcs-a.png",
+      lines: [{ productId: ngcsId, quantity: 1000 }],
+    });
+    expect(created.status).toBe(201);
+    const order = must(created.order, "order") as {
+      id: string;
+      code: string;
+    };
+
+    const drafted = await api(sales, "POST", "/api/money/vouchers", {
+      partnerId: customerId,
+      orderId: order.id,
+      account: "cash",
+      amount: 1000000,
+    });
+    expect(drafted.status).toBe(201);
+    const pt = must(drafted.voucher, "voucher") as {
+      id: string;
+      code: string;
+      state: string;
+    };
+    expect(pt.state).toBe("draft");
+
+    await test.step("own draft shows Sửa, saves edited amount, allocation and note", async () => {
+      await sales.goto(`/sales?open=${order.id}`);
+      const row = sales.getByTestId(`sales-voucher-row-${pt.code}`);
+      await expect(row).toContainText("Nháp");
+      await expect(sales.getByTestId(`sales-pt-edit-${pt.code}`)).toBeVisible();
+      await sales.getByTestId(`sales-pt-edit-${pt.code}`).click();
+      await sales.getByTestId("sales-pt-edit-amount").fill("1200000");
+      await sales.getByTestId("sales-pt-edit-allocated").fill("1200000");
+      const note = `Thu sua ${stamp}`;
+      await sales.getByTestId("sales-pt-edit-note").fill(note);
+      const [editRes] = await Promise.all([
+        sales.waitForResponse(
+          (res) =>
+            new URL(res.url()).pathname === `/api/money/vouchers/${pt.id}` &&
+            res.request().method() === "PATCH",
+        ),
+        sales.getByTestId("sales-pt-edit-submit").click(),
+      ]);
+      expect(editRes.status()).toBe(200);
+      const edited = (await editRes.json()) as {
+        voucher: { amount: number; state: string; code: string };
+      };
+      expect(edited.voucher.amount).toBe(1200000);
+      expect(edited.voucher.state).toBe("draft");
+      expect(edited.voucher.code).toBe(pt.code);
+      expect(editRes.request().postDataJSON()).toMatchObject({
+        updatedAt: expect.any(String),
+      });
+      await expect(
+        sales.getByTestId(`sales-voucher-row-${pt.code}`),
+      ).toContainText("Nháp");
+      await expect(
+        sales.getByTestId(`sales-voucher-row-${pt.code}`),
+      ).toContainText("1.200.000");
+      await expectViewportFit(sales);
+    });
+
+    await test.step("sales cannot switch the draft away from van_phat", async () => {
+      const switched = await api(
+        sales,
+        "PATCH",
+        `/api/money/vouchers/${pt.id}`,
+        {
+          unit: "blowing_machine",
+        },
+      );
+      expect(switched.status).toBe(403);
+    });
+
+    await test.step("stale sales edits answer 409", async () => {
+      const stale = await api(sales, "PATCH", `/api/money/vouchers/${pt.id}`, {
+        amount: 1300000,
+        updatedAt: "2000-01-01T00:00:00.000Z",
+      });
+      expect(stale.status).toBe(409);
+      expect(stale.error).toBe("concurrent_edit");
+    });
+
+    await test.step("a draft PT split across orders hides the single-order inline edit", async () => {
+      const second = await api(sales, "POST", "/api/sales/orders", {
+        customerId,
+        brand: "An Nhiên",
+        orderType: "new_print",
+        designFileKey: "design/tui-ngcs-b.png",
+        lines: [{ productId: ngcsId, quantity: 500 }],
+      });
+      expect(second.status).toBe(201);
+      const order2 = must(second.order, "order") as {
+        id: string;
+        code: string;
+      };
+      const multi = await api(sales, "POST", "/api/money/vouchers", {
+        partnerId: customerId,
+        account: "cash",
+        amount: 2000000,
+        allocations: [
+          {
+            referenceType: "sales_order",
+            referenceId: order.id,
+            allocatedAmount: 1200000,
+          },
+          {
+            referenceType: "sales_order",
+            referenceId: order2.id,
+            allocatedAmount: 800000,
+          },
+        ],
+      });
+      expect(multi.status).toBe(201);
+      const multiPt = must(multi.voucher, "voucher") as {
+        id: string;
+        code: string;
+        state: string;
+      };
+      expect(multiPt.state).toBe("draft");
+      await sales.goto(`/sales?open=${order.id}`);
+      const multiRow = sales.getByTestId(`sales-voucher-row-${multiPt.code}`);
+      await expect(multiRow).toContainText("Nháp");
+      await expect(
+        sales.getByTestId(`sales-pt-edit-${multiPt.code}`),
+      ).toHaveCount(0);
+    });
+
+    await test.step("posted PT hides the edit button", async () => {
+      const accountant = await newPage(browser, ACCOUNTANT_PHONE);
+      const approved = await api(
+        accountant,
+        "POST",
+        `/api/money/vouchers/${pt.id}/approve`,
+      );
+      expect(approved.status).toBe(200);
+      await accountant.context().close();
+
+      await sales.goto(`/sales?open=${order.id}`);
+      const row = sales.getByTestId(`sales-voucher-row-${pt.code}`);
+      await expect(row).toContainText("Đã ghi sổ");
+      await expect(sales.getByTestId(`sales-pt-edit-${pt.code}`)).toHaveCount(
+        0,
+      );
+    });
+
+    await test.step("390px mobile renders the workspace without overflow", async () => {
+      await sales.setViewportSize({ width: 390, height: 844 });
+      await sales.goto(`/sales?open=${order.id}`);
+      await expectViewportFit(sales);
+      await sales.screenshot({
+        path: `${test.info().outputDir}/s5-draft-edit-mobile.png`,
+        fullPage: false,
+      });
+      await sales.context().close();
+    });
+  },
+);

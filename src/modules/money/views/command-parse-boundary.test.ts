@@ -20,4 +20,22 @@ describe("money command parsing boundary", () => {
     );
     expect(parsed).toMatchObject({ kind: "post", voucherId: "v1" });
   });
+
+  it("keeps the edit-voucher optimistic-lock token", () => {
+    const parsed = parseCommand(
+      JSON.stringify({
+        kind: "edit-voucher",
+        voucherId: "v1",
+        account: "cash",
+        unit: "van_phat",
+        amount: 1200000,
+        note: null,
+        updatedAt: "2026-12-14T00:00:00.000Z",
+      }),
+    );
+    expect(parsed).toMatchObject({
+      kind: "edit-voucher",
+      updatedAt: "2026-12-14T00:00:00.000Z",
+    });
+  });
 });

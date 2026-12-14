@@ -365,6 +365,7 @@ export const LABELS = {
     tool_charge_not_found: "Không tìm thấy phiếu phí trục",
     unauthorized: "Phiên đăng nhập đã hết hạn",
     unknown_intent: "Thao tác không xác định",
+    voucher_not_editable: "Chỉ sửa được phiếu nháp",
     voucher_not_found: "Không tìm thấy phiếu",
     voucher_self_approval: "Người tạo phiếu chi không được tự duyệt",
     weak_password: "Mật khẩu phải dài ít nhất 8 ký tự",

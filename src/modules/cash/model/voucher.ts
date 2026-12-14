@@ -279,6 +279,7 @@ export const MONEY_ERROR_CODES = [
   "payout_exceeds_share",
   "invalid_owner",
   "voucher_self_approval",
+  "voucher_not_editable",
   "scrap_sale_not_found",
   "scrap_sale_linked",
 ] as const;
@@ -403,9 +404,11 @@ export type OrderVoucherSummary = {
   account: FinancialAccount;
   amount: number;
   allocatedAmount: number;
+  lineCount: number;
   createdBy: string;
   note: string | null;
   createdAt: string;
+  updatedAt: string;
 };
 
 export type UnallocatedReceiptSummary = {

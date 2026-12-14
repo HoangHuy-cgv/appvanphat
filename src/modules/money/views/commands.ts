@@ -163,6 +163,21 @@ export type MoneyCommand =
       allocatedAmount: number;
     }
   | {
+      kind: "edit-voucher";
+      voucherId: string;
+      account: FinancialAccount;
+      unit: AccountingUnit;
+      amount: number;
+      note: string | null;
+      allocations?: readonly {
+        referenceType:
+          "sales_order" | "film_sale" | "purchase_order" | "print_job";
+        referenceId: string;
+        allocatedAmount: number;
+      }[];
+      updatedAt?: string | null;
+    }
+  | {
       kind: "record-blowing-output";
       materialId: string;
       quantity: string;

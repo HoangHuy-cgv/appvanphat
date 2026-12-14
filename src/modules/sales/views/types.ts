@@ -51,9 +51,11 @@ export type OrderVoucherRow = {
   account: string;
   amount: number;
   allocatedAmount: number;
+  lineCount: number;
   createdBy: string;
   note: string | null;
   createdAt: string;
+  updatedAt: string;
 };
 
 export type OrderWorkspaceBody = {

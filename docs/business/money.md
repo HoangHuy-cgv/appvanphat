@@ -84,7 +84,7 @@ The external accounting app keeps its books on the Thông tư 99/2025/TT-BTC cha
 - `customer_refund` is created through the dedicated refund flow, never through the ordinary payment form. Only the Director posts it.
 - Every payment category except `customer_refund` is offered by the ordinary payment form.
 - No list shows a document code; the stored link is the reference.
-- The endpoint shapes, pagination envelope, draft edit rules, and error statuses live in `src/modules/money/routes.ts` and the services it calls.
+- The endpoint shapes and pagination envelope live in `src/modules/money/routes.ts` and the services it calls; the draft-edit rules live in §2.2 below, and error statuses map in `voucher-common.ts` (`moneyFail`).
 
 ### 1.4 Account totals (`Tài khoản`)
 
@@ -145,6 +145,15 @@ With the approval gate live, every `PC` an accountant records leaves the safe an
 - `PT` is unchanged: a Sales `PT` waits in `draft` for the accountant or the Director, and posts on approval.
 - Month close refuses while an `unapproved` voucher is dated in the month (§6).
 - The refund guard counts every live refund line once (§1.1, §4): a `PT` refund target counts `draft`, `unapproved`, and `posted` lines against `unallocated_amount`, while an overpaid-order target already nets `posted` refunds inside `order_paid`, so only `draft`/`unapproved` lines are subtracted on top (counting posted lines again would deduct them twice and block legitimate later tranches).
+
+### 2.2 Draft edit (`PATCH /api/money/vouchers/:id`)
+
+Only a `draft` voucher (`PT`/`PC`) can be edited in place. `unapproved`, `posted`, and cancelled (`cancel`) vouchers stay strictly immutable (`voucher_not_editable`); a voucher auto-linked to a `scrap_sale` refuses editing from money (`scrap_sale_linked`, edit it from Kho).
+
+- **Permissions** (mirroring `cancel_draft_voucher`): `director` and `accountant` edit any `draft` voucher, including sales-created `PT` drafts and accountant `customer_refund` drafts. `sales` (scoped) edits only its own created (`createdBy` is itself) `receive` `customer_receipt` `draft` vouchers for its own customer (`ownCustomer`), restricted to the `van_phat` unit with valid order allocation(s). `production_manager` is refused.
+- **Editable:** `amount`, `account`, `unit` (`sales` stays on `van_phat`), `note`, order allocations (`customer_receipt`, `film_sale_receipt`, `supplier_payment`), and the refund-line amount (`customer_refund`).
+- **Immutable:** `code`, `kind`, `category`, `partnerId`, `employeeId`, `createdBy`, `createdAt`. The ICT month stays anchored to `created_at`.
+- **Guards:** optimistic concurrency via `updatedAt` (`concurrent_edit`, stale token → `409`), `settled_month_locked` on settlement vouchers, the closed `blowing_machine` month lock (including when switching the unit to `blowing_machine`), allocations within the amount with partner match, refund within the remaining credit, and one `change_log` row per edited field (`amount`, `account`, `unit`, `note`, `allocation`).
 
 ---
 

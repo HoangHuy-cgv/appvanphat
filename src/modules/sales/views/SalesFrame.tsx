@@ -426,6 +426,7 @@ export function SalesFrame({
         actionData.intent === "record-pt" ||
         actionData.intent === "allocate-pt" ||
         actionData.intent === "approve-pt" ||
+        actionData.intent === "edit-pt" ||
         actionData.intent === "cancel-pt" ||
         actionData.intent === "unlink-pt"
       ) {

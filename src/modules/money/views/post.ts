@@ -48,6 +48,7 @@ const COMMAND_KINDS = new Set<MoneyCommand["kind"]>([
   "post",
   "cancel",
   "allocate",
+  "edit-voucher",
   "toggle-invoiced",
   "toggle-payable-invoiced",
   "record-blowing-output",
@@ -206,6 +207,29 @@ function commandPath(
           allocatedAmount: command.allocatedAmount,
         },
       };
+    case "edit-voucher":
+      return {
+        path: `/api/money/vouchers/${command.voucherId}`,
+        body: {
+          account: command.account,
+          unit: command.unit,
+          amount: command.amount,
+          note: command.note,
+          ...(command.allocations === undefined
+            ? {}
+            : {
+                allocations: command.allocations.map((line) => ({
+                  referenceType: line.referenceType,
+                  referenceId: line.referenceId,
+                  allocatedAmount: line.allocatedAmount,
+                })),
+              }),
+          ...(command.updatedAt == null
+            ? {}
+            : { updatedAt: command.updatedAt }),
+        },
+        method: "PATCH",
+      };
     case "record-blowing-output":
       return {
         path: "/api/inventory/blowing-output",
@@ -285,7 +309,12 @@ async function submitCommand(
     json: target.body,
   });
   if (response.status === 401) return { status: "unauthorized" };
-  if (response.status === 409) return { status: "password" };
+  if (response.status === 409) {
+    const payload = await tryReadJson<{ error?: string }>(response);
+    if (payload?.error === "must_change_password")
+      return { status: "password" };
+    return { status: "denied", code: payload?.error ?? "concurrent_edit" };
+  }
   if (!response.ok) {
     const payload = await tryReadJson<{ error?: string }>(response);
     return {
