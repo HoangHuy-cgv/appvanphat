@@ -103,12 +103,26 @@ describe("actions by role", () => {
     }
   });
 
-  it("lets the director, workshop manager, and accountant report a work step on Desktop production", () => {
+  it("lets the director, workshop manager, and accountant run Desktop production floor execution but not priority or correction", () => {
     expect(can("director", "report_work_step")).toBe("allow");
     expect(can("workshop_manager", "report_work_step")).toBe("allow");
     expect(can("accountant", "report_work_step")).toBe("allow");
+    expect(can("accountant", "claim_work_stage")).toBe("allow");
+    expect(can("accountant", "pause_work_order")).toBe("allow");
+    expect(can("accountant", "complete_work_stage")).toBe("allow");
+    expect(can("accountant", "complete_card_held_by_someone_else")).toBe(
+      "allow",
+    );
     expect(can("accountant", "correct_step_report")).toBe("deny");
+    expect(can("accountant", "mark_card_priority")).toBe("deny");
+    expect(can("accountant", "create_work_order")).toBe("deny");
     expect(can("warehouse", "report_work_step")).toBe("deny");
+    expect(can("warehouse", "claim_work_stage")).toBe("deny");
+    expect(can("warehouse", "complete_work_stage")).toBe("deny");
+    expect(can("warehouse", "pause_work_order")).toBe("deny");
+    expect(can("sales", "claim_work_stage")).toBe("deny");
+    expect(can("sales", "complete_work_stage")).toBe("deny");
+    expect(can("sales", "pause_work_order")).toBe("deny");
   });
 
   it("puts the warehouse role on the last rank rung", () => {

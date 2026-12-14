@@ -440,7 +440,7 @@ test(
       expect((left.order as { state: string }).state).toBe("draft");
     });
 
-    await test.step("the accountant opens the board, enters a stage number, and cannot create, approve, claim, or close", async () => {
+    await test.step("the accountant claims, reports, pauses, and resumes on behalf of workers, and cannot create, approve, close, prioritize, or correct", async () => {
       const accountantContext = await browser.newContext();
       const accountantPage = await accountantContext.newPage();
       await newPage(accountantPage, ACCOUNTANT);
@@ -453,28 +453,70 @@ test(
       ).toHaveCount(0);
       await expect(
         accountantPage.getByTestId(`production-card-claim-${workOrder.id}`),
-      ).toHaveCount(0);
-      await reportSave(accountantPage, workOrder.id, "5");
-      await openCard(accountantPage, workOrder.id);
-      await expect(
-        accountantPage.getByTestId(`production-stage-cut`),
-      ).toContainText("5");
-      await closeDrawer(accountantPage);
-      expect(
-        (
-          await api(
-            accountantPage,
-            "POST",
-            `/api/production/orders/${workOrder.id}/approve`,
-          )
-        ).status,
-      ).toBe(403);
+      ).toBeVisible();
       expect(
         (
           await api(
             accountantPage,
             "POST",
             `/api/production/orders/${workOrder.id}/claim`,
+          )
+        ).status,
+      ).toBe(200);
+      await accountantPage.reload();
+      await expect(
+        accountantPage.getByTestId(`production-card-pause-${workOrder.id}`),
+      ).toBeVisible();
+      await reportSave(accountantPage, workOrder.id, "5");
+      await openCard(accountantPage, workOrder.id);
+      await expect(
+        accountantPage.getByTestId(`production-stage-cut`),
+      ).toContainText("5");
+      await closeDrawer(accountantPage);
+      await expect(
+        (
+          await api(
+            accountantPage,
+            "POST",
+            `/api/production/orders/${workOrder.id}/pause`,
+            { reason: "Cho tho nghi trua" },
+          )
+        ).status,
+      ).toBe(200);
+      await accountantPage.reload();
+      await expect(
+        accountantPage.getByTestId(`production-card-claim-${workOrder.id}`),
+      ).toHaveText("Tiếp tục");
+      expect(
+        (
+          await api(
+            accountantPage,
+            "POST",
+            `/api/production/orders/${workOrder.id}/resume`,
+          )
+        ).status,
+      ).toBe(200);
+      expect(
+        (
+          await api(
+            accountantPage,
+            "POST",
+            `/api/production/orders/${workOrder.id}/claim`,
+          )
+        ).status,
+      ).toBe(200);
+      await accountantPage.reload();
+      await openReport(accountantPage, workOrder.id);
+      await expect(
+        accountantPage.getByTestId("production-report-complete"),
+      ).toBeVisible();
+      await accountantPage.getByTestId("production-report-cancel").click();
+      expect(
+        (
+          await api(
+            accountantPage,
+            "POST",
+            `/api/production/orders/${workOrder.id}/approve`,
           )
         ).status,
       ).toBe(403);
@@ -492,14 +534,31 @@ test(
           await api(
             accountantPage,
             "POST",
-            `/api/production/orders/${workOrder.id}/stages/cut/complete`,
-            {
-              scrapKind: "laminated_film",
-              scrapQuantity: 0,
-            },
+            `/api/production/orders/${workOrder.id}/priority`,
+            { priority: true },
           )
         ).status,
       ).toBe(403);
+      expect(
+        (
+          await api(
+            accountantPage,
+            "POST",
+            `/api/production/orders/${workOrder.id}/stages/cut/correct`,
+            { quantity: 5 },
+          )
+        ).status,
+      ).toBe(403);
+      expect(
+        (
+          await api(
+            accountantPage,
+            "POST",
+            `/api/production/orders/${workOrder.id}/pause`,
+            { reason: "Ban giao ca" },
+          )
+        ).status,
+      ).toBe(200);
       await accountantContext.close();
     });
 
