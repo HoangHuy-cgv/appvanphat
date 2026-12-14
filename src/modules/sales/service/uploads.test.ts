@@ -217,16 +217,8 @@ describe("design file R2 upload and read", () => {
     });
   });
 
-  it("refuses upload for workshop, warehouse, and anonymous callers", async () => {
+  it("refuses upload for the workshop manager and anonymous callers", async () => {
     signIn("workshop_manager");
-    expect(
-      (
-        await answered(
-          await uploadDesignFile(env, uploadRequest(PNG, "image/png")),
-        )
-      ).status,
-    ).toBe(403);
-    signIn("warehouse");
     expect(
       (
         await answered(
@@ -259,10 +251,10 @@ describe("design file R2 upload and read", () => {
     expect(
       (await readDesignFile(env, new Request("http://local/x"), key)).status,
     ).toBe(404);
-    signIn("warehouse");
+    signIn("accountant");
     expect(
       (await readDesignFile(env, new Request("http://local/x"), key)).status,
-    ).toBe(403);
+    ).toBe(404);
     signOut();
     expect(
       (await readDesignFile(env, new Request("http://local/x"), key)).status,

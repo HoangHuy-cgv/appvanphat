@@ -73,9 +73,7 @@ test(
     });
     await accountant.getByTestId("create-employee-name").fill(hireName);
     await accountant.getByTestId("create-employee-phone").fill(hirePhone);
-    await accountant
-      .getByTestId("create-employee-role")
-      .selectOption("warehouse");
+    await accountant.getByTestId("create-employee-role").selectOption("sales");
     const [created] = await Promise.all([
       accountant.waitForResponse(
         (response) =>
@@ -106,7 +104,7 @@ test(
 
     for (const [payload, status, error] of [
       [
-        { name: "Trùng số", phone: hirePhone, role: "warehouse" },
+        { name: "Trùng số", phone: hirePhone, role: "sales" },
         409,
         "duplicate_phone",
       ],
@@ -114,8 +112,8 @@ test(
         {
           name: "Hai vai",
           phone: "0902000001",
-          role: "warehouse",
-          roles: ["warehouse", "sales"],
+          role: "sales",
+          roles: ["sales", "accountant"],
         },
         400,
         "second_role",
@@ -140,43 +138,55 @@ test(
     const salesHire = await postEmployee(sales, {
       name: "Kinh doanh thêm",
       phone: "0902000003",
-      role: "warehouse",
+      role: "sales",
     });
     expect(salesHire.status).toBe(403);
     expect(salesHire.error).toBe("no_permission");
     console.log(`sales hire: ${salesHire.status} no_permission`);
 
-    await hireRow.click();
-    await accountant.getByRole("button", { name: "Đổi vai" }).click();
-    await accountant.getByTestId("edit-employee-role").selectOption("sales");
+    const directorContext = await browser.newContext();
+    const director = await directorContext.newPage();
+    await establishSession(director, DIRECTOR_PHONE);
+    await director.goto("/catalog");
+    await director.getByTestId("catalog-tab-employee").click();
+    await director.getByTestId("catalog-search").fill(hirePhone);
+    const directorRow = director.locator('[data-testid="employee-row"]', {
+      hasText: hirePhone,
+    });
+    await expect(directorRow).toBeVisible();
+    await directorRow.click();
+    await director.getByRole("button", { name: "Đổi vai" }).click();
+    await director
+      .getByTestId("edit-employee-role")
+      .selectOption("workshop_manager");
     const [moved] = await Promise.all([
-      accountant.waitForResponse(
+      director.waitForResponse(
         (response) =>
           new URL(response.url()).pathname ===
             `/api/access/employees/${hireId}` &&
           response.request().method() === "PATCH",
       ),
-      accountant.getByTestId("save-employee").click(),
+      director.getByTestId("save-employee").click(),
     ]);
     expect(moved.status()).toBe(200);
     await expect(
-      accountant.locator('[data-testid="change-log-row"]'),
+      director.locator('[data-testid="change-log-row"]'),
     ).toHaveCount(2);
     console.log("role move: 200, hire row plus role row in the log");
 
-    await accountant.keyboard.press("Escape");
-    await hireRow.click();
+    await director.keyboard.press("Escape");
+    await directorRow.click();
     const [gone] = await Promise.all([
-      accountant.waitForResponse(
+      director.waitForResponse(
         (response) =>
           new URL(response.url()).pathname ===
             `/api/access/employees/${hireId}/deactivate` &&
           response.request().method() === "POST",
       ),
-      accountant.getByTestId("deactivate-employee").click(),
+      director.getByTestId("deactivate-employee").click(),
     ]);
     expect(gone.status()).toBe(200);
-    await expect(hireRow).toContainText("Đã ngưng");
+    await expect(directorRow).toContainText("Đã ngưng");
     console.log("offboard: 200, row reads Đã ngưng");
 
     const refusedSignIn = await request.post("/api/auth/sign-in/phone-number", {
@@ -189,14 +199,11 @@ test(
     });
     console.log("offboarded sign-in: 401 generic credential error");
 
-    const directorContext = await browser.newContext();
-    const director = await directorContext.newPage();
-    await establishSession(director, DIRECTOR_PHONE);
     const secondPhone = `0903${String(Date.now()).slice(-6)}`;
     const second = await postEmployee(director, {
       name: "Thợ mới",
       phone: secondPhone,
-      role: "warehouse",
+      role: "sales",
     });
     expect(second.status).toBe(201);
     expect(second.tempPassword?.length).toBeGreaterThanOrEqual(10);

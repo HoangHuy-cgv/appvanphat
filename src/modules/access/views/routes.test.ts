@@ -5,7 +5,7 @@ import { changePasswordAction } from "./ChangePasswordPage.tsx";
 import { signInAction } from "./SignInPage.tsx";
 
 const me = {
-  employee: { name: "Kho", role: "warehouse", roleLabel: "Thủ kho" },
+  employee: { name: "Ke toan", role: "accountant", roleLabel: "Kế toán" },
   screens: ["inventory"],
   actions: ["draft_receipt"],
 };
@@ -113,7 +113,7 @@ describe("route data functions", () => {
   it("posts the form as JSON and redirects home on 200", async () => {
     const calls = stubFetch(() => new Response("{}", { status: 200 }));
     const form = new FormData();
-    form.set("phoneNumber", "0901000001");
+    form.set("phoneNumber", "0901000002");
     form.set("password", "VanPhat!2026");
     const result = await signInAction({
       request: new Request("http://localhost:5173/sign-in", {
@@ -129,7 +129,7 @@ describe("route data functions", () => {
       "http://localhost:5173/api/auth/sign-in/phone-number",
     );
     expect(await calls[0]?.clone().json()).toEqual({
-      phoneNumber: "0901000001",
+      phoneNumber: "0901000002",
       password: "VanPhat!2026",
     });
     vi.unstubAllGlobals();
@@ -143,7 +143,7 @@ describe("route data functions", () => {
         }),
     );
     const form = new FormData();
-    form.set("phoneNumber", "0901000001");
+    form.set("phoneNumber", "0901000002");
     form.set("password", "x");
     const result = await signInAction({
       request: new Request("http://localhost:5173/sign-in", {

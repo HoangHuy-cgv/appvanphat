@@ -6,7 +6,7 @@ import {
   test,
 } from "./fixture.ts";
 
-const WAREHOUSE = "0901000001";
+const WORKSHOP = "0901000005";
 const ACCOUNTANT = "0901000002";
 const DIRECTOR = "0901000003";
 const SALES = "0901000004";
@@ -515,12 +515,12 @@ test(
 );
 
 test(
-  "sales and warehouse are refused on both /money and /blowing, and accountant sees both",
+  "sales and workshop manager are refused on both /money and /blowing, and accountant sees both",
   { tag: ["@Y10"] },
   async ({ browser, request }) => {
     await resetFixture(request);
 
-    for (const phone of [SALES, WAREHOUSE]) {
+    for (const phone of [SALES, WORKSHOP]) {
       const context = await browser.newContext();
       const page = await context.newPage();
       await establishSession(page, phone);

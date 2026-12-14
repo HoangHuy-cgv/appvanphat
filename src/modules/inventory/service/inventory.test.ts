@@ -254,7 +254,7 @@ describe("inventory screen access", () => {
         ).status,
       ).toBe(200);
     }
-    for (const role of ["sales", "warehouse", "workshop_manager"] as const) {
+    for (const role of ["sales", "workshop_manager"] as const) {
       signIn(role);
       expect((await stockBalance(env, request())).status).toBe(403);
       expect(
@@ -273,7 +273,7 @@ describe("inventory screen access", () => {
 
   it("refuses an adjust without the adjustment action", async () => {
     material("m-1", "Mang PET", "meter");
-    for (const role of ["sales", "warehouse", "workshop_manager"] as const) {
+    for (const role of ["sales", "workshop_manager"] as const) {
       signIn(role);
       const response = await adjustStock(
         env,

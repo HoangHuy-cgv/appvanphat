@@ -22,7 +22,7 @@ describe("handleClientError", () => {
         body: JSON.stringify({
           message: "render crash password=hunter2",
           stack: "Error: x\n    at render (token=abc)",
-          path: "/sales?phone=0901000001",
+          path: "/sales?phone=0901000009",
         }),
       }),
     );
@@ -37,7 +37,7 @@ describe("handleClientError", () => {
       path: "/sales",
     });
     expect(JSON.stringify(logs[0])).not.toContain("hunter2");
-    expect(JSON.stringify(logs[0])).not.toContain("0901000001");
+    expect(JSON.stringify(logs[0])).not.toContain("0901000009");
   });
 
   it("stays silent and clean on malformed, empty, and oversized bodies", async () => {

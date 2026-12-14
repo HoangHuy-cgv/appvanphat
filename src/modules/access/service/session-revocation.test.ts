@@ -184,7 +184,7 @@ describe("SEC-03 session revocation", () => {
       id: "target",
       name: "Tho viec",
       phone: "0901000010",
-      role: "warehouse",
+      role: "sales",
     });
     insertSession(db, "s-target-1", "user-target");
     insertSession(db, "s-target-2", "user-target");

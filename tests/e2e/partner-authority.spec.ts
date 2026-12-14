@@ -10,7 +10,7 @@ import {
 const DIRECTOR_PHONE = "0901000003";
 const ACCOUNTANT_PHONE = "0901000002";
 const SALES_PHONE = "0901000004";
-const WAREHOUSE_PHONE = "0901000001";
+const WORKSHOP_PHONE = "0901000005";
 
 type Partner = {
   id: string;
@@ -292,16 +292,16 @@ test(
     const before = await readPartner(accountant, twoStep.id);
     expect(before).not.toBeNull();
     const historyBefore = await historyFields(accountant, twoStep.id);
-    const warehouseContext = await browser.newContext();
-    const warehouse = await warehouseContext.newPage();
-    await establishSession(warehouse, WAREHOUSE_PHONE);
-    const customerField = await patchPartner(warehouse, twoStep.id, {
+    const workshopContext = await browser.newContext();
+    const workshop = await workshopContext.newPage();
+    await establishSession(workshop, WORKSHOP_PHONE);
+    const customerField = await patchPartner(workshop, twoStep.id, {
       ...inputOf(before as Partner),
       paymentMode: "postpaid",
     });
     expect(customerField.status).toBe(403);
     expect(customerField.error).toBe("no_permission");
-    await warehouseContext.close();
+    await workshopContext.close();
     const afterCustomerField = await readPartner(accountant, twoStep.id);
     expect(afterCustomerField?.paymentMode).toBe(before?.paymentMode);
     expect(await historyFields(accountant, twoStep.id)).toEqual(historyBefore);

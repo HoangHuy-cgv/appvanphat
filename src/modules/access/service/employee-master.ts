@@ -78,7 +78,8 @@ async function actorRole(env: Env, request: Request) {
 }
 
 function rankOf(role: EmployeeRole): number {
-  return isFactoryRole(role) ? ROLE_RANK.warehouse + 1 : ROLE_RANK[role];
+  if (isFactoryRole(role)) return Math.max(...Object.values(ROLE_RANK)) + 1;
+  return ROLE_RANK[role];
 }
 
 function toRow(row: typeof employee.$inferSelect): EmployeeRow {

@@ -25,7 +25,7 @@ export {
 const root = path.resolve(import.meta.dirname, "../..");
 
 export const FIXTURE = {
-  phone: "0901000001",
+  phone: "0901000002",
   password: "VanPhat!2026",
 } as const;
 

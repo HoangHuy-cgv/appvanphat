@@ -59,7 +59,7 @@ function insertLegacy(db: DatabaseSync, employee: LegacyEmployee): void {
     `insert into "user" (id, name, email, email_verified, created_at, updated_at) values ('user-${employee.id}', '${employee.legalName}', '${employee.id}@x.invalid', 0, 0, 0)`,
   );
   db.exec(
-    `insert into employee (id, code, name, short_name, phone, role, user_id, status, created_at) values ('${employee.id}', '${employee.code}', '${employee.legalName}', '${employee.shortName}', '${employee.phone}', 'warehouse', 'user-${employee.id}', 'active', 0)`,
+    `insert into employee (id, code, name, short_name, phone, role, user_id, status, created_at) values ('${employee.id}', '${employee.code}', '${employee.legalName}', '${employee.shortName}', '${employee.phone}', 'sales', 'user-${employee.id}', 'active', 0)`,
   );
 }
 
@@ -90,10 +90,10 @@ function readActor(db: DatabaseSync, id: string): { name: string } {
 
 const HUNG: LegacyEmployee = {
   id: "e1",
-  code: "NV-00001",
+  code: "NV-00009",
   legalName: "Trần Văn Hùng",
   shortName: "Hùng",
-  phone: "0901000001",
+  phone: "0901000009",
 };
 
 const LAN: LegacyEmployee = {

@@ -248,7 +248,7 @@ describe("sales partner scoping and partial PATCH preservation", () => {
     const opened = openDatabase();
     db = opened.db;
     env = opened.env;
-    seedSalesperson(db, "seller-1", "NV-001", "0901000001", "Ban hang 1");
+    seedSalesperson(db, "seller-1", "NV-001", "0901000009", "Ban hang 1");
     seedSalesperson(db, "seller-2", "NV-002", "0901000002", "Ban hang 2");
   });
 

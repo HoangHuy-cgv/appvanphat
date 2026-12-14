@@ -499,7 +499,7 @@ describe("purchase screen access", () => {
         200,
       );
     }
-    for (const role of ["sales", "warehouse", "workshop_manager"] as const) {
+    for (const role of ["sales", "workshop_manager"] as const) {
       signIn(role);
       expect((await answered(await purchaseBoard(env, req()))).status).toBe(
         403,
@@ -703,7 +703,7 @@ describe("order-driven purchase orders", () => {
 
   it("receives in parts, posts stock, locks edits, and closes short", async () => {
     const order = await orderPurchase();
-    signIn("warehouse");
+    signIn("accountant");
     const draft = await answered(
       await createReceipt(
         env,
@@ -715,7 +715,9 @@ describe("order-driven purchase orders", () => {
       ),
     );
     expect(draft.status).toBe(201);
-    expect(draft.order).toBeNull();
+    expect((draft.order as Po).code).toBe(order.code);
+    expect((draft.order as Po).receipts).toHaveLength(1);
+    expect((draft.order as Po).receipts[0]?.state).toBe("receipt_draft");
     expect(ledger()).toEqual([]);
 
     signIn("accountant");
@@ -975,7 +977,7 @@ describe("order-driven purchase orders", () => {
       `inline; filename="${key}"`,
     );
     expect(own.headers.get("cache-control")).toContain("private");
-    signIn("warehouse");
+    signIn("director");
     expect((await readReturnPhoto(env, req(), key)).status).toBe(404);
   });
 
@@ -1004,7 +1006,7 @@ describe("order-driven purchase orders", () => {
       ),
     );
     expect(returned.state).toBe("partial_receipt");
-    signIn("warehouse");
+    signIn("director");
     const read = await readReturnPhoto(env, req(), String(photo.key));
     expect(read.status).toBe(200);
     expect(read.headers.get("x-content-type-options")).toBe("nosniff");
@@ -1124,7 +1126,7 @@ describe("order-driven purchase orders", () => {
     expect(
       (await answered(await cancelPurchaseOrder(env, req({}), order.id))).error,
     ).toBe("missing_reason");
-    signIn("warehouse");
+    signIn("sales");
     const floor = await answered(
       await createReceipt(
         env,
@@ -2035,7 +2037,7 @@ describe("receipt double-post guard", () => {
 
   async function draftReceipt(): Promise<string> {
     const order = await orderPurchase();
-    signIn("warehouse");
+    signIn("accountant");
     const draft = await answered(
       await createReceipt(
         env,
@@ -2047,7 +2049,9 @@ describe("receipt double-post guard", () => {
       ),
     );
     expect(draft.status).toBe(201);
-    const receiptId = (draft.receipt as { id?: string } | null)?.id ?? "";
+    const receiptId =
+      ((draft.order as Po).receipts[0] as { id?: string } | undefined)?.id ??
+      "";
     expect(receiptId).not.toBe("");
     return receiptId;
   }
@@ -2142,7 +2146,6 @@ describe("purchase screen action gate parity", () => {
       "accountant",
       "workshop_manager",
       "sales",
-      "warehouse",
     ] as const) {
       signIn(role);
       const board = await answered(

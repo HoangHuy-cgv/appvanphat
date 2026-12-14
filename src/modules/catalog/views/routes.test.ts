@@ -396,7 +396,7 @@ describe("catalog route data functions", () => {
     form.set("intent", "create_employee");
     form.set("name", "Tho moi");
     form.set("phone", "0901000020");
-    form.set("role", "warehouse");
+    form.set("role", "sales");
     const result = await catalogAction({
       request: new Request("http://localhost:5173/catalog", {
         method: "POST",
@@ -459,14 +459,14 @@ describe("catalog route data functions", () => {
     const result = await catalogAction({
       request: new Request("http://localhost:5173/catalog", {
         method: "POST",
-        body: unlockForm("0901000001"),
+        body: unlockForm("0901000002"),
       }),
       params: {},
       context: {},
     } as never);
     expect(pathOf(calls[0])).toBe("/api/access/unlock");
     expect(calls[0]?.method).toBe("POST");
-    expect(await calls[0]?.clone().json()).toEqual({ phone: "0901000001" });
+    expect(await calls[0]?.clone().json()).toEqual({ phone: "0901000002" });
     expect(result).toEqual({ status: 200, unlock: "done" });
     vi.unstubAllGlobals();
   });
@@ -477,7 +477,7 @@ describe("catalog route data functions", () => {
       catalogAction({
         request: new Request("http://localhost:5173/catalog", {
           method: "POST",
-          body: unlockForm("0901000001"),
+          body: unlockForm("0901000002"),
         }),
         params: {},
         context: {},
@@ -494,7 +494,7 @@ describe("catalog route data functions", () => {
       catalogAction({
         request: new Request("http://localhost:5173/catalog", {
           method: "POST",
-          body: unlockForm("0901000001"),
+          body: unlockForm("0901000002"),
         }),
         params: {},
         context: {},

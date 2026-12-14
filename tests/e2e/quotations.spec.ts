@@ -11,7 +11,6 @@ import {
   type Page,
 } from "./fixture.ts";
 
-const WAREHOUSE_PHONE = "0901000001";
 const ACCOUNTANT_PHONE = "0901000002";
 const DIRECTOR_PHONE = "0901000003";
 const SALES_PHONE = "0901000004";
@@ -549,24 +548,16 @@ test(
       );
     });
 
-    await test.step("Sales isolation + warehouse refusal", async () => {
+    await test.step("Accountant reads quotations", async () => {
       const accountant = await newPage(browser, ACCOUNTANT_PHONE);
       expect(
         (await api(accountant, "GET", "/api/sales/quotations")).status,
       ).toBe(200);
 
-      const warehouse = await newPage(browser, WAREHOUSE_PHONE);
-      await warehouse.goto("/quotations");
-      await expect(warehouse.getByTestId("screen-refusal")).toBeVisible();
-      expect(
-        (await api(warehouse, "GET", "/api/sales/quotations")).status,
-      ).toBe(403);
-
       await director.context().close();
       await sales.context().close();
       await workshop.context().close();
       await accountant.context().close();
-      await warehouse.context().close();
     });
   },
 );

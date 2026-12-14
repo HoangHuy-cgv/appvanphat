@@ -12,7 +12,7 @@ const EMPLOYEE: EmployeeWithLockout = {
   name: "Tho viec",
   fullName: null,
   phone: "0901000010",
-  role: "warehouse",
+  role: "sales",
   status: "active",
   isLocked: false,
 };
