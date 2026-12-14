@@ -7,104 +7,87 @@ import {
   pdfFilenameFor,
   VAT_RATE_PERCENT,
   type PdfSheetSpec,
-  type PdfStatementGroup,
 } from "../../platform/public.ts";
 import { GROUP_UNIT, type ProductGroup } from "../../sales/public.ts";
-import type {
-  PartnerStatement,
-  StatementOrder,
-} from "../model/partner-statement.ts";
+import type { PartnerStatement } from "../model/partner-statement.ts";
 
-const DETAIL_COLUMNS: PdfStatementGroup["columns"] = [
+const GOODS_COLUMNS: PdfSheetSpec["table"]["columns"] = [
   { header: "STT", widthPct: 6, align: "center" },
-  { header: "Nội Dung & Quy Cách Sản Xuất", widthPct: 46, align: "left" },
+  { header: "Nội dung / Quy cách", widthPct: 48, align: "left" },
   { header: "Số lượng", widthPct: 16, align: "right" },
-  { header: "Đơn giá (VNĐ)", widthPct: 16, align: "right" },
-  { header: "Thành tiền (VNĐ)", widthPct: 16, align: "right" },
+  { header: "Đơn giá (VNĐ)", widthPct: 15, align: "right" },
+  { header: "Thành tiền (VNĐ)", widthPct: 15, align: "right" },
 ];
 
-const SUMMARY_COLUMNS: PdfSheetSpec["table"]["columns"] = [
-  { header: "STT", widthPct: 5, align: "center" },
-  { header: "Đơn hàng", widthPct: 27, align: "left" },
-  { header: "Ngày lập", widthPct: 18, align: "center" },
-  { header: "Tổng phát sinh (VNĐ)", widthPct: 17, align: "right" },
-  { header: "Đã thu (VNĐ)", widthPct: 16, align: "right" },
-  { header: "Còn phải thu (VNĐ)", widthPct: 17, align: "right" },
+const PAYMENT_COLUMNS: PdfSheetSpec["table"]["columns"] = [
+  { header: "Ngày", widthPct: 18, align: "center" },
+  { header: "Số phiếu", widthPct: 22, align: "left" },
+  { header: "Theo đơn", widthPct: 20, align: "left" },
+  { header: "Diễn giải", widthPct: 20, align: "left" },
+  { header: "Số tiền (VNĐ)", widthPct: 20, align: "right" },
 ];
 
-function orderGroup(order: StatementOrder, index: number): PdfStatementGroup {
-  const rows: PdfStatementGroup["rows"] = [];
-  order.lines.forEach((line, lineIndex) => {
-    rows.push([
-      String(lineIndex + 1),
-      { title: line.name },
-      `${fmtVND(line.quantity)} ${GROUP_UNIT[line.productGroup as ProductGroup]}`,
-      fmtVND(line.unitPrice),
-      fmtVND(line.amount),
-    ]);
-  });
-  order.toolRows.forEach((row) => {
-    rows.push([
-      String(rows.length + 1),
-      { title: row.name },
-      `1 khoản`,
-      fmtVND(row.amount),
-      fmtVND(row.amount),
-    ]);
-  });
-  return {
-    heading: `Đơn ${String(index + 1)}: ${order.code}`,
-    subheading: `Ngày: ${formatDocumentDate(order.createdAt)} · Hóa đơn: ${order.invoiceNumber ?? "—"}`,
-    columns: DETAIL_COLUMNS,
-    rows,
-    tfootRows: [
-      {
-        label: "Tổng tiền hàng (chưa VAT):",
-        value: fmtVND(order.subtotal),
-        plain: true,
-      },
-      {
-        label: `Thuế GTGT (${VAT_RATE_PERCENT}%):`,
-        value: fmtVND(order.vat),
-        plain: true,
-      },
-      {
-        label: "Tổng cộng:",
-        value: fmtVND(order.settlementTotal),
-        plain: true,
-      },
-      { label: "Đã thu:", value: fmtVND(order.paid), plain: true },
-      {
-        label: "Còn phải thu:",
-        value: fmtVND(order.receivable),
-        highlightGrand: true,
-      },
-    ],
-    installments: order.installments.map((installment) => ({
-      label:
-        installment.kind === "receipt"
-          ? `Thu: ${installment.code}`
-          : `Hoàn: ${installment.code}`,
-      value:
-        installment.kind === "receipt"
-          ? `ngày ${formatDocumentDate(installment.date)}: ${fmtVND(installment.amount)} đ.`
-          : `ngày ${formatDocumentDate(installment.date)}: -${fmtVND(installment.amount)} đ.`,
-    })),
-  };
+function signOf(amount: number): string {
+  return amount < 0 ? `-${fmtVND(Math.abs(amount))}` : fmtVND(amount);
 }
 
 /**
- * Build the partner-level `Biên bản đối soát công nợ` sheet: one detail
- * section per open order (settled lines, approved tool charges, receipt /
- * refund installments) plus a grand summary table, boxed `Bằng chữ`, an
- * optional unallocated / overpayment note, the Sacombank box, and the two
- * signature columns. Server-anchored: every total comes from the statement
- * payload, never recomputed from floats.
+ * Build the partner-level `Biên bản đối soát công nợ` sheet (Phương án A):
+ * one unified goods table with light order divider rows, one compact payment
+ * history table, and a single red `CÒN PHẢI THU` summary strip.
+ * Server-anchored: every total comes from the statement payload, never
+ * recomputed from floats (VAT and subtotals derive from the server grand).
  */
 export function partnerDebtStatementSpec(
   statement: PartnerStatement,
 ): PdfSheetSpec {
   const date = formatDocumentDate(statement.statementDate);
+  const rows: PdfSheetSpec["table"]["rows"] = [];
+  let serial = 0;
+  for (const order of statement.orders) {
+    rows.push([
+      {
+        divider: `Đơn hàng ${order.code}`,
+        detail: `Ngày ${formatDocumentDate(order.createdAt)} · HĐ: ${order.invoiceNumber ?? "chưa xuất"}`,
+        amount: `Cộng đơn (gồm VAT): ${fmtVND(order.settlementTotal)}`,
+      },
+    ]);
+    for (const line of order.lines) {
+      serial += 1;
+      rows.push([
+        String(serial),
+        { title: line.name },
+        `${fmtVND(line.quantity)} ${GROUP_UNIT[line.productGroup as ProductGroup]}`,
+        fmtVND(line.unitPrice),
+        fmtVND(line.amount),
+      ]);
+    }
+    for (const tool of order.toolRows) {
+      serial += 1;
+      rows.push([
+        String(serial),
+        { title: tool.name },
+        "1 khoản",
+        fmtVND(tool.amount),
+        fmtVND(tool.amount),
+      ]);
+    }
+  }
+  const grandSubtotal = statement.orders.reduce(
+    (sum, order) => sum + order.subtotal,
+    0,
+  );
+
+  const installments = statement.orders
+    .flatMap((order) =>
+      order.installments.map((installment) => ({ order, installment })),
+    )
+    .sort(
+      (left, right) =>
+        left.installment.date.localeCompare(right.installment.date) ||
+        left.installment.code.localeCompare(right.installment.code),
+    );
+
   const notes: string[] = [];
   if (statement.unallocatedTotal > 0) {
     notes.push(
@@ -118,6 +101,7 @@ export function partnerDebtStatementSpec(
         `(chưa trừ vào Còn phải thu).`,
     );
   }
+
   return {
     filename: pdfFilenameFor("partner_statement", statement.partner.code),
     pageSetup: "a4-portrait",
@@ -126,64 +110,91 @@ export function partnerDebtStatementSpec(
     justifySections: true,
     title: "BIÊN BẢN ĐỐI SOÁT CÔNG NỢ",
     subtitleSpans: [
-      { text: "Khách hàng: " },
-      { text: statement.partner.name, bold: true },
-      { text: "   •   Ngày lập: " },
+      { text: "Tính đến ngày: " },
       { text: date, bold: true },
+      { text: "   •   Phạm vi: Các đơn hàng đang còn công nợ (" },
+      { text: `${String(statement.orders.length)} đơn`, bold: true },
+      { text: ")" },
     ],
     showWatermark: true,
     showLetterhead: true,
     infoBlocks: [
       {
-        kind: "kv",
+        kind: "grid-4",
         rows: [
-          { label: "Bên mua:", value: statement.partner.name, boldValue: true },
           {
-            label: "Mã số thuế:",
-            value: statement.partner.taxCode ?? "—",
-          },
-          {
-            label: "Điện thoại:",
-            value: statement.partner.contactPhone ?? "—",
+            label: "Khách hàng:",
+            value: statement.partner.name,
+            label2: "Mã số thuế:",
+            value2: statement.partner.taxCode ?? "—",
           },
           {
             label: "Địa chỉ:",
             value: statement.partner.shippingAddress ?? "—",
-          },
-          {
-            label: "Số đơn còn nợ:",
-            value: String(statement.orders.length),
+            label2: "Điện thoại:",
+            value2: statement.partner.contactPhone ?? "—",
           },
         ],
       },
     ],
-    statementGroups: statement.orders.map((order, index) =>
-      orderGroup(order, index),
-    ),
+    tableHeading: "I. CHI TIẾT HÀNG HÓA & CHI PHÍ PHÁT SINH",
     table: {
-      columns: SUMMARY_COLUMNS,
-      rows: statement.orders.map((order, index) => [
-        String(index + 1),
-        { title: order.code },
-        formatDocumentDate(order.createdAt),
-        fmtVND(order.settlementTotal),
-        fmtVND(order.paid),
-        fmtVND(order.receivable),
-      ]),
+      columns: GOODS_COLUMNS,
+      rows,
       tfootRows: [
+        {
+          label: "Cộng tiền hàng & chi phí (chưa VAT):",
+          value: fmtVND(grandSubtotal),
+          plain: true,
+        },
+        {
+          label: `Thuế GTGT (${VAT_RATE_PERCENT}%):`,
+          value: fmtVND(statement.totalBilled - grandSubtotal),
+          plain: true,
+        },
         {
           label: "Tổng phát sinh:",
           value: fmtVND(statement.totalBilled),
-          plain: true,
-        },
-        { label: "Đã thu:", value: fmtVND(statement.totalPaid), plain: true },
-        {
-          label: "Còn phải thu:",
-          value: fmtVND(statement.receivable),
-          highlightGrand: true,
         },
       ],
     },
+    extraTables:
+      installments.length > 0
+        ? [
+            {
+              heading: "II. CÁC ĐỢT THANH TOÁN ĐÃ GHI NHẬN",
+              table: {
+                columns: PAYMENT_COLUMNS,
+                rows: installments.map(({ order, installment }) => [
+                  formatDocumentDate(installment.date),
+                  installment.code,
+                  order.code,
+                  installment.kind === "receipt"
+                    ? "Thu tiền hàng"
+                    : "Hoàn tiền",
+                  installment.kind === "receipt"
+                    ? fmtVND(installment.amount)
+                    : signOf(-installment.amount),
+                ]),
+                tfootRows: [
+                  {
+                    label: "Tổng đã thanh toán:",
+                    value: fmtVND(statement.totalPaid),
+                  },
+                ],
+              },
+            },
+          ]
+        : undefined,
+    summaryStrip: [
+      { label: "Tổng phát sinh", value: `${fmtVND(statement.totalBilled)} đ` },
+      { label: "Đã thanh toán", value: `${fmtVND(statement.totalPaid)} đ` },
+      {
+        label: "CÒN PHẢI THU",
+        value: `${fmtVND(statement.receivable)} đ`,
+        accent: true,
+      },
+    ],
     wordsLine: {
       label: "Bằng chữ:",
       text: `${capitalizeWords(statement.receivable)} đồng.`,
@@ -203,9 +214,10 @@ export function partnerDebtStatementSpec(
       lines: [
         {
           label: "Tài khoản nhận thanh toán:",
-          value: `${BANK.account} – ${BANK.bank} (${BANK.branch})`,
+          value:
+            `${BANK.account} – ${BANK.bank} (${BANK.branch}) ` +
+            `· Chủ TK: ${BANK.owner}.`,
         },
-        { label: "Chủ tài khoản:", value: `${BANK.owner}.` },
       ],
     },
     signatures: {

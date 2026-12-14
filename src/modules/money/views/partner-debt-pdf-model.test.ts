@@ -151,43 +151,76 @@ function exampleStatement(patch?: Partial<PartnerStatement>): PartnerStatement {
 }
 
 describe("partnerDebtStatementSpec", () => {
-  it("expands every open order with line items, installments, and server-anchored grand totals", () => {
+  it("renders one unified goods table with divider rows and neutral grand total", () => {
     const spec = partnerDebtStatementSpec(exampleStatement());
     expect(spec.title).toBe("BIÊN BẢN ĐỐI SOÁT CÔNG NỢ");
     expect(spec.filename).toBe("DT-1-doi-soat-cong-no.pdf");
     expect(spec.pageSetup).toBe("a4-portrait");
-    expect(spec.statementGroups).toHaveLength(2);
-    expect(spec.table.rows).toHaveLength(2);
-    expect(spec.table.tfootRows?.at(-1)).toEqual({
-      label: "Còn phải thu:",
-      value: "27.400.000",
-      highlightGrand: true,
+    expect(spec.subtitleSpans).toContainEqual({
+      text: "2 đơn",
+      bold: true,
     });
-    expect(spec.wordsLine).toEqual({
-      label: "Bằng chữ:",
-      text: "Hai mươi bảy triệu bốn trăm nghìn đồng.",
-      boxed: true,
-    });
-    expect(spec.sections).toBeUndefined();
-    expect(spec.bankBox?.lines[0]?.value).toContain("060158384267");
-    expect(spec.signatures?.items.map((item) => item.role)).toEqual([
-      "ĐẠI DIỆN BÊN BÁN",
-      "ĐẠI DIỆN BÊN MUA",
+    expect(spec.tableHeading).toBe("I. CHI TIẾT HÀNG HÓA & CHI PHÍ PHÁT SINH");
+    expect(spec.table.columns).toHaveLength(5);
+    expect(spec.table.rows).toHaveLength(5);
+    expect(spec.table.rows[1]?.[0]).toBe("1");
+    expect(spec.table.rows[2]?.[0]).toBe("2");
+    expect(spec.table.rows[4]?.[0]).toBe("3");
+    expect(spec.table.tfootRows).toEqual([
+      {
+        label: "Cộng tiền hàng & chi phí (chưa VAT):",
+        value: "30.000.000",
+        plain: true,
+      },
+      { label: "Thuế GTGT (8%):", value: "2.400.000", plain: true },
+      { label: "Tổng phát sinh:", value: "32.400.000" },
     ]);
     const source = buildTypstDocument(spec, null);
     expect(source).toContain("BIÊN BẢN ĐỐI SOÁT CÔNG NỢ");
-    expect(source).toContain(escapeTypst("DH-2611-001"));
-    expect(source).toContain(escapeTypst("DH-2611-002"));
+    expect(source).toContain(escapeTypst("Đơn hàng DH-2611-001"));
     expect(source).toContain("Tui A");
-    expect(source).toContain(escapeTypst("Thu: PT-2611-001"));
-    expect(source).toContain(escapeTypst("Hoàn: PC-2611-001"));
-    expect(source).toContain(escapeTypst("-500.000"));
-    expect(source).toContain("Còn phải thu:");
-    expect(source).toContain("060158384267");
-    expect(source).not.toContain("Ghi chú");
+    expect(source.match(/#c00/g)).toHaveLength(1);
   });
 
-  it("renders a separate note for unallocated receipts and overpayments without deducting them", () => {
+  it("lists installments oldest-first with a signed refund and a neutral paid footer", () => {
+    const spec = partnerDebtStatementSpec(exampleStatement());
+    expect(spec.extraTables).toHaveLength(1);
+    expect(spec.extraTables?.[0]?.heading).toBe(
+      "II. CÁC ĐỢT THANH TOÁN ĐÃ GHI NHẬN",
+    );
+    expect(spec.extraTables?.[0]?.table.rows).toHaveLength(2);
+    expect(spec.extraTables?.[0]?.table.rows[0]?.slice(1, 4)).toEqual([
+      "PT-2611-001",
+      "DH-2611-001",
+      "Thu tiền hàng",
+    ]);
+    expect(spec.extraTables?.[0]?.table.rows[1]?.slice(1, 4)).toEqual([
+      "PC-2611-001",
+      "DH-2611-001",
+      "Hoàn tiền",
+    ]);
+    expect(spec.extraTables?.[0]?.table.tfootRows).toEqual([
+      { label: "Tổng đã thanh toán:", value: "5.000.000" },
+    ]);
+    const source = buildTypstDocument(spec, null);
+    expect(source).toContain("Thu tiền hàng");
+    expect(source).toContain(escapeTypst("-500.000"));
+  });
+
+  it("omits section II when no installment exists", () => {
+    const bare = exampleStatement({
+      orders: exampleStatement().orders.map((order) => ({
+        ...order,
+        installments: [],
+      })),
+    });
+    const spec = partnerDebtStatementSpec(bare);
+    expect(spec.extraTables).toBeUndefined();
+    const source = buildTypstDocument(spec, null);
+    expect(source).not.toContain("THANH TOÁN ĐÃ GHI NHẬN");
+  });
+
+  it("keeps a single red CÒN PHẢI THU strip with notes outside the totals", () => {
     const spec = partnerDebtStatementSpec(
       exampleStatement({
         unallocatedTotal: 3_000_000,
@@ -196,23 +229,32 @@ describe("partnerDebtStatementSpec", () => {
         receivable: 27_400_000,
       }),
     );
-    expect(spec.table.tfootRows?.at(-1)?.value).toBe("27.400.000");
+    expect(spec.summaryStrip).toEqual([
+      { label: "Tổng phát sinh", value: "32.400.000 đ" },
+      { label: "Đã thanh toán", value: "5.000.000 đ" },
+      { label: "CÒN PHẢI THU", value: "27.400.000 đ", accent: true },
+    ]);
+    expect(spec.wordsLine).toEqual({
+      label: "Bằng chữ:",
+      text: "Hai mươi bảy triệu bốn trăm nghìn đồng.",
+      boxed: true,
+    });
     expect(spec.sections).toHaveLength(1);
     const source = buildTypstDocument(spec, null);
+    expect(source).toContain("CÒN PHẢI THU");
     expect(source).toContain("Tiền thu chưa phân bổ: 3.000.000 đ");
     expect(source).toContain("Tiền thừa cần hoàn khách: 2.000.000 đ");
+    expect(source).toContain("060158384267");
   });
 
-  it("compiles through the real Typst engine into vector PDF and SVG pages", async () => {
+  it("compiles the 2-order fixture onto a single A4 page", async () => {
     const spec = partnerDebtStatementSpec(exampleStatement());
     const compiled = await compilePdfSheet(spec, loadTestOverrides());
     expect(String.fromCharCode(...compiled.pdfBytes.slice(0, 5))).toBe("%PDF-");
     const document = await PDFDocument.load(compiled.pdfBytes);
-    expect(document.getPageCount()).toBe(compiled.svgPages.length);
-    expect(compiled.svgPages.length).toBeGreaterThanOrEqual(1);
-    for (const page of compiled.svgPages) {
-      expect(page).not.toContain("<script");
-      expect(page).toContain("<svg");
-    }
+    expect(document.getPageCount()).toBe(1);
+    expect(compiled.svgPages).toHaveLength(1);
+    expect(compiled.svgPages[0]).not.toContain("<script");
+    expect(compiled.svgPages[0]).toContain("<svg");
   }, 120_000);
 });

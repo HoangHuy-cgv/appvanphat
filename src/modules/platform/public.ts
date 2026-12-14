@@ -122,7 +122,9 @@ export {
   type PdfSectionItem,
   type PdfSheetFilenameKind,
   type PdfSheetSpec,
-  type PdfStatementGroup,
+  type PdfSummaryStripItem,
+  type PdfTableHeading,
+  type PdfExtraTable,
   type PdfSignatureItem,
   type TypstRuntimeOverrides,
 } from "./views/print/pdf-export.ts";
