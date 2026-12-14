@@ -1,6 +1,6 @@
 {
   "specs/tla/cash-voucher-invariants/CashVoucherAllocate.tla": "4c5b9a5890b9e846",
-  "specs/tla/cash-voucher-invariants/CashVoucherLifecycle.tla": "7e55b6349a958d98",
+  "specs/tla/cash-voucher-invariants/CashVoucherLifecycle.tla": "eb0d05b321a20b72",
   "specs/tla/cash-voucher-invariants/CashVoucherRefund.tla": "04cdca503cd85737",
   "specs/tla/cash-voucher-invariants/CashVoucherRefundDirect.tla": "a9184278c71f08d9",
   "specs/tla/order-production-delivery-invariants/model/OrderProductionDelivery.tla": "886fec19a23bbb7b"
