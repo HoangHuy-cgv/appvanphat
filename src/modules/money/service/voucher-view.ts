@@ -4,7 +4,6 @@ import {
   filterLedger,
   listAllVoucherLines,
   listAllVoucherRows,
-  listUnallocatedCustomerReceipts,
   listVoucherLines,
   MoneyError,
   paginate,
@@ -230,23 +229,6 @@ export async function listVouchersRoute(
     if (isInputError(error)) return moneyFail(error);
     throw error;
   }
-}
-
-export async function listUnallocatedReceiptsRoute(
-  env: Env,
-  request: Request,
-): Promise<Response> {
-  const session = await sessionFor(env, request);
-  if (!session) return unauthorized();
-  if (permissionLevel(session, "unlink_voucher_allocation") !== "allow")
-    return forbidden();
-  const url = new URL(request.url);
-  const partnerId = url.searchParams.get("partnerId")?.trim() ?? "";
-  if (partnerId === "") return json({ vouchers: [] }, 200);
-  return json(
-    { vouchers: await listUnallocatedCustomerReceipts(env, partnerId) },
-    200,
-  );
 }
 
 type VoucherRow = LedgerRow;

@@ -37,7 +37,6 @@ import {
   listVoucherPage,
   listVouchersRoute,
   unlinkVoucherLine,
-  updateDraftVoucher,
 } from "./vouchers.ts";
 
 const SELLER = "employee-sales";
@@ -713,61 +712,6 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     expect(salary.voucher?.createdByName).toBe("Le Thi Ke Toan");
   });
 
-  it("edits a draft receipt and refuses to edit a posted one", async () => {
-    signIn("sales", SELLER);
-    const drafted = await readJson(
-      await createCashReceiptVoucher(
-        env,
-        req({
-          partnerId: CUSTOMER,
-          orderId: ORDER_1,
-          account: "cash",
-          amount: 5_000_000,
-        }),
-      ),
-    );
-    expect(drafted.voucher?.state).toBe("draft");
-
-    signIn("accountant");
-    const edited = await readJson(
-      await updateDraftVoucher(
-        env,
-        req({
-          amount: 6_000_000,
-          allocations: [
-            {
-              referenceType: "sales_order",
-              referenceId: ORDER_1,
-              allocatedAmount: 6_000_000,
-            },
-          ],
-        }),
-        drafted.voucher!.id,
-      ),
-    );
-    expect(edited.status).toBe(200);
-    expect(edited.voucher?.amount).toBe(6_000_000);
-    expect(edited.voucher?.allocatedAmount).toBe(6_000_000);
-
-    const posted = await readJson(
-      await approveVoucher(env, req(), drafted.voucher!.id),
-    );
-    expect(posted.status).toBe(200);
-    expect((await readPaidAmountsForOrders(env, [ORDER_1])).get(ORDER_1)).toBe(
-      6_000_000,
-    );
-
-    const refused = await readJson(
-      await updateDraftVoucher(
-        env,
-        req({ amount: 7_000_000 }),
-        drafted.voucher!.id,
-      ),
-    );
-    expect(refused.status).toBe(400);
-    expect(refused.error).toBe("voucher_not_editable");
-  });
-
   it("paginates the ledger history", async () => {
     signIn("accountant");
     for (const amount of [1_000_000, 2_000_000, 3_000_000]) {
@@ -791,7 +735,7 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     expect(page.pages).toBe(2);
   });
 
-  it("carries the partner legal name and the change history on the detail", async () => {
+  it("carries the partner legal name on the detail", async () => {
     db.exec(
       `update partner set full_name = 'Công ty TNHH Khách A' where id = '${CUSTOMER}'`,
     );
@@ -817,44 +761,6 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
       await getVoucher(env, req(undefined, "GET"), scrap.voucher!.id),
     );
     expect(scrapDetail.voucher?.partnerLegalName).toBeNull();
-
-    signIn("sales", SELLER);
-    const drafted = await readJson(
-      await createCashReceiptVoucher(
-        env,
-        req({
-          partnerId: CUSTOMER,
-          orderId: ORDER_1,
-          account: "cash",
-          amount: 5_000_000,
-        }),
-      ),
-    );
-    signIn("accountant");
-    const edited = await readJson(
-      await updateDraftVoucher(
-        env,
-        req({ amount: 6_000_000, note: "khach hen tra sau" }),
-        drafted.voucher!.id,
-      ),
-    );
-    expect(edited.status).toBe(200);
-
-    const after = await readJson(
-      await getVoucher(env, req(undefined, "GET"), drafted.voucher!.id),
-    );
-    const history = after.voucher!.history;
-    expect(history.map((entry) => entry.field)).toEqual([
-      "note",
-      "amount",
-      "state",
-    ]);
-    expect(history.find((entry) => entry.field === "amount")).toMatchObject({
-      actorId: "user-accountant",
-      before: "5000000",
-      after: "6000000",
-      reason: null,
-    });
   });
 
   it("filters the ledger by time span before paginating", async () => {
@@ -994,37 +900,6 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     ).toEqual(before);
   });
 
-  it("refuses editing a draft that belongs to a settled month", async () => {
-    signIn("sales", SELLER);
-    const drafted = await readJson(
-      await createCashReceiptVoucher(
-        env,
-        req({
-          partnerId: CUSTOMER,
-          orderId: ORDER_1,
-          account: "cash",
-          amount: 5_000_000,
-        }),
-      ),
-    );
-    db.exec(`update cash_voucher set settlement_month = '2026-11'`);
-
-    signIn("accountant");
-    const refused = await readJson(
-      await updateDraftVoucher(
-        env,
-        req({ amount: 9_000_000 }),
-        drafted.voucher!.id,
-      ),
-    );
-    expect(refused.status).toBe(400);
-    expect(refused.error).toBe("settled_month_locked");
-    const stored = db
-      .prepare("select amount from cash_voucher where id = ?")
-      .get(drafted.voucher!.id) as { amount: number };
-    expect(Number(stored.amount)).toBe(5_000_000);
-  });
-
   it("lists an overpaid order and an unallocated receipt as refund targets", async () => {
     signIn("accountant");
     await createCashReceiptVoucher(
@@ -1159,51 +1034,6 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     );
   });
 
-  it("edits a refund draft only up to the remaining credit", async () => {
-    signIn("accountant");
-    await createCashReceiptVoucher(
-      env,
-      req({
-        partnerId: CUSTOMER,
-        orderId: ORDER_1,
-        account: "cash",
-        amount: 5_000_000,
-      }),
-    );
-    db.exec(`update sales_order set state = 'sale' where id = '${ORDER_1}'`);
-    const refund = await readJson(
-      await createCashRefund(
-        env,
-        req({
-          partnerId: CUSTOMER,
-          orderId: ORDER_1,
-          account: "cash",
-          amount: 3_000_000,
-        }),
-      ),
-    );
-
-    const edited = await readJson(
-      await updateDraftVoucher(
-        env,
-        req({ amount: 4_000_000 }),
-        refund.voucher!.id,
-      ),
-    );
-    expect(edited.status).toBe(200);
-    expect(edited.voucher?.amount).toBe(4_000_000);
-
-    const over = await readJson(
-      await updateDraftVoucher(
-        env,
-        req({ amount: 6_000_000 }),
-        refund.voucher!.id,
-      ),
-    );
-    expect(over.status).toBe(400);
-    expect(over.error).toBe("over_refund_exceeds_credit");
-  });
-
   it("refuses a zero and a fractional receipt amount as invalid_voucher_amount", async () => {
     signIn("accountant");
     for (const amount of [0, 1.5]) {
@@ -1222,7 +1052,7 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     expect(Number(count.n)).toBe(0);
   });
 
-  it("refuses an allocation above the receipt amount on create and on edit", async () => {
+  it("refuses an allocation above the receipt amount on create", async () => {
     signIn("accountant");
     const overAllocated = await readJson(
       await createCashReceiptVoucher(
@@ -1247,35 +1077,6 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
       .prepare("select count(*) as n from cash_voucher")
       .get() as { n: number };
     expect(Number(afterRefusal.n)).toBe(0);
-
-    signIn("sales", SELLER);
-    const drafted = await readJson(
-      await createCashReceiptVoucher(
-        env,
-        req({
-          partnerId: CUSTOMER,
-          orderId: ORDER_1,
-          account: "cash",
-          amount: 5_000_000,
-        }),
-      ),
-    );
-    expect(drafted.voucher?.state).toBe("draft");
-
-    signIn("accountant");
-    const shrunk = await readJson(
-      await updateDraftVoucher(
-        env,
-        req({ amount: 4_000_000 }),
-        drafted.voucher!.id,
-      ),
-    );
-    expect(shrunk.status).toBe(400);
-    expect(shrunk.error).toBe("allocation_exceeds_amount");
-    const stored = db
-      .prepare("select amount from cash_voucher where id = ?")
-      .get(drafted.voucher!.id) as { amount: number };
-    expect(Number(stored.amount)).toBe(5_000_000);
   });
 
   it("lets only a director approve a customer refund draft", async () => {
@@ -1534,77 +1335,5 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
       ),
     );
     expect(direct).toMatchObject({ status: 400, error: "scrap_sale_linked" });
-  });
-});
-
-describe("optimistic locking on draft voucher edits", () => {
-  let db: DatabaseSync;
-  let env: Env;
-
-  beforeEach(() => {
-    ({ db, env } = freshDatabase("v3-money-lock-"));
-    db.exec("pragma foreign_keys = on");
-    db.exec(
-      `insert into partner (id, code, name, name_key, is_customer, payment_mode, salesperson_id, is_supplier, status, created_at, updated_at) values ` +
-        `('${CUSTOMER}', 'DT-00001', 'Khach A', 'khach a', 1, 'prepaid', '${SELLER}', 0, 'active', 1, 1)`,
-    );
-    db.exec(
-      `insert into sales_order (id, code, customer_id, payment_mode, vat_rate, state, created_at, updated_at) values ` +
-        `('${ORDER_1}', 'DH-2611-001', '${CUSTOMER}', 'prepaid', 8, 'draft', 1, 1)`,
-    );
-  });
-
-  it("accepts a fresh token, rejects a stale token with 409, and lets an omitted token through", async () => {
-    signIn("sales", SELLER);
-    const drafted = await readJson(
-      await createCashReceiptVoucher(
-        env,
-        req({
-          partnerId: CUSTOMER,
-          orderId: ORDER_1,
-          account: "cash",
-          amount: 5_000_000,
-        }),
-      ),
-    );
-    expect(drafted.status).toBe(201);
-    const voucherId = drafted.voucher!.id;
-    const row = db
-      .prepare("select updated_at as updatedAt from cash_voucher where id = ?")
-      .get(voucherId) as {
-      updatedAt: number;
-    };
-    const fresh = new Date(row.updatedAt * 1000).toISOString();
-    const editBody = (updatedAt?: string): unknown => ({
-      amount: 6_000_000,
-      allocations: [
-        {
-          referenceType: "sales_order",
-          referenceId: ORDER_1,
-          allocatedAmount: 6_000_000,
-        },
-      ],
-      ...(updatedAt === undefined ? {} : { updatedAt }),
-    });
-
-    signIn("accountant");
-    const saved = await readJson(
-      await updateDraftVoucher(env, req(editBody(fresh)), voucherId),
-    );
-    expect(saved.status).toBe(200);
-
-    db.prepare("update cash_voucher set updated_at = ? where id = ?").run(
-      Date.parse(fresh) / 1000 + 60,
-      voucherId,
-    );
-    const stale = await readJson(
-      await updateDraftVoucher(env, req(editBody(fresh)), voucherId),
-    );
-    expect(stale).toMatchObject({ status: 409, error: "concurrent_edit" });
-
-    const legacy = await readJson(
-      await updateDraftVoucher(env, req(editBody(undefined)), voucherId),
-    );
-    expect(legacy.status).toBe(200);
   });
 });

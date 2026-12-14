@@ -266,7 +266,6 @@ export const MONEY_ERROR_CODES = [
   "invalid_opening_balance",
   "invalid_unit",
   "invalid_kind",
-  "voucher_not_editable",
   "invalid_page",
   "invalid_span",
   "invalid_reference",

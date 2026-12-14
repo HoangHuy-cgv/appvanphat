@@ -55,7 +55,6 @@ describe("actions by role", () => {
     expect(can("sales", "draft_receipt")).toBe("deny");
     expect(can("sales", "draft_supplier_return")).toBe("deny");
     expect(can("sales", "dispatch_to_silk_shop")).toBe("deny");
-    expect(can("sales", "draft_print_return")).toBe("deny");
     expect(can("sales", "report_work_step")).toBe("deny");
     expect(can("warehouse", "draft_receipt")).toBe("allow");
     expect(can("warehouse", "draft_delivery_note_with_one_photo")).toBe(
@@ -110,9 +109,6 @@ describe("actions by role", () => {
     expect(can("accountant", "claim_work_stage")).toBe("allow");
     expect(can("accountant", "pause_work_order")).toBe("allow");
     expect(can("accountant", "complete_work_stage")).toBe("allow");
-    expect(can("accountant", "complete_card_held_by_someone_else")).toBe(
-      "allow",
-    );
     expect(can("accountant", "correct_step_report")).toBe("deny");
     expect(can("accountant", "mark_card_priority")).toBe("deny");
     expect(can("accountant", "create_work_order")).toBe("deny");
@@ -138,7 +134,6 @@ describe("actions by role", () => {
       "draft_delivery_note_with_one_photo",
       "draft_receipt",
       "draft_supplier_return",
-      "see_operational_order_fields",
     ]);
   });
 
@@ -173,7 +168,6 @@ describe("actions by role", () => {
     );
 
     expect(can("warehouse", "dispatch_to_silk_shop")).toBe("deny");
-    expect(can("warehouse", "draft_print_return")).toBe("deny");
     expect(can("sales", "draft_delivery_note_with_one_photo")).toBe("deny");
     expect(can("sales", "confirm_delivery")).toBe("deny");
     expect(can("accountant", "confirm_delivery")).toBe("allow");

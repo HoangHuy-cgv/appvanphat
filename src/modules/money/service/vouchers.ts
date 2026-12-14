@@ -3,7 +3,6 @@ export {
   buildVoucherView,
   getVoucher,
   listCashVouchers,
-  listUnallocatedReceiptsRoute,
   listVoucherPage,
   listVouchersRoute,
 } from "./voucher-view.ts";
@@ -11,7 +10,6 @@ export {
   createCashPaymentVoucher,
   createCashReceiptVoucher,
 } from "./voucher-drafts.ts";
-export { updateDraftVoucher } from "./voucher-draft-update.ts";
 export { approveVoucher, cancelVoucher } from "./voucher-lifecycle.ts";
 export {
   allocateVoucherToOrder,

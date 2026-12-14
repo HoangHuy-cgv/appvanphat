@@ -11,7 +11,6 @@ import { parseMicros, parsePrice } from "../../supply/public.ts";
 
 const holders = vi.hoisted(() => ({
   session: null as { actor: Actor; role: Role; employeeId: string } | null,
-  postBetweenCheckAndWrite: false,
 }));
 
 vi.mock("./session.ts", async () => {
@@ -23,45 +22,11 @@ vi.mock("./session.ts", async () => {
   };
 });
 
-vi.mock("../../cash/public.ts", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../cash/public.ts")>();
-  return {
-    ...actual,
-    updateVoucherDraftFields: async (
-      env: Parameters<typeof actual.updateVoucherDraftFields>[0],
-      voucherId: Parameters<typeof actual.updateVoucherDraftFields>[1],
-      patch: Parameters<typeof actual.updateVoucherDraftFields>[2],
-      now: Parameters<typeof actual.updateVoucherDraftFields>[3],
-      expectedUpdatedAt: Parameters<typeof actual.updateVoucherDraftFields>[4],
-    ) => {
-      if (holders.postBetweenCheckAndWrite) {
-        holders.postBetweenCheckAndWrite = false;
-        await env.DB.prepare(
-          "update cash_voucher set state = 'posted', updated_at = updated_at + 10 where id = ?",
-        )
-          .bind(voucherId)
-          .run();
-      }
-      return actual.updateVoucherDraftFields(
-        env,
-        voucherId,
-        patch,
-        now,
-        expectedUpdatedAt,
-      );
-    },
-  };
-});
-
 import { createFilmSale } from "./blowing-sales.ts";
 import { createBlowingPayout } from "./blowing-payout.ts";
 import { cancelFilmPurchase, createFilmPurchase } from "./film-trades.ts";
 import { createCashRefund } from "./refunds.ts";
-import {
-  approveVoucher,
-  createCashReceiptVoucher,
-  updateDraftVoucher,
-} from "./vouchers.ts";
+import { approveVoucher, createCashReceiptVoucher } from "./vouchers.ts";
 
 const CUSTOMER = "partner-customer";
 const TUE_NHI = "partner-tue-nhi";
@@ -128,7 +93,6 @@ describe("money integrity audit fixes", () => {
   beforeEach(() => {
     ({ db, env } = freshDatabase("v3-money-integrity-"));
     seedCore(db);
-    holders.postBetweenCheckAndWrite = false;
     signIn("accountant");
   });
 
@@ -232,41 +196,6 @@ describe("money integrity audit fixes", () => {
     );
     expect(created.status).toBe(201);
     expect(created.voucher).toMatchObject({ state: "posted", amount: SHARE });
-  });
-
-  it("F-3b4521f45a: a post between the draft check and the write fails the edit and keeps the approved amount", async () => {
-    db.exec(
-      `insert into cash_voucher (id, code, kind, category, partner_id, employee_id, account, unit, amount, state, note, created_by, posted_by, posted_at, settlement_month, created_at, updated_at) values ` +
-        `('receipt-posted', 'PT-TEST-1', 'receive', 'customer_receipt', '${CUSTOMER}', null, 'cash', 'van_phat', 20000000, 'posted', null, 'employee-accountant', 'employee-accountant', ${SEPT_SEC}, null, ${SEPT_SEC}, ${SEPT_SEC}), ` +
-        `('refund-draft', 'PC-TEST-1', 'pay', 'customer_refund', '${CUSTOMER}', null, 'cash', 'van_phat', 4000000, 'draft', null, 'employee-accountant', null, null, null, ${SEPT_SEC}, ${SEPT_SEC})`,
-    );
-    db.exec(
-      `insert into cash_voucher_line (id, cash_voucher_id, reference_type, reference_id, allocated_amount, created_at, updated_at) values ` +
-        `('refund-line', 'refund-draft', 'cash_voucher', 'receipt-posted', 4000000, ${SEPT_SEC}, ${SEPT_SEC})`,
-    );
-    holders.postBetweenCheckAndWrite = true;
-    const edited = await answered(
-      await updateDraftVoucher(
-        env,
-        request({ amount: 10_000_000 }, "PATCH"),
-        "refund-draft",
-        SEPT,
-      ),
-    );
-    expect(edited).toMatchObject({ status: 409, error: "concurrent_edit" });
-    const row = db
-      .prepare(
-        "select amount, state from cash_voucher where id = 'refund-draft'",
-      )
-      .get() as { amount: number; state: string };
-    expect(Number(row.amount)).toBe(4_000_000);
-    expect(row.state).toBe("posted");
-    const line = db
-      .prepare(
-        "select allocated_amount from cash_voucher_line where id = 'refund-line'",
-      )
-      .get() as { allocated_amount: number };
-    expect(Number(line.allocated_amount)).toBe(4_000_000);
   });
 
   it("F-821c15596f+X-2588f26367: amounts at or above 2^53 are refused and write no row", async () => {

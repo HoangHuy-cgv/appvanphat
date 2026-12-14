@@ -27,7 +27,6 @@ import {
   cancelVoucher,
   createCashReceiptVoucher,
   unlinkVoucherLine,
-  updateDraftVoucher,
 } from "./vouchers.ts";
 
 const SELLER = "employee-sales";
@@ -370,7 +369,7 @@ describe("blowing month close", () => {
     expect(refused.error).toBe("draft_voucher_exists");
   });
 
-  it("create, post, edit, cancel, and unlink in the closed month refuse settled_month_locked", async () => {
+  it("create, post, cancel, and unlink in the closed month refuse settled_month_locked", async () => {
     signIn("accountant");
     const posted = await readVoucher(
       await createCashReceiptVoucher(
@@ -422,17 +421,6 @@ describe("blowing month close", () => {
     );
     expect(approved.status).toBe(400);
     expect(approved.error).toBe("settled_month_locked");
-
-    const edited = await readVoucher(
-      await updateDraftVoucher(
-        env,
-        voucherReq({ amount: 2_500_000 }),
-        "draft-9",
-        SEPT,
-      ),
-    );
-    expect(edited.status).toBe(400);
-    expect(edited.error).toBe("settled_month_locked");
 
     const cancelled = await readVoucher(
       await cancelVoucher(

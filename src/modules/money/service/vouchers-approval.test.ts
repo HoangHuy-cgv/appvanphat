@@ -27,7 +27,6 @@ import {
   approveVoucher,
   cancelVoucher,
   createCashPaymentVoucher,
-  updateDraftVoucher,
 } from "./vouchers.ts";
 
 const CUSTOMER = "customer-1";
@@ -122,7 +121,7 @@ describe("PC approval gate (Chờ duyệt)", () => {
     expect(await boardTotal(env)).toBe(-100_000);
   });
 
-  it("keeps an unapproved PC immutable on edit, allocate, and unlink", async () => {
+  it("keeps an unapproved PC immutable on allocate and unlink", async () => {
     signIn("accountant");
     const created = await readJson(
       await createCashPaymentVoucher(
@@ -136,12 +135,6 @@ describe("PC approval gate (Chờ duyệt)", () => {
       ),
     );
     const id = created.voucher!.id;
-
-    const edited = await readJson(
-      await updateDraftVoucher(env, req({ amount: 200_000 }, "PATCH"), id),
-    );
-    expect(edited.status).toBe(400);
-    expect(edited.error).toBe("voucher_not_editable");
 
     db.exec(
       `insert into cash_voucher_line (id, cash_voucher_id, reference_type, reference_id, allocated_amount, created_at, updated_at) ` +

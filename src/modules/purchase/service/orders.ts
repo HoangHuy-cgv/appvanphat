@@ -2,7 +2,6 @@ import type { ActionCode } from "../../access/public.ts";
 import { listSupplierAllocations } from "../../cash/public.ts";
 import {
   listMaterials,
-  listPartners,
   readBomLines,
   readPartner,
   readProducts,
@@ -616,22 +615,4 @@ export function optionsDataOf(reads: {
         unit: material.unit,
       })),
   };
-}
-
-export function purchaseOptions(
-  env: Env,
-  request: Request,
-  reads?: {
-    partners: readonly CatalogPartner[];
-    materials: readonly CatalogMaterial[];
-  },
-): Promise<Response> {
-  return withSession(env, request, { screen: true }, async () => {
-    if (reads !== undefined) return json(optionsDataOf(reads), 200);
-    const [partners, materials] = await Promise.all([
-      listPartners(env),
-      listMaterials(env),
-    ]);
-    return json(optionsDataOf({ partners, materials }), 200);
-  });
 }

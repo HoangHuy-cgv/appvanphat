@@ -8,8 +8,6 @@ import {
   createPurchaseOrder,
   editPurchaseOrder,
   getPurchaseOrder,
-  purchaseOptions,
-  suggestForSalesOrder,
   togglePurchaseOrderInvoiced,
 } from "./service/orders.ts";
 import {
@@ -41,21 +39,9 @@ export const routes: ApiRoute[] = [
   },
   {
     method: "GET",
-    path: "/api/purchase/options",
-    access: "employee",
-    handler: (c) => purchaseOptions(c.env, c.req.raw),
-  },
-  {
-    method: "GET",
     path: "/api/purchase/screen",
     access: "employee",
     handler: (c) => purchaseScreen(c.env, c.req.raw),
-  },
-  {
-    method: "GET",
-    path: "/api/purchase/from-order/:id",
-    access: "employee",
-    handler: (c) => suggestForSalesOrder(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "POST",
