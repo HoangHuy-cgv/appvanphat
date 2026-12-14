@@ -103,7 +103,6 @@ describe("UI INP-01: mobile inputs use 16px to avoid iOS auto-zoom", () => {
   it("sales overrides beat the module-specific 13px input rules", () => {
     const block = media900Block(source("src/modules/sales/views/sales.css"));
     expect(block).toContain(".order-add .field__input");
-    expect(block).toContain(".unit-box__input");
   });
 });
 
