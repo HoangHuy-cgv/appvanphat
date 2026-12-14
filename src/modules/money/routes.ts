@@ -24,6 +24,7 @@ import {
   listFilmPurchases,
 } from "./service/film-trades.ts";
 import { createCashRefund, listRefundTargetsRoute } from "./service/refunds.ts";
+import { partnerStatement } from "./service/partner-statement.ts";
 import {
   cancelTransfer,
   createTransfer,
@@ -50,6 +51,14 @@ export const routes: ApiRoute[] = [
     path: "/api/money/board",
     access: "employee",
     handler: (c) => moneyBoard(c.env, c.req.raw),
+  },
+
+  {
+    method: "GET",
+    path: "/api/money/partner-statement/:partnerId",
+    access: "employee",
+    handler: (c) =>
+      partnerStatement(c.env, c.req.raw, routeParam(c, "partnerId")),
   },
 
   {

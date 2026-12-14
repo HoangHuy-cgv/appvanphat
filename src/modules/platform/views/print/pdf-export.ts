@@ -23,6 +23,7 @@ export type PdfSheetFilenameKind =
   | "payment_request"
   | "delivery"
   | "settlement"
+  | "partner_statement"
   | "purchase"
   | "receipt"
   | "silk_job";
@@ -150,7 +151,29 @@ export type PdfSignatureItem = {
   hint?: string | undefined;
 };
 
-/** Complete Typst sheet specification shared by all 9 Vạn Phát print documents. */
+/** One open order section inside a partner-level debt statement. */
+export type PdfStatementGroup = {
+  heading: string;
+  subheading?: string | undefined;
+  columns: Array<{ header: string; widthPct: number; align: PdfAlign }>;
+  rows: PdfCellContent[][];
+  tfootRows?:
+    | Array<{
+        label: string;
+        value: string;
+        highlightGrand?: boolean | undefined;
+        plain?: boolean | undefined;
+      }>
+    | undefined;
+  installments?:
+    | Array<{
+        label: string;
+        value: string;
+      }>
+    | undefined;
+};
+
+/** Complete Typst sheet specification shared by all Vạn Phát print documents. */
 export type PdfSheetSpec = {
   filename: string;
   pageSetup: PdfPageSetup;
@@ -183,6 +206,7 @@ export type PdfSheetSpec = {
         boxed?: boolean | undefined;
       }
     | undefined;
+  statementGroups?: PdfStatementGroup[] | undefined;
   italicNote?: string | undefined;
   workshopSteps?:
     | {
@@ -241,6 +265,7 @@ const FILENAME_SLUG: Record<PdfSheetFilenameKind, string> = {
   payment_request: "thong-bao-thanh-toan",
   delivery: "phieu-xuat-kho",
   settlement: "bien-ban-doi-soat-cong-no",
+  partner_statement: "doi-soat-cong-no",
   purchase: "don-mua-hang",
   receipt: "phieu-nhap-kho",
   silk_job: "phieu-giao-hang-gia-cong",
@@ -544,6 +569,46 @@ function renderMainTable(
   ].join("\n");
 }
 
+function renderStatementGroup(
+  group: PdfStatementGroup,
+  size?: string | undefined,
+  cellInset?: string | undefined,
+): string {
+  const parts: string[] = [];
+  const sub =
+    group.subheading !== undefined && group.subheading !== ""
+      ? ` #text(fill: rgb("#444444"))[${renderLines(group.subheading)}]`
+      : "";
+  parts.push(
+    `#block(breakable: false)[#strong[${escapeTypst(group.heading)}]${sub}]`,
+  );
+  parts.push("#v(3pt)");
+  parts.push(
+    renderMainTable(
+      { columns: group.columns, rows: group.rows, tfootRows: group.tfootRows },
+      size,
+      cellInset,
+    ),
+  );
+  if (group.installments !== undefined && group.installments.length > 0) {
+    parts.push("#block(breakable: false)[");
+    parts.push('  #text(style: "italic")[Các đợt thu đã ghi nhận:]');
+    parts.push("  #v(2pt)");
+    parts.push("  #list(");
+    parts.push("    marker: [•],");
+    parts.push("    spacing: 4pt,");
+    for (const item of group.installments) {
+      parts.push(
+        `    [#strong[${escapeTypst(item.label)}] ${escapeTypst(item.value)}],`,
+      );
+    }
+    parts.push("  )");
+    parts.push("]");
+    parts.push("#v(5pt)");
+  }
+  return parts.join("\n");
+}
+
 function renderSectionBlock(
   section: PdfSectionBlock,
   listSpacing?: string | undefined,
@@ -701,6 +766,12 @@ export function buildTypstDocument(
 
   for (const block of spec.infoBlocks ?? []) {
     parts.push(renderInfoBlock(block));
+  }
+
+  for (const group of spec.statementGroups ?? []) {
+    parts.push(
+      renderStatementGroup(group, typo.tableSize, typo.tableCellInset),
+    );
   }
 
   parts.push(renderMainTable(spec.table, typo.tableSize, typo.tableCellInset));

@@ -10,9 +10,16 @@ import {
 
 import { ScreenRefusal } from "../../access/public.ts";
 import { labelFor } from "../../../labels/index.ts";
-import { SearchField } from "../../platform/public.ts";
+import {
+  PdfPreviewModal,
+  SearchField,
+  apiFetch,
+  usePdfPreview,
+} from "../../platform/public.ts";
 import type { FinancialAccount, TimeSpan } from "../../cash/public.ts";
 import { composeContext } from "./commands.ts";
+import { partnerDebtStatementSpec } from "./partner-debt-pdf-model.ts";
+import type { PartnerStatement } from "../model/partner-statement.ts";
 import { AccountsExport, AccountsTable } from "./accounts/Table.tsx";
 import { ComposeForm } from "./compose/Form.tsx";
 import { LedgerDrawer } from "./ledger/Drawer.tsx";
@@ -49,6 +56,11 @@ export default function MoneyPage() {
   const [span, setSpan] = useState<TimeSpan>("all");
   const [pendingOnly, setPendingOnly] = useState(false);
   const [openPartnerId, setOpenPartnerId] = useState<string | null>(null);
+  const [printingPartnerId, setPrintingPartnerId] = useState<string | null>(
+    null,
+  );
+  const [statementError, setStatementError] = useState<string | null>(null);
+  const pdfPreview = usePdfPreview();
   const [openPayablePartnerId, setOpenPayablePartnerId] = useState<
     string | null
   >(null);
@@ -164,6 +176,29 @@ export default function MoneyPage() {
       },
       { method: "post" },
     );
+  }
+
+  async function handlePrintPartnerStatement(partnerId: string) {
+    setStatementError(null);
+    setPrintingPartnerId(partnerId);
+    try {
+      const response = await apiFetch(
+        `/api/money/partner-statement/${partnerId}`,
+      );
+      const body = (await response.json().catch(() => null)) as {
+        statement?: PartnerStatement;
+        error?: string;
+      } | null;
+      if (!response.ok || body?.statement === undefined) {
+        setStatementError(
+          typeof body?.error === "string" ? body.error : "unknown_error",
+        );
+        return;
+      }
+      await pdfPreview.open(partnerDebtStatementSpec(body.statement));
+    } finally {
+      setPrintingPartnerId(null);
+    }
   }
 
   const kpiValues = moneyKpiDisplayValues(desk.board);
@@ -328,6 +363,11 @@ export default function MoneyPage() {
           {moneyErrorLabel(error)}
         </p>
       ) : null}
+      {statementError !== null ? (
+        <p className="strip strip--danger" role="alert">
+          {moneyErrorLabel(statementError)}
+        </p>
+      ) : null}
       {resolved.focus.mode === "moved" ? (
         <p className="strip" data-testid="money-moved">
           {labelFor("action", "transfer_voucher")}
@@ -350,8 +390,10 @@ export default function MoneyPage() {
           span={span}
           openPartnerId={openPartnerId}
           togglingOrderId={togglingOrderId}
+          printingPartnerId={printingPartnerId}
           onToggle={setOpenPartnerId}
           onToggleInvoice={handleToggleInvoice}
+          onPrintStatement={handlePrintPartnerStatement}
         />
       ) : null}
       {resolved.surface === "payable" ? (
@@ -400,6 +442,12 @@ export default function MoneyPage() {
           onRoute={go}
         />
       ) : null}
+      <PdfPreviewModal
+        state={pdfPreview.state}
+        onClose={pdfPreview.close}
+        onDownload={pdfPreview.download}
+        onPrint={pdfPreview.print}
+      />
     </div>
   );
 }

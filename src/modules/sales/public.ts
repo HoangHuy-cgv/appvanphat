@@ -75,6 +75,7 @@ export {
   type DeliveryUnit,
 } from "./service/deliveries.ts";
 export { designFileUrl, isStoredDesignFile } from "./views/MediaThumb.tsx";
+export { GROUP_UNIT } from "./views/labels.ts";
 export {
   bookedTotals,
   deliveryNotePdfSpec,
