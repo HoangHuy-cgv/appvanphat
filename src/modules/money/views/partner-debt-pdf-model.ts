@@ -85,7 +85,10 @@ function orderGroup(order: StatementOrder, index: number): PdfStatementGroup {
         installment.kind === "receipt"
           ? `Thu: ${installment.code}`
           : `Hoàn: ${installment.code}`,
-      value: `ngày ${formatDocumentDate(installment.date)}: ${fmtVND(installment.amount)} đ.`,
+      value:
+        installment.kind === "receipt"
+          ? `ngày ${formatDocumentDate(installment.date)}: ${fmtVND(installment.amount)} đ.`
+          : `ngày ${formatDocumentDate(installment.date)}: -${fmtVND(installment.amount)} đ.`,
     })),
   };
 }

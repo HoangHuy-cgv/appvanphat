@@ -196,6 +196,8 @@ export default function MoneyPage() {
         return;
       }
       await pdfPreview.open(partnerDebtStatementSpec(body.statement));
+    } catch {
+      setStatementError("unknown_error");
     } finally {
       setPrintingPartnerId(null);
     }

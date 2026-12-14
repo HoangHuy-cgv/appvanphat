@@ -104,6 +104,15 @@ function exampleStatement(patch?: Partial<PartnerStatement>): PartnerStatement {
             kind: "receipt",
             amount: 5_000_000,
           },
+          {
+            orderId: "o1",
+            voucherId: "v3",
+            code: "PC-2611-001",
+            postedAt: "2026-11-04T00:00:00.000Z",
+            date: "2026-11-04T00:00:00.000Z",
+            kind: "refund",
+            amount: 500_000,
+          },
         ],
       },
       {
@@ -171,6 +180,8 @@ describe("partnerDebtStatementSpec", () => {
     expect(source).toContain(escapeTypst("DH-2611-002"));
     expect(source).toContain("Tui A");
     expect(source).toContain(escapeTypst("Thu: PT-2611-001"));
+    expect(source).toContain(escapeTypst("Hoàn: PC-2611-001"));
+    expect(source).toContain(escapeTypst("-500.000"));
     expect(source).toContain("Còn phải thu:");
     expect(source).toContain("060158384267");
     expect(source).not.toContain("Ghi chú");
