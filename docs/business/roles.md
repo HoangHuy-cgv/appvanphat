@@ -101,7 +101,7 @@ Desktop screens (`8` nav hubs): `Danh mục` (`/catalog`: `director`, `workshop_
 ### 3.3 Mobile scope
 
 - Desktop first: every screen is built for Desktop. All current pre-launch operations run on Desktop: the accountant (or director) performs warehouse/delivery receipt & dispatch on Desktop on behalf of the warehouse (§3.2), and enters production stage claims, output reports, pauses, and completions on Desktop on behalf of factory workers, who do not log in themselves.
-- Mobile technician self-service (job claiming & output reporting defaulting to the technician's stage column) is a future phase only: no mobile work is needed right now, and no `technician` role exists.
+- Mobile technician self-service (job claiming & output reporting defaulting to the technician's stage column) is a future phase only: no mobile work is needed right now. `technician`/`worker` exist only as display-only factory employee codes (future-mobile scaffolding): they cannot sign in, hold no screens, and are tracked in `docs/BACKLOG.md`.
 
 ---
 
