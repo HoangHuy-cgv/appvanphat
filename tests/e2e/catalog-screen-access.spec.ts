@@ -1,6 +1,10 @@
 import path from "node:path";
 
-import { EMPLOYEE_LABEL, LABEL } from "../../src/modules/access/public.ts";
+import {
+  EMPLOYEE_LABEL,
+  LABEL,
+  TERM,
+} from "../../src/modules/access/public.ts";
 import {
   establishSession,
   expect,
@@ -54,6 +58,9 @@ test(
     await expect(page.getByTestId("screen-refusal-back")).toHaveAttribute(
       "href",
       "/",
+    );
+    await expect(page.getByTestId("screen-refusal-back")).toContainText(
+      TERM.back_to_home,
     );
     await page.screenshot({
       path: path.join(test.info().outputDir, "47-catalog-refusal.png"),

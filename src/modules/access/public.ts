@@ -12,7 +12,7 @@ export {
   readEmployeeById,
   readEmployeeByUserId,
 } from "./service/employee.ts";
-export { LABEL } from "./views/labels.ts";
+export { LABEL, TERM } from "./views/labels.ts";
 export { EMPLOYEE_LABEL, ROLE_LABEL } from "./views/labels.ts";
 export { EmployeePanel } from "./views/EmployeePanel.tsx";
 export { EmployeeViewDrawer } from "./views/EmployeeViewDrawer.tsx";

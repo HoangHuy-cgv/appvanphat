@@ -24,7 +24,7 @@ export default function ScreenRefusal({ screen }: { screen: ScreenCode }) {
           title={TERM.back_to_home}
           data-testid="screen-refusal-back"
         >
-          ←
+          ← {TERM.back_to_home}
         </Link>
       </section>
     </div>
