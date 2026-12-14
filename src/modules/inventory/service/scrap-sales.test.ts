@@ -226,8 +226,8 @@ describe("scrap sale paired stock and voucher", () => {
     });
   });
 
-  it("refuses warehouse, sales, and workshop_manager with 403", async () => {
-    for (const role of ["warehouse", "sales", "workshop_manager"] as const) {
+  it("refuses sales and workshop_manager with 403", async () => {
+    for (const role of ["sales", "workshop_manager"] as const) {
       signIn(role);
       const refused = await answered(
         await createScrapSale(

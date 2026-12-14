@@ -19,10 +19,10 @@ beforeEach(() => {
   );
   db.exec(
     "insert into delivery (id, code, sales_order_id, state, is_return, created_by, created_at, updated_at) values " +
-      "('px-1', 'PX-2611-001', 'order-1', 'delivery_draft', 0, 'warehouse', 10, 10), " +
+      "('px-1', 'PX-2611-001', 'order-1', 'delivery_draft', 0, 'accountant', 10, 10), " +
       "('px-2', 'PX-2611-002', 'order-1', 'delivery_done', 0, 'accountant', 20, 20), " +
       "('px-3', 'PX-2611-003', 'order-1', 'cancel', 0, 'accountant', 30, 30), " +
-      "('px-4', 'PX-2611-004', 'order-2', 'delivery_draft', 0, 'warehouse', 40, 40)",
+      "('px-4', 'PX-2611-004', 'order-2', 'delivery_draft', 0, 'accountant', 40, 40)",
   );
 });
 

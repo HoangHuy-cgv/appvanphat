@@ -9,7 +9,7 @@ import {
 } from "./fixture.ts";
 
 const DIRECTOR = "0901000003";
-const WAREHOUSE = "0901000001";
+const SALES = "0901000004";
 
 type Reply = Record<string, unknown> & { status: number; error?: string };
 
@@ -479,11 +479,11 @@ test(
 );
 
 test(
-  "I-access the warehouse role is refused",
+  "I-access sales is refused on the inventory screen",
   { tag: ["@A3"] },
   async ({ page }) => {
     await resetFixture(page.request);
-    await establishSession(page, WAREHOUSE);
+    await establishSession(page, SALES);
     await page.goto("/inventory");
     await expect(page.getByTestId("screen-refusal")).toBeVisible();
     await expect(page.getByTestId("screen-refusal-message")).toBeVisible();

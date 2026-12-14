@@ -20,7 +20,7 @@ import {
 } from "./fixture.ts";
 import type { Page } from "./fixture.ts";
 
-const WAREHOUSE = "0901000001";
+const SALES = "0901000004";
 const ACCOUNTANT = "0901000002";
 const DIRECTOR = "0901000003";
 
@@ -66,7 +66,7 @@ test(
     test.setTimeout(240_000);
     await resetFixture(request);
 
-    await establishSession(page, WAREHOUSE);
+    await establishSession(page, SALES);
     await page.goto("/purchase");
     await expect(page.getByTestId("screen-refusal")).toBeVisible();
     await expect(page.locator("body")).not.toContainText(

@@ -327,10 +327,10 @@ beforeEach(() => {
 });
 
 describe("delivery drafts", () => {
-  it("lets the warehouse, the accountant, and the director draft without deducting stock", async () => {
+  it("lets the accountant and the director draft without deducting stock", async () => {
     seedStockOrder("credit");
     seedPhoto(PHOTO_A);
-    for (const role of ["warehouse", "accountant", "director"] as const) {
+    for (const role of ["accountant", "director"] as const) {
       signIn(role);
       const answer = await draft(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A);
       expect(answer.status).toBe(201);
@@ -350,7 +350,7 @@ describe("delivery confirmation", () => {
     seedStockOrder("credit");
     seedStock(STOCK_PRODUCT, "kg", 1000 * PIECE);
     seedPhoto(PHOTO_A);
-    signIn("warehouse");
+    signIn("accountant");
     const created = deliveryOf(
       await draft(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A),
     );
@@ -373,7 +373,7 @@ describe("delivery confirmation", () => {
     ]);
     expect(balance(STOCK_PRODUCT)).toBe(400 * PIECE);
 
-    signIn("warehouse");
+    signIn("accountant");
     expect(await draft(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A)).toEqual({
       status: 400,
       error: "invalid_quantity",
@@ -384,7 +384,7 @@ describe("delivery confirmation", () => {
     seedStockOrder("credit");
     seedStock(STOCK_PRODUCT, "kg", 1000 * PIECE);
     seedPhoto(PHOTO_A);
-    signIn("warehouse");
+    signIn("accountant");
     const created = deliveryOf(
       await draft(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A),
     );
@@ -407,14 +407,15 @@ describe("delivery confirmation", () => {
     ]);
   });
 
-  it("refuses the warehouse with no_permission and a photo-less draft with photo_required", async () => {
+  it("refuses confirm from sales with no_permission and a photo-less draft with photo_required", async () => {
     seedStockOrder("credit");
     seedStock(STOCK_PRODUCT, "kg", 1000 * PIECE);
     seedPhoto(PHOTO_A);
-    signIn("warehouse");
+    signIn("accountant");
     const created = deliveryOf(
       await draft(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A),
     );
+    signIn("sales");
     expect(
       await answered(await confirmDelivery(env, req(), created.id)),
     ).toEqual({
@@ -422,8 +423,8 @@ describe("delivery confirmation", () => {
       error: "no_permission",
     });
 
-    const noPhoto = deliveryOf(await draft(STOCK_ORDER, STOCK_LINE, 600, null));
     signIn("accountant");
+    const noPhoto = deliveryOf(await draft(STOCK_ORDER, STOCK_LINE, 600, null));
     expect(
       await answered(await confirmDelivery(env, req(), noPhoto.id)),
     ).toEqual({
@@ -436,7 +437,7 @@ describe("delivery confirmation", () => {
     seedStockOrder("postpaid");
     seedStock(STOCK_PRODUCT, "kg", 1000 * PIECE);
     seedPhoto(PHOTO_A);
-    signIn("warehouse");
+    signIn("accountant");
     const created = deliveryOf(
       await draft(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A),
     );
@@ -465,7 +466,7 @@ describe("delivery confirmation", () => {
     });
     seedSilkJobs();
     seedPhoto(PHOTO_A);
-    signIn("warehouse");
+    signIn("accountant");
     const created = deliveryOf(
       await draft(SILK_ORDER, SILK_LINE, 500, PHOTO_A),
     );
@@ -503,7 +504,7 @@ describe("delivery confirmation", () => {
     seedPayment(order, 6_480_000);
     seedAccessoryStage(order, line, product);
     seedPhoto(PHOTO_A);
-    signIn("warehouse");
+    signIn("accountant");
     expect(await draft(order, line, 600, PHOTO_A)).toMatchObject({
       status: 400,
       error: "invalid_voucher_state",
@@ -528,11 +529,12 @@ describe("delivery cancellation", () => {
     seedStockOrder("credit");
     seedPhoto(PHOTO_A);
     seedPhoto(PHOTO_B);
-    signIn("warehouse");
+    signIn("accountant");
     const created = deliveryOf(
       await draft(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A),
     );
 
+    signIn("sales");
     expect(
       await answered(await cancelDelivery(env, req(), created.id)),
     ).toEqual({
@@ -564,13 +566,13 @@ describe("delivery cancellation", () => {
 });
 
 describe("delivery photo upload", () => {
-  it("stores a signed slip for the draft roles and binds its key to a draft", async () => {
+  it("stores a signed slip for the draft role and binds its key to a draft", async () => {
     seedStockOrder("credit");
     const png = new Uint8Array([
       0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
     ]);
 
-    signIn("warehouse");
+    signIn("accountant");
     const uploaded = await answered(
       await uploadDeliveryPhoto(env, rawReq(png, "image/png")),
     );
@@ -589,7 +591,7 @@ describe("delivery photo upload", () => {
       error: "no_permission",
     });
 
-    signIn("warehouse");
+    signIn("accountant");
     expect(
       await answered(
         await uploadDeliveryPhoto(
@@ -608,7 +610,7 @@ describe("delivery photo upload", () => {
     const png = new Uint8Array([
       0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
     ]);
-    signIn("warehouse");
+    signIn("accountant");
     const uploaded = await answered(
       await uploadDeliveryPhoto(env, rawReq(png, "image/png")),
     );
@@ -620,7 +622,7 @@ describe("delivery photo upload", () => {
       `inline; filename="${key}"`,
     );
     expect(own.headers.get("cache-control")).toContain("private");
-    signIn("accountant");
+    signIn("director");
     expect((await readDeliveryPhoto(env, req(), key)).status).toBe(404);
     signIn("sales");
     expect((await readDeliveryPhoto(env, req(), key)).status).toBe(403);
@@ -631,19 +633,19 @@ describe("delivery photo upload", () => {
     const png = new Uint8Array([
       0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
     ]);
-    signIn("warehouse");
+    signIn("accountant");
     const uploaded = await answered(
       await uploadDeliveryPhoto(env, rawReq(png, "image/png")),
     );
     const key = String(uploaded.key);
     const created = deliveryOf(await draft(STOCK_ORDER, STOCK_LINE, 600, key));
     expect(created.photoKey).toBe(key);
-    signIn("accountant");
+    signIn("director");
     expect((await readDeliveryPhoto(env, req(), key)).status).toBe(200);
   });
 
   it("rejects oversize delivery photos when content-length is spoofed or missing", async () => {
-    signIn("warehouse");
+    signIn("accountant");
     const big = new Uint8Array(6 * 1024 * 1024).fill(3);
     expect(
       await answered(
@@ -673,7 +675,7 @@ describe("delivery photo upload", () => {
   });
 
   it("rejects truncated delivery photo bytes without indexing out of bounds", async () => {
-    signIn("warehouse");
+    signIn("accountant");
     expect(
       await answered(
         await uploadDeliveryPhoto(
@@ -690,12 +692,12 @@ describe("delivery photo ownership", () => {
     seedStockOrder("credit");
     seedPhoto(PHOTO_A);
     seedPhoto(PHOTO_B);
-    signIn("warehouse");
+    signIn("accountant");
     const created = deliveryOf(
       await draft(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A),
     );
 
-    signIn("accountant");
+    signIn("director");
     expect(
       await answered(
         await replaceDeliveryPhoto(env, req({ photoKey: PHOTO_B }), created.id),
@@ -705,7 +707,7 @@ describe("delivery photo ownership", () => {
       error: "no_permission",
     });
 
-    signIn("warehouse");
+    signIn("accountant");
     const replaced = await answered(
       await replaceDeliveryPhoto(env, req({ photoKey: PHOTO_B }), created.id),
     );
@@ -720,7 +722,7 @@ describe("posted delivery immutability", () => {
     seedStock(STOCK_PRODUCT, "kg", 1000 * PIECE);
     seedPhoto(PHOTO_A);
     seedPhoto(PHOTO_B);
-    signIn("warehouse");
+    signIn("accountant");
     const created = deliveryOf(
       await draft(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A),
     );
@@ -993,7 +995,7 @@ describe("delivery double-confirm guard", () => {
     seedStockOrder("credit");
     seedStock(STOCK_PRODUCT, "kg", 1000 * PIECE);
     seedPhoto(PHOTO_A);
-    signIn("warehouse");
+    signIn("accountant");
     const created = deliveryOf(
       await draft(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A),
     );
@@ -1020,7 +1022,7 @@ describe("delivery double-confirm guard", () => {
     seedStockOrder("credit");
     seedStock(STOCK_PRODUCT, "kg", 1000 * PIECE);
     seedPhoto(PHOTO_A);
-    signIn("warehouse");
+    signIn("accountant");
     const created = deliveryOf(
       await draft(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A),
     );
@@ -1087,11 +1089,11 @@ describe("atomic create-and-confirm delivery", () => {
     });
   });
 
-  it("refuses missing photo, unpaid order, low stock, or warehouse role without creating any draft row", async () => {
+  it("refuses missing photo, unpaid order, low stock, or sales role without creating any draft row", async () => {
     seedStockOrder("postpaid");
     seedStock(STOCK_PRODUCT, "kg", 100 * PIECE);
     seedPhoto(PHOTO_A);
-    signIn("warehouse");
+    signIn("sales");
 
     expect(await dispatch(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A)).toEqual({
       status: 403,

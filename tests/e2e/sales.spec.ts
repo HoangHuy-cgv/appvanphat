@@ -12,7 +12,6 @@ import {
   type Page,
 } from "./fixture.ts";
 
-const WAREHOUSE_PHONE = "0901000001";
 const ACCOUNTANT_PHONE = "0901000002";
 const DIRECTOR_PHONE = "0901000003";
 const SALES_PHONE = "0901000004";
@@ -837,19 +836,11 @@ test(
       expect(crossCust.error).toBe("invalid_customer_product");
     });
 
-    await test.step("Warehouse refused on /sales", async () => {
-      const warehouse = await newPage(browser, WAREHOUSE_PHONE);
-      await warehouse.goto("/sales");
-      await expect(warehouse.getByTestId("screen-refusal")).toBeVisible();
-      expect((await api(warehouse, "GET", "/api/sales/orders")).status).toBe(
-        403,
-      );
-
+    await test.step("Sales isolation closed", async () => {
       await director.context().close();
       await workshop.context().close();
       await accountant.context().close();
       await sales.context().close();
-      await warehouse.context().close();
     });
   },
 );

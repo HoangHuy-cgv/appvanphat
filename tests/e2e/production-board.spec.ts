@@ -11,6 +11,7 @@ import {
 const DIRECTOR = "0901000003";
 const ACCOUNTANT = "0901000002";
 const WORKSHOP = "0901000005";
+const SALES = "0901000004";
 
 type Reply = Record<string, unknown> & { status: number; error?: string };
 
@@ -1122,7 +1123,7 @@ test(
 );
 
 test(
-  "workshop manager opens the board and warehouse is refused",
+  "workshop manager opens the board and sales is refused",
   { tag: ["@A3"] },
   async ({ browser, request }) => {
     await resetFixture(request);
@@ -1136,12 +1137,12 @@ test(
     ).toBeVisible();
     await workshop.close();
 
-    const warehouse = await browser.newContext();
-    const warehousePage = await warehouse.newPage();
-    await establishSession(warehousePage, "0901000001");
-    await warehousePage.goto("/production");
-    await expect(warehousePage.getByTestId("screen-refusal")).toBeVisible();
-    await warehouse.close();
+    const salesContext = await browser.newContext();
+    const salesPage = await salesContext.newPage();
+    await establishSession(salesPage, SALES);
+    await salesPage.goto("/production");
+    await expect(salesPage.getByTestId("screen-refusal")).toBeVisible();
+    await salesContext.close();
   },
 );
 

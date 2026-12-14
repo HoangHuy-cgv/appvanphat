@@ -120,7 +120,7 @@ export const ACTION_MATRIX = {
     scoped: [],
   },
   draft_receipt: {
-    allow: ["director", "warehouse", "accountant"],
+    allow: ["director", "accountant"],
     scoped: [],
   },
   post_receipt: {
@@ -128,7 +128,7 @@ export const ACTION_MATRIX = {
     scoped: [],
   },
   draft_supplier_return: {
-    allow: ["director", "warehouse", "accountant"],
+    allow: ["director", "accountant"],
     scoped: [],
   },
   post_supplier_return: {
@@ -172,7 +172,7 @@ export const ACTION_MATRIX = {
     scoped: [],
   },
   draft_delivery_note_with_one_photo: {
-    allow: ["director", "accountant", "warehouse"],
+    allow: ["director", "accountant"],
     scoped: [],
   },
   confirm_delivery: {

@@ -5,7 +5,6 @@ export const ROLE_CODES = [
   "workshop_manager",
   "accountant",
   "sales",
-  "warehouse",
 ] as const;
 
 export type Role = (typeof ROLE_CODES)[number];
@@ -35,7 +34,6 @@ export const ASSIGNABLE_ROLES: readonly Role[] = [
   "workshop_manager",
   "accountant",
   "sales",
-  "warehouse",
 ];
 
 export const ROLE_RANK: Record<Role, number> = {
@@ -43,7 +41,6 @@ export const ROLE_RANK: Record<Role, number> = {
   workshop_manager: 2,
   accountant: 3,
   sales: 4,
-  warehouse: 5,
 };
 
 export const ROLE_LABEL: Record<EmployeeRole, string> = labelMap("role");

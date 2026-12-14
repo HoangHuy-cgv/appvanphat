@@ -6,11 +6,12 @@ import { canOpenScreen, ROLE_CODES, ROLE_RANK, SCREEN_CODES } from "./roles.ts";
 const actions = Object.keys(ACTION_MATRIX) as ActionCode[];
 
 describe("screens by role", () => {
-  it("gives the warehouse no desktop screen", () => {
-    const open = SCREEN_CODES.filter((screen) =>
-      canOpenScreen("warehouse", screen),
-    );
-    expect(open).toEqual([]);
+  it("gives every desktop role at least one screen and nobody zero", () => {
+    for (const role of ROLE_CODES) {
+      expect(
+        SCREEN_CODES.filter((screen) => canOpenScreen(role, screen)).length,
+      ).toBeGreaterThan(0);
+    }
   });
 
   it("gives sales access to catalog, quotations, and sales only", () => {
@@ -43,21 +44,20 @@ describe("screens by role", () => {
     expect(open).toEqual(["director", "accountant"]);
   });
 
-  it("opens the production screen to the accountant who types step output and refuses warehouse and sales", () => {
+  it("opens the production screen to the accountant who types step output and refuses sales", () => {
     expect(canOpenScreen("accountant", "production")).toBe(true);
     expect(canOpenScreen("sales", "production")).toBe(false);
-    expect(canOpenScreen("warehouse", "production")).toBe(false);
   });
 });
 
 describe("actions by role", () => {
-  it("keeps sales out of the shop floor and the warehouse paperwork", () => {
+  it("keeps sales out of the shop floor and the receipt paperwork", () => {
     expect(can("sales", "draft_receipt")).toBe("deny");
     expect(can("sales", "draft_supplier_return")).toBe("deny");
     expect(can("sales", "dispatch_to_silk_shop")).toBe("deny");
     expect(can("sales", "report_work_step")).toBe("deny");
-    expect(can("warehouse", "draft_receipt")).toBe("allow");
-    expect(can("warehouse", "draft_delivery_note_with_one_photo")).toBe(
+    expect(can("accountant", "draft_receipt")).toBe("allow");
+    expect(can("accountant", "draft_delivery_note_with_one_photo")).toBe(
       "allow",
     );
   });
@@ -73,31 +73,21 @@ describe("actions by role", () => {
   it("lets only the Director and the accountant cancel a draft delivery note", () => {
     expect(can("director", "cancel_draft_delivery")).toBe("allow");
     expect(can("accountant", "cancel_draft_delivery")).toBe("allow");
-    for (const role of ["warehouse", "sales", "workshop_manager"] as const) {
+    for (const role of ["sales", "workshop_manager"] as const) {
       expect(can(role, "cancel_draft_delivery")).toBe("deny");
     }
   });
 
   it("lets only the Director reset an employee password and nobody else", () => {
     expect(can("director", "reset_employee_password")).toBe("allow");
-    for (const role of [
-      "accountant",
-      "workshop_manager",
-      "sales",
-      "warehouse",
-    ] as const) {
+    for (const role of ["accountant", "workshop_manager", "sales"] as const) {
       expect(can(role, "reset_employee_password")).toBe("deny");
     }
   });
 
   it("lets only the Director approve a payment voucher and nobody else", () => {
     expect(can("director", "approve_payment_voucher")).toBe("allow");
-    for (const role of [
-      "accountant",
-      "workshop_manager",
-      "sales",
-      "warehouse",
-    ] as const) {
+    for (const role of ["accountant", "workshop_manager", "sales"] as const) {
       expect(can(role, "approve_payment_voucher")).toBe("deny");
     }
   });
@@ -112,29 +102,23 @@ describe("actions by role", () => {
     expect(can("accountant", "correct_step_report")).toBe("deny");
     expect(can("accountant", "mark_card_priority")).toBe("deny");
     expect(can("accountant", "create_work_order")).toBe("deny");
-    expect(can("warehouse", "report_work_step")).toBe("deny");
-    expect(can("warehouse", "claim_work_stage")).toBe("deny");
-    expect(can("warehouse", "complete_work_stage")).toBe("deny");
-    expect(can("warehouse", "pause_work_order")).toBe("deny");
     expect(can("sales", "claim_work_stage")).toBe("deny");
     expect(can("sales", "complete_work_stage")).toBe("deny");
     expect(can("sales", "pause_work_order")).toBe("deny");
   });
 
-  it("puts the warehouse role on the last rank rung", () => {
+  it("puts sales on the last rank rung", () => {
     const lowest = Math.max(...ROLE_CODES.map((role) => ROLE_RANK[role]));
-    expect(ROLE_RANK.warehouse).toBe(lowest);
+    expect(ROLE_RANK.sales).toBe(lowest);
   });
 
-  it("grants warehouse only operational and draft actions, never prices or approvals", () => {
+  it("grants the accountant the three receipt and delivery draft actions", () => {
     const allowed = actions.filter(
-      (action) => can("warehouse", action) !== "deny",
+      (action) => can("accountant", action) !== "deny",
     );
-    expect(allowed.sort()).toEqual([
-      "draft_delivery_note_with_one_photo",
-      "draft_receipt",
-      "draft_supplier_return",
-    ]);
+    expect(allowed).toContain("draft_delivery_note_with_one_photo");
+    expect(allowed).toContain("draft_receipt");
+    expect(allowed).toContain("draft_supplier_return");
   });
 
   it("never lets rank grant a doing action while granting the Director office backup authority", () => {
@@ -167,11 +151,9 @@ describe("actions by role", () => {
       "deny",
     );
 
-    expect(can("warehouse", "dispatch_to_silk_shop")).toBe("deny");
     expect(can("sales", "draft_delivery_note_with_one_photo")).toBe("deny");
     expect(can("sales", "confirm_delivery")).toBe("deny");
     expect(can("accountant", "confirm_delivery")).toBe("allow");
-    expect(can("warehouse", "confirm_delivery")).toBe("deny");
     expect(can("accountant", "mark_card_priority")).toBe("deny");
     expect(can("sales", "record_money_in_voucher")).toBe("scoped");
     expect(can("sales", "cancel_draft_voucher")).toBe("scoped");

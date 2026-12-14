@@ -337,16 +337,16 @@ Only `laminated_pouch` has a selectable `Tuyến` (`route`, defaulting `null` at
 
 ## 4. Work order origins
 
-| Origin                    | Label            | Belongs to                       | Input                                       | Output                     | Trigger                                                                          |
-| :------------------------ | :--------------- | :------------------------------- | :------------------------------------------ | :------------------------- | :------------------------------------------------------------------------------- |
-| `work_order_origin/sales` | Lệnh cho đơn     | One `sales_order_line`           | Material issued for that order              | Delivered to the customer  | QLSX creates it when material is in stock                                        |
-| `work_order_origin/stock` | Lệnh bổ sung tồn | Warehouse report, no sales order | Material bought by a `stock` purchase order | Returns to `stock_balance` | Stock hits its floor; warehouse reports; accountant buys; QLSX creates the order |
+| Origin                    | Label            | Belongs to                         | Input                                       | Output                     | Trigger                                                                          |
+| :------------------------ | :--------------- | :--------------------------------- | :------------------------------------------ | :------------------------- | :------------------------------------------------------------------------------- |
+| `work_order_origin/sales` | Lệnh cho đơn     | One `sales_order_line`             | Material issued for that order              | Delivered to the customer  | QLSX creates it when material is in stock                                        |
+| `work_order_origin/stock` | Lệnh bổ sung tồn | Floor stock report, no sales order | Material bought by a `stock` purchase order | Returns to `stock_balance` | Stock hits its floor; the floor reports; accountant buys; QLSX creates the order |
 
 `stock` origin exists because `tui_ngcs` is manufactured for inventory, not for one customer. The service refuses a `stock` work order for any other product group.
 
 A `sales`-origin work order carries its `accessories` stage once Gate 2 (`order_receivable = 0` for `prepaid`/`postpaid`, or `credit` bypass) is satisfied. A `stock`-origin order carries its `accessories` stage with no money gate because it has no sales order.
 
-QLSX decides the quantity of a `stock` work order. v3 has no automatic reorder point and no suggested quantity: the warehouse reports a shortage, and QLSX sets the run size.
+QLSX decides the quantity of a `stock` work order. v3 has no automatic reorder point and no suggested quantity: the floor reports a shortage, and QLSX sets the run size.
 
 A `stock` work order builds the `tui_ngcs` product itself and puts it in stock. There is no separate half-finished SKU: the bag before the silk print is the same product, held in stock before printing.
 
@@ -638,7 +638,6 @@ Cylinder sets held by customers are customer property and are not tracked.
 | `role/workshop_manager` | Quản lý xưởng |
 | `role/accountant`       | Kế toán       |
 | `role/sales`            | Kinh doanh    |
-| `role/warehouse`        | Thủ kho       |
 | `role/technician`       | Kỹ thuật      |
 | `role/worker`           | Công nhân     |
 
@@ -930,7 +929,7 @@ Vietnamese, like every other screen label.
 
 ## 19. Desktop confirm labels
 
-`warehouse` saves strictly drafts (`Nháp phiếu nhận`, `Phiếu trả hàng` draft, `Nháp phiếu giao`); `accountant` and `director` confirm `Nhập kho` and `Xác nhận giao` on Desktop.
+The accountant saves strictly drafts (`Nháp phiếu nhận`, `Phiếu trả hàng` draft, `Nháp phiếu giao`); `accountant` and `director` confirm `Nhập kho` and `Xác nhận giao` on Desktop.
 
 | Code                              | Label         |
 | :-------------------------------- | :------------ |

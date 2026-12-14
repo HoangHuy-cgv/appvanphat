@@ -20,13 +20,6 @@ const SEED_EMPLOYEES: readonly {
   role: Role;
 }[] = [
   {
-    code: "NV-00001",
-    name: "Hùng",
-    fullName: "Trần Văn Hùng",
-    phone: "0901000001",
-    role: "warehouse",
-  },
-  {
     code: "NV-00002",
     name: "Lan",
     fullName: "Nguyễn Thị Lan",
@@ -124,7 +117,7 @@ export async function seedEmployees(env: Env): Promise<Response> {
   );
   await reserveSeriesValues(env, {
     series: "NV",
-    values: SEED_EMPLOYEES.map((_, index) => index + 1),
+    values: SEED_EMPLOYEES.map((seed) => Number(seed.code.slice(3))),
     requester: "seed:NV",
   });
   return jsonResponse({ created }, 200);

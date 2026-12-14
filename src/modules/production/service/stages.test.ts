@@ -921,7 +921,7 @@ describe("claim", () => {
     ).toBe("gate2_receivable_unpaid");
   });
 
-  it("lets the accountant claim on behalf of workers and still refuses the warehouse", async () => {
+  it("lets the accountant claim on behalf of workers and still refuses sales", async () => {
     const id = seedOrder();
     seedStage(id, "cut", 2);
     holders.session = sessionOf("accountant");
@@ -937,12 +937,11 @@ describe("claim", () => {
           .get(id) as { claimed_at: number | null }
       ).claimed_at,
     ).not.toBeNull();
-    holders.session = sessionOf("warehouse");
-    const warehouseId = seedOrder({ id: "wo-wh", code: "SX-2611-022" });
-    seedStage(warehouseId, "cut", 2);
+    holders.session = sessionOf("sales");
+    const salesId = seedOrder({ id: "wo-sales", code: "SX-2611-022" });
+    seedStage(salesId, "cut", 2);
     expect(
-      (await answered(await claimWorkOrder(env, request(), warehouseId)))
-        .status,
+      (await answered(await claimWorkOrder(env, request(), salesId))).status,
     ).toBe(403);
   });
 });

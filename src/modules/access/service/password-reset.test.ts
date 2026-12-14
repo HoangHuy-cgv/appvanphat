@@ -168,14 +168,14 @@ describe("director password reset", () => {
       code: "NV-00010",
       name: "Tho viec",
       phone: "0901000010",
-      role: "warehouse",
+      role: "sales",
     });
     insertEmployee(db, {
       id: "inactive",
       code: "NV-00012",
       name: "Da nghi",
       phone: "0901000012",
-      role: "warehouse",
+      role: "sales",
       status: "inactive",
     });
     insertSession(db, "s-target-1", "user-target");

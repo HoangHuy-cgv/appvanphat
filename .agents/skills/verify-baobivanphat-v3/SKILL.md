@@ -13,7 +13,6 @@ Routes (14): `/`, `/sign-in`, `/change-password`, `/catalog`, `/quotations`, `/s
 
 | Phone        | Role               | Vietnamese label |
 | :----------- | :----------------- | :--------------- |
-| `0901000001` | `warehouse`        | Thủ kho          |
 | `0901000002` | `accountant`       | Kế toán          |
 | `0901000003` | `director`         | Giám đốc         |
 | `0901000004` | `sales`            | Kinh doanh       |

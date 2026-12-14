@@ -458,7 +458,7 @@ describe("blowing payouts", () => {
     expect(voucherCount(db)).toBe(0);
   });
 
-  it("15. sales and warehouse refuse with no_permission and no voucher is written", async () => {
+  it("15. sales and workshop refuse with no_permission and no voucher is written", async () => {
     signIn("accountant");
     const closed = await readBody(
       await closeBlowingMonth(
@@ -485,8 +485,8 @@ describe("blowing payouts", () => {
     expect(salesRefused.status).toBe(403);
     expect(salesRefused.error).toBe("no_permission");
 
-    signIn("warehouse");
-    const warehouseRefused = await readBody(
+    signIn("workshop_manager");
+    const workshopRefused = await readBody(
       await createBlowingPayout(
         env,
         payoutReq({
@@ -499,8 +499,8 @@ describe("blowing payouts", () => {
         NOW,
       ),
     );
-    expect(warehouseRefused.status).toBe(403);
-    expect(warehouseRefused.error).toBe("no_permission");
+    expect(workshopRefused.status).toBe(403);
+    expect(workshopRefused.error).toBe("no_permission");
     expect(voucherCount(db)).toBe(0);
   });
 

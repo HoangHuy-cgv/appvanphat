@@ -10,7 +10,6 @@ import {
 const DIRECTOR_PHONE = "0901000003";
 const ACCOUNTANT_PHONE = "0901000002";
 const SALES_PHONE = "0901000004";
-const WAREHOUSE_PHONE = "0901000001";
 
 type Partner = {
   id: string;
@@ -292,21 +291,21 @@ test(
     const before = await readPartner(accountant, twoStep.id);
     expect(before).not.toBeNull();
     const historyBefore = await historyFields(accountant, twoStep.id);
-    const warehouseContext = await browser.newContext();
-    const warehouse = await warehouseContext.newPage();
-    await establishSession(warehouse, WAREHOUSE_PHONE);
-    const customerField = await patchPartner(warehouse, twoStep.id, {
+    const refusedContext = await browser.newContext();
+    const refusedPage = await refusedContext.newPage();
+    await establishSession(refusedPage, SALES_PHONE);
+    const customerField = await patchPartner(refusedPage, twoStep.id, {
       ...inputOf(before as Partner),
       paymentMode: "postpaid",
     });
     expect(customerField.status).toBe(403);
     expect(customerField.error).toBe("no_permission");
-    await warehouseContext.close();
+    await refusedContext.close();
     const afterCustomerField = await readPartner(accountant, twoStep.id);
     expect(afterCustomerField?.paymentMode).toBe(before?.paymentMode);
     expect(await historyFields(accountant, twoStep.id)).toEqual(historyBefore);
     console.log(
-      `accountant customer-owned field: ${customerField.status}, stored mode ${afterCustomerField?.paymentMode}, ${historyBefore.length} log rows before and after`,
+      `sales on director customer: ${customerField.status}, stored mode ${afterCustomerField?.paymentMode}, ${historyBefore.length} log rows before and after`,
     );
 
     const supplierField = await patchPartner(accountant, twoStep.id, {

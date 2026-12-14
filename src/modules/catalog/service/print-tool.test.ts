@@ -620,16 +620,14 @@ describe("print tool master", () => {
     expect(await history(id)).toEqual([]);
   });
 
-  it("refuses a save from sales and the warehouse", async () => {
-    for (const role of ["sales", "warehouse"] as const) {
-      signIn(role);
-      const response = await createPrintToolMaster(
-        env,
-        request("POST", "http://local/api/catalog/print-tools", tool),
-      );
-      expect(response.status).toBe(403);
-      expect(await readError(response)).toBe("no_permission");
-    }
+  it("refuses a save from sales", async () => {
+    signIn("sales");
+    const createRefused = await createPrintToolMaster(
+      env,
+      request("POST", "http://local/api/catalog/print-tools", tool),
+    );
+    expect(createRefused.status).toBe(403);
+    expect(await readError(createRefused)).toBe("no_permission");
     expect(count(db, "print_tool")).toBe(0);
 
     signIn("director");
@@ -638,18 +636,16 @@ describe("print tool master", () => {
       request("POST", "http://local/api/catalog/print-tools", tool),
     );
     const id = await readId(created);
-    for (const role of ["sales", "warehouse"] as const) {
-      signIn(role);
-      const response = await updatePrintToolMaster(
-        env,
-        request("PATCH", "http://local/api/catalog/print-tools/id", {
-          location: "trang_tin",
-        }),
-        id,
-      );
-      expect(response.status).toBe(403);
-      expect(await readError(response)).toBe("no_permission");
-    }
+    signIn("sales");
+    const updateRefused = await updatePrintToolMaster(
+      env,
+      request("PATCH", "http://local/api/catalog/print-tools/id", {
+        location: "trang_tin",
+      }),
+      id,
+    );
+    expect(updateRefused.status).toBe(403);
+    expect(await readError(updateRefused)).toBe("no_permission");
     expect(await history(id)).toEqual([]);
   });
 

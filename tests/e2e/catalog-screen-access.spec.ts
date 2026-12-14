@@ -1,10 +1,6 @@
 import path from "node:path";
 
-import {
-  EMPLOYEE_LABEL,
-  LABEL,
-  TERM,
-} from "../../src/modules/access/public.ts";
+import { EMPLOYEE_LABEL } from "../../src/modules/access/public.ts";
 import {
   establishSession,
   expect,
@@ -13,7 +9,7 @@ import {
   type Page,
 } from "./fixture.ts";
 
-const WAREHOUSE_PHONE = "0901000001";
+const SALES_PHONE = "0901000004";
 const ACCOUNTANT_PHONE = "0901000002";
 const DIRECTOR_PHONE = "0901000003";
 const TEMP_PASSWORD = "VanPhat!2026";
@@ -36,80 +32,27 @@ async function signInAndChangePassword(
 }
 
 test(
-  "A3 screen refusal: the warehouse opens the catalog route and reads no catalog data",
-  { tag: ["@A3"] },
-  async ({ browser, request }) => {
-    await resetFixture(request);
-
-    const context = await browser.newContext();
-    const page = await context.newPage();
-    await signInAndChangePassword(page, WAREHOUSE_PHONE);
-
-    await page.goto("/catalog");
-    await expect(page.getByTestId("screen-refusal")).toBeVisible();
-    await expect(page.getByTestId("screen-refusal-message")).toHaveText(
-      LABEL.no_permission,
-    );
-    await expect(page.locator("body")).not.toContainText(
-      "Unexpected Application Error",
-    );
-    await expect(page.getByTestId("partner-list")).toHaveCount(0);
-    await expect(page.getByTestId("material-list")).toHaveCount(0);
-    await expect(page.getByTestId("screen-refusal-back")).toHaveAttribute(
-      "href",
-      "/",
-    );
-    await expect(page.getByTestId("screen-refusal-back")).toContainText(
-      TERM.back_to_home,
-    );
-    await page.screenshot({
-      path: path.join(test.info().outputDir, "47-catalog-refusal.png"),
-      fullPage: true,
-    });
-
-    const data = await page.evaluate(async () => {
-      const response = await fetch("/api/catalog/partners");
-      return {
-        status: response.status,
-        body: (await response.json()) as { error?: string },
-      };
-    });
-    expect(data.status).toBe(403);
-    expect(data.body.error).toBe("no_permission");
-
-    await page.getByTestId("screen-refusal-back").click();
-    await expect(page).toHaveURL("/");
-    console.log(
-      `refusal: page rendered, list api ${data.status} ${data.body.error}, back link reached ${new URL(page.url()).pathname}`,
-    );
-
-    await resetFixture(request);
-    await context.close();
-  },
-);
-
-test(
   "A1 unlock control: the director unlocks from the catalog screen and the accountant is refused",
   { tag: ["@A1"] },
   async ({ browser, request }) => {
     test.setTimeout(45_000);
     await resetFixture(request);
 
-    const warehouseContext = await browser.newContext();
-    const warehouse = await warehouseContext.newPage();
-    await signInAndChangePassword(warehouse, WAREHOUSE_PHONE);
+    const salesContext = await browser.newContext();
+    const salesPage = await salesContext.newPage();
+    await signInAndChangePassword(salesPage, SALES_PHONE);
 
     for (let attempt = 1; attempt <= 5; attempt += 1) {
       const wrong = await request.post("/api/auth/sign-in/phone-number", {
         data: {
-          phoneNumber: WAREHOUSE_PHONE,
+          phoneNumber: SALES_PHONE,
           password: `sai-mat-khau-${attempt}`,
         },
       });
       expect(wrong.status()).toBe(401);
     }
     const locked = await request.post("/api/auth/sign-in/phone-number", {
-      data: { phoneNumber: WAREHOUSE_PHONE, password: NEW_PASSWORD },
+      data: { phoneNumber: SALES_PHONE, password: NEW_PASSWORD },
     });
     expect(locked.status()).toBe(423);
     expect((await locked.json()) as { error?: string }).toEqual({
@@ -134,7 +77,7 @@ test(
         status: response.status,
         body: (await response.json()) as { error?: string },
       };
-    }, WAREHOUSE_PHONE);
+    }, SALES_PHONE);
     expect(accountantUnlock.status).toBe(403);
     expect(accountantUnlock.body.error).toBe("no_permission");
 
@@ -145,7 +88,7 @@ test(
     await director.getByTestId("catalog-tab-employee").click();
     const lockedRow = director
       .getByTestId("employee-row")
-      .filter({ hasText: WAREHOUSE_PHONE });
+      .filter({ hasText: SALES_PHONE });
     await expect(lockedRow).toContainText(EMPLOYEE_LABEL.locked);
     const control = lockedRow.getByTestId("unlock-account");
     await expect(control).toBeVisible();
@@ -155,7 +98,7 @@ test(
     await stalePage.getByTestId("catalog-tab-employee").click();
     const staleRow = stalePage
       .getByTestId("employee-row")
-      .filter({ hasText: WAREHOUSE_PHONE });
+      .filter({ hasText: SALES_PHONE });
     const staleControl = staleRow.getByTestId("unlock-account");
     await expect(staleControl).toBeVisible();
     await director.getByTestId("unlock-section").screenshot({
@@ -188,7 +131,7 @@ test(
     await lockedRow.click();
     const panel = director.locator(".drawer-panel");
     await expect(panel).toBeVisible();
-    await expect(panel.locator(".drawer-header__title")).toHaveText("Hùng");
+    await expect(panel.locator(".drawer-header__title")).toHaveText("Hồng");
     await expect(panel).toContainText(EMPLOYEE_LABEL.active);
     const layering = await director.evaluate(() => {
       const backdrop = document.querySelector(
@@ -219,13 +162,13 @@ test(
         body: JSON.stringify({ phone }),
       });
       return response.json();
-    }, WAREHOUSE_PHONE);
+    }, SALES_PHONE);
     expect(again).toEqual({ unlocked: false });
 
     const afterContext = await browser.newContext();
     const after = await afterContext.newPage();
     await after.goto("/sign-in");
-    await after.locator("#phoneNumber").fill(WAREHOUSE_PHONE);
+    await after.locator("#phoneNumber").fill(SALES_PHONE);
     await after.locator("#password").fill(NEW_PASSWORD);
     await after.locator('button[type="submit"]').click();
     await expect(after).toHaveURL("/");
@@ -235,7 +178,7 @@ test(
     );
 
     await resetFixture(request);
-    await warehouseContext.close();
+    await salesContext.close();
     await accountantContext.close();
     await directorContext.close();
     await afterContext.close();

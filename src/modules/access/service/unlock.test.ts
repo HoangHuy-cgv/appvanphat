@@ -94,7 +94,7 @@ describe("unlock audit", () => {
       code: "NV-00010",
       name: "Tho viec",
       phone: "0901000010",
-      role: "warehouse",
+      role: "sales",
     });
   });
 

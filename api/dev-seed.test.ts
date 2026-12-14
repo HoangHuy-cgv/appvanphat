@@ -290,7 +290,7 @@ describe("dev seed reset", () => {
     expect(firstResponse.status).toBe(200);
     const firstBody = (await firstResponse.json()) as Record<string, unknown>;
     expect(firstBody).toEqual({
-      created: 5,
+      created: 4,
       ...cleared,
       printToolsCleared: 0,
       printToolsSeeded: 3,

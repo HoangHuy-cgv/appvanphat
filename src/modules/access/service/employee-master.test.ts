@@ -116,7 +116,7 @@ function openDatabase(): { db: DatabaseSync; env: Env } {
     code: "NV-00010",
     name: "Tho viec",
     phone: "0901000010",
-    role: "warehouse",
+    role: "sales",
   });
   return { db, env };
 }
@@ -195,7 +195,7 @@ describe("employee master", () => {
       request("POST", "http://local/api/access/employees", {
         name: "Tho hai",
         phone: "0901000021",
-        role: "warehouse",
+        role: "accountant",
       }),
     );
     expect(first.status).toBe(201);
@@ -225,7 +225,7 @@ describe("employee master", () => {
       request("POST", "http://local/api/access/employees", {
         name: "Tho xuong",
         phone: "0901000021",
-        role: "warehouse",
+        role: "sales",
       }),
     );
     expect(first.status).toBe(201);
@@ -245,7 +245,7 @@ describe("employee master", () => {
       request("POST", "http://local/api/access/employees", {
         name: "Kinh doanh moi",
         phone: "0901000023",
-        role: "warehouse",
+        role: "sales",
       }),
     );
     expect(third.status).toBe(403);
@@ -259,7 +259,7 @@ describe("employee master", () => {
       request("POST", "http://local/api/access/employees", {
         name: "Trung so",
         phone: "0901000010",
-        role: "warehouse",
+        role: "sales",
       }),
     );
     expect(duplicate.status).toBe(409);
@@ -270,8 +270,8 @@ describe("employee master", () => {
         {
           name: "Hai vai",
           phone: "0901000030",
-          role: "warehouse",
-          roles: ["warehouse", "sales"],
+          role: "sales",
+          roles: ["sales", "accountant"],
         },
         "second_role",
       ],
@@ -281,11 +281,11 @@ describe("employee master", () => {
       ],
       [{ name: "Vai la", phone: "0901000032", role: "owner" }, "invalid_role"],
       [
-        { name: "", phone: "0901000033", role: "warehouse" },
+        { name: "", phone: "0901000033", role: "sales" },
         "invalid_employee_name",
       ],
       [
-        { name: "Thieu so", phone: "", role: "warehouse" },
+        { name: "Thieu so", phone: "", role: "sales" },
         "invalid_employee_phone",
       ],
     ] as const) {
@@ -304,7 +304,7 @@ describe("employee master", () => {
     const moved = await updateEmployeeRole(
       env,
       request("PATCH", "http://local/api/access/employees/target", {
-        role: "sales",
+        role: "workshop_manager",
       }),
       "target",
     );
@@ -313,13 +313,13 @@ describe("employee master", () => {
       employee: { role: string };
       changed: number;
     };
-    expect(body.employee.role).toBe("sales");
+    expect(body.employee.role).toBe("workshop_manager");
     expect(body.changed).toBe(1);
     expect((await listChanges(env, "employee", "target")).length).toBe(1);
     const same = await updateEmployeeRole(
       env,
       request("PATCH", "http://local/api/access/employees/target", {
-        role: "sales",
+        role: "workshop_manager",
       }),
       "target",
     );
@@ -423,7 +423,7 @@ describe("employee master", () => {
     await updateEmployeeRole(
       env,
       request("PATCH", "http://local/api/access/employees/target", {
-        role: "sales",
+        role: "workshop_manager",
       }),
       "target",
     );
@@ -522,7 +522,7 @@ describe("employee master", () => {
     const demoted = await updateEmployeeRole(
       env,
       request("PATCH", "http://local/api/access/employees/director", {
-        role: "warehouse",
+        role: "sales",
       }),
       "director",
     );

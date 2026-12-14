@@ -124,7 +124,7 @@ describe("parseClientErrorReport", () => {
     expect(
       parseClientErrorReport({
         message: "null is not an object",
-        url: "/sales?phone=0901000001",
+        url: "/sales?phone=0901000009",
         stack: "Error: x\n    at render",
       }),
     ).toMatchObject({ message: "null is not an object", path: "/sales" });
