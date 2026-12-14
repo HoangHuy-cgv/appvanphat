@@ -22,6 +22,7 @@ vi.mock("./session.ts", async () => {
 import {
   listOrderVouchers,
   listUnallocatedCustomerReceipts,
+  applyDraftVoucherEdit,
   hoChiMinhMonth,
   parsePageQuery,
   readPaidAmountsForOrders,
@@ -1872,5 +1873,156 @@ describe("draft voucher edits (PATCH /api/money/vouchers/:id)", () => {
     expect(posted.status).toBe(200);
     expect(posted.voucher?.amount).toBe(500_000);
     expect(posted.voucher?.allocatedAmount).toBe(500_000);
+  });
+
+  it("refuses a switch to blowing_machine when the ICT month closed mid-race", async () => {
+    const createdAt = Math.floor(Date.UTC(2026, 10, 15, 0, 0, 0) / 1000);
+    const month = hoChiMinhMonth(new Date(createdAt * 1000));
+    const seen = createdAt + 3600;
+    db.exec(
+      `insert into cash_voucher (id, code, kind, category, partner_id, account, unit, amount, state, created_by, created_at, updated_at) ` +
+        `values ('race-blowing-1', 'PT-2699-101', 'receive', 'customer_receipt', '${CUSTOMER}', 'cash', 'van_phat', 1000000, 'draft', 'employee-accountant', ${createdAt}, ${seen})`,
+    );
+    db.exec(
+      `insert into cash_voucher_line (id, cash_voucher_id, reference_type, reference_id, allocated_amount, created_at, updated_at) ` +
+        `values ('race-blowing-line-1', 'race-blowing-1', 'sales_order', '${ORDER_1}', 1000000, ${seen}, ${seen})`,
+    );
+    db.exec(
+      "insert into blowing_month_close (month, revenue, cost, result, vp_share, tn_share, closed_by, closed_at) values " +
+        `('${month}', 0, 0, 0, 0, 0, 'employee-director', ${seen})`,
+    );
+    const moved = await applyDraftVoucherEdit(
+      env,
+      "race-blowing-1",
+      { amount: 1000000, account: "cash", unit: "blowing_machine", note: null },
+      { mode: "keep" },
+      [{ field: "unit", before: "van_phat", after: "blowing_machine" }],
+      "user-accountant",
+      new Date((seen + 5) * 1000),
+      new Date(seen * 1000),
+    );
+    expect(moved).toBe(false);
+    const row = db
+      .prepare("select unit, amount from cash_voucher where id = ?")
+      .get("race-blowing-1") as { unit: string; amount: number };
+    expect(row.unit).toBe("van_phat");
+    expect(row.amount).toBe(1000000);
+    const lineCount = (
+      db
+        .prepare(
+          "select count(*) as total from cash_voucher_line where cash_voucher_id = ?",
+        )
+        .get("race-blowing-1") as { total: number }
+    ).total;
+    expect(lineCount).toBe(1);
+    const logCount = (
+      db
+        .prepare("select count(*) as total from change_log where entity_id = ?")
+        .get("race-blowing-1") as { total: number }
+    ).total;
+    expect(logCount).toBe(0);
+  });
+
+  it("advances updated_at strictly monotonically on same-second edits", async () => {
+    const createdAt = Math.floor(Date.UTC(2026, 10, 15, 0, 0, 0) / 1000);
+    const seen = createdAt + 3600;
+    db.exec(
+      `insert into cash_voucher (id, code, kind, category, partner_id, account, unit, amount, state, created_by, created_at, updated_at) ` +
+        `values ('race-same-second-1', 'PT-2699-102', 'receive', 'customer_receipt', '${CUSTOMER}', 'cash', 'van_phat', 1000000, 'draft', 'employee-accountant', ${createdAt}, ${seen})`,
+    );
+    const first = await applyDraftVoucherEdit(
+      env,
+      "race-same-second-1",
+      { amount: 1100000, account: "cash", unit: "van_phat", note: null },
+      { mode: "keep" },
+      [{ field: "amount", before: "1000000", after: "1100000" }],
+      "user-accountant",
+      new Date(seen * 1000),
+      new Date(seen * 1000),
+    );
+    expect(first).toBe(true);
+    const afterFirst = db
+      .prepare(
+        "select amount, updated_at as updatedAt from cash_voucher where id = ?",
+      )
+      .get("race-same-second-1") as { amount: number; updatedAt: number };
+    expect(afterFirst.amount).toBe(1100000);
+    expect(afterFirst.updatedAt).toBe(seen + 1);
+    const second = await applyDraftVoucherEdit(
+      env,
+      "race-same-second-1",
+      { amount: 1200000, account: "cash", unit: "van_phat", note: null },
+      { mode: "keep" },
+      [{ field: "amount", before: "1100000", after: "1200000" }],
+      "user-accountant",
+      new Date(seen * 1000),
+      new Date(seen * 1000),
+    );
+    expect(second).toBe(false);
+    const afterSecond = db
+      .prepare(
+        "select amount, updated_at as updatedAt from cash_voucher where id = ?",
+      )
+      .get("race-same-second-1") as { amount: number; updatedAt: number };
+    expect(afterSecond.amount).toBe(1100000);
+    expect(afterSecond.updatedAt).toBe(seen + 1);
+  });
+
+  it("writes zero lines or change log when the header CAS loses in the same second", async () => {
+    const createdAt = Math.floor(Date.UTC(2026, 10, 15, 0, 0, 0) / 1000);
+    const month = hoChiMinhMonth(new Date(createdAt * 1000));
+    const seen = createdAt + 3600;
+    db.exec(
+      `insert into cash_voucher (id, code, kind, category, partner_id, account, unit, amount, state, created_by, created_at, updated_at) ` +
+        `values ('race-guard-1', 'PT-2699-103', 'receive', 'customer_receipt', '${CUSTOMER}', 'cash', 'blowing_machine', 1000000, 'draft', 'employee-accountant', ${createdAt}, ${seen})`,
+    );
+    db.exec(
+      `insert into cash_voucher_line (id, cash_voucher_id, reference_type, reference_id, allocated_amount, created_at, updated_at) ` +
+        `values ('race-guard-line-1', 'race-guard-1', 'sales_order', '${ORDER_1}', 1000000, ${seen}, ${seen})`,
+    );
+    db.exec(
+      "insert into blowing_month_close (month, revenue, cost, result, vp_share, tn_share, closed_by, closed_at) values " +
+        `('${month}', 0, 0, 0, 0, 0, 'employee-director', ${seen})`,
+    );
+    const moved = await applyDraftVoucherEdit(
+      env,
+      "race-guard-1",
+      { amount: 900000, account: "cash", unit: "blowing_machine", note: null },
+      {
+        mode: "replace",
+        lines: [
+          {
+            referenceType: "sales_order",
+            referenceId: ORDER_1,
+            allocatedAmount: 900000,
+          },
+        ],
+      },
+      [{ field: "amount", before: "1000000", after: "900000" }],
+      "user-accountant",
+      new Date(seen * 1000),
+      new Date(seen * 1000),
+    );
+    expect(moved).toBe(false);
+    const row = db
+      .prepare("select amount from cash_voucher where id = ?")
+      .get("race-guard-1") as { amount: number };
+    expect(row.amount).toBe(1000000);
+    const lines = db
+      .prepare(
+        "select id, allocated_amount as allocatedAmount from cash_voucher_line where cash_voucher_id = ?",
+      )
+      .all("race-guard-1") as { id: string; allocatedAmount: number }[];
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({
+      id: "race-guard-line-1",
+      allocatedAmount: 1000000,
+    });
+    const logCount = (
+      db
+        .prepare("select count(*) as total from change_log where entity_id = ?")
+        .get("race-guard-1") as { total: number }
+    ).total;
+    expect(logCount).toBe(0);
   });
 });

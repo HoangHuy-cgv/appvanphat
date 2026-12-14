@@ -249,11 +249,13 @@ export async function deleteVoucherLineById(
  *
  * Every statement is guarded on the voucher still being a draft at the
  * caller's version: statement 0 moves the header only when
- * `updated_at` still reads the version seen before, and every later
- * statement (line delete/insert or refund-line update, change_log rows)
- * additionally requires the header to have moved to the new `updated_at`
- * inside this same batch. D1 executes `DB.batch` in a single SQLite
- * transaction, so a lost CAS or any statement failure commits zero
+ * `updated_at` still reads the version seen before, the blowing ICT month
+ * is still open whenever the edit touches the blowing unit (current or
+ * incoming), and every later statement (line delete/insert or refund-line
+ * update, change_log rows) additionally requires the header to have moved
+ * to the new strictly monotonic `updated_at` inside this same batch.
+ * D1 executes `DB.batch` in a single SQLite transaction, so a lost CAS,
+ * a month that closed mid-race, or any statement failure commits zero
  * partial writes: header, lines, and change log stay untouched.
  * Returns whether the header CAS moved (false means concurrent edit).
  */
@@ -281,27 +283,31 @@ export async function applyDraftVoucherEdit(
 ): Promise<boolean> {
   const at = Math.floor(now.getTime() / 1000);
   const expected = Math.floor(expectedUpdatedAt.getTime() / 1000);
+  const nextUpdatedAt = Math.max(at, expected + 1);
   const guard =
     "exists (select 1 from cash_voucher where id = ? and state = 'draft' and updated_at = ?)";
   const statements = [
     env.DB.prepare(
       "update cash_voucher set amount = ?, account = ?, unit = ?, note = ?, updated_at = ? " +
-        "where id = ? and state = 'draft' and updated_at = ?",
+        "where id = ? and state = 'draft' and updated_at = ? " +
+        "and ((? <> 'blowing_machine' and unit <> 'blowing_machine') or not exists (select 1 from blowing_month_close " +
+        "where month = strftime('%Y-%m', datetime(created_at, 'unixepoch', '+7 hours'))))",
     ).bind(
       patch.amount,
       patch.account,
       patch.unit,
       patch.note,
-      at,
+      nextUpdatedAt,
       voucherId,
       expected,
+      patch.unit,
     ),
   ];
   if (lines.mode === "replace") {
     statements.push(
       env.DB.prepare(
         `delete from cash_voucher_line where cash_voucher_id = ? and ${guard}`,
-      ).bind(voucherId, voucherId, at),
+      ).bind(voucherId, voucherId, nextUpdatedAt),
       ...lines.lines.map((line) =>
         env.DB.prepare(
           "insert into cash_voucher_line (id, cash_voucher_id, reference_type, reference_id, allocated_amount, created_at, updated_at) " +
@@ -315,7 +321,7 @@ export async function applyDraftVoucherEdit(
           at,
           at,
           voucherId,
-          at,
+          nextUpdatedAt,
         ),
       ),
     );
@@ -324,7 +330,7 @@ export async function applyDraftVoucherEdit(
       env.DB.prepare(
         "update cash_voucher_line set allocated_amount = ?, updated_at = ? " +
           `where id = ? and ${guard}`,
-      ).bind(lines.amount, at, lines.lineId, voucherId, at),
+      ).bind(lines.amount, at, lines.lineId, voucherId, nextUpdatedAt),
     );
   }
   const logger = actorId === null ? "" : actorId.trim();
@@ -345,7 +351,7 @@ export async function applyDraftVoucherEdit(
           logger,
           at,
           voucherId,
-          at,
+          nextUpdatedAt,
         ),
       );
     }

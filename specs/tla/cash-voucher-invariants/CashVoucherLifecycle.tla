@@ -186,7 +186,7 @@ ECRead == pcEC = "r" /\ pcEC' = "w" /\ UNCHANGED <<pState, apprWins, cancWins, c
 ECWrite ==
   /\ pcEC = "w"
   /\ IF Guards
-     THEN IF eState = "draft"
+     THEN IF eState = "draft" /\ (eUnit = "van_phat" \/ closeRow = "absent")
           THEN /\ eState' = "cancel" /\ pcEC' = "done"
           ELSE /\ pcEC' = "done" /\ UNCHANGED eState
      ELSE /\ eState' = "cancel" /\ pcEC' = "done"

@@ -2,7 +2,7 @@
   "docs/business/flow.md": "ff6207f6a75a5365",
   "docs/business/money.md": "d1e082dcd59f2013",
   "docs/business/supply.md": "c632823f7cb176e4",
-  "src/modules/cash/service/vouchers.ts": "e1d70ec52fe5f676",
+  "src/modules/cash/service/vouchers.ts": "36fbfbf69d516074",
   "src/modules/money/service/blowing-close.ts": "2bcfa563be231ae8",
   "src/modules/money/service/refund-credit.ts": "f628c9004ee7ed4d",
   "src/modules/money/service/refunds.ts": "dd7f9c2562f6141e",
