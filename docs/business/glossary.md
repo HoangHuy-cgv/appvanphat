@@ -126,7 +126,6 @@ settled for an upcoming screen.
 | `entity/customer`           | Khách hàng              | The customer role of a partner. The buyer of an order. Holds its own salesperson and shares the partner's single payment mode.                                                                                                                                      | settled |
 | `entity/supplier`           | Nhà cung cấp            | The supplier role of a partner. Buyer of nothing; sells material or silk work. Holds its own kind and shares the partner's single payment mode. The cylinder maker is not a v3 supplier.                                                                            | settled |
 | `entity/product`            | Sản phẩm                | Something sold to a customer. Owns spec, `selling_price`, and BOM. Custom groups (`laminated_pouch`, `laminated_roll`) belong to one owning `customer` (`customer_id`); stocked/bulk groups (`tui_ngcs`, `single_film_pouch`) remain shared (`customer_id = null`). | settled |
-| `entity/product_spec`       | Quy cách sản phẩm       | The product's physical spec: group, style, seal, closure, features, dimensions, print type, accessories, cut pitch, both widths. The order line copies it at creation.                                                                                              | settled |
 | `entity/bom`                | Định mức vật tư         | Material consumption per unit of one product, one layer per row. Lists layers; reserves no stock.                                                                                                                                                                   | settled |
 | `entity/product_component`  | Dòng định mức           | One material row on the product's current BOM. Links a `material` row and stores the quantity per unit. The unit comes from the product group and is not stored on the row.                                                                                         | settled |
 | `entity/material`           | Vật tư                  | Something bought and consumed. Film, accessories, packaging.                                                                                                                                                                                                        | settled |
@@ -248,12 +247,11 @@ uses the receipt states ([supply.md §1.2](supply.md)).
 
 Every document label is `Đơn | Phiếu | Lệnh` plus its object (screen menu labels stay concise, e.g., `Xin giá`, `Đơn hàng`). Never a bare object, never two labels for one document.
 
-| Code                     | Label              | Never call it                  |
-| :----------------------- | :----------------- | :----------------------------- |
-| `cash_kind/receive`      | Phiếu thu          | Phiếu thu tiền mặt             |
-| `cash_kind/pay`          | Phiếu chi          | Phiếu chi tiền mặt             |
-| `entity/receipt_return`  | Phiếu trả hàng     | Phiếu trả NCC                  |
-| `entity/delivery_return` | Phiếu thu hồi hàng | Phiếu trả hàng, Phiếu nhập lại |
+| Code                    | Label          | Never call it      |
+| :---------------------- | :------------- | :----------------- |
+| `cash_kind/receive`     | Phiếu thu      | Phiếu thu tiền mặt |
+| `cash_kind/pay`         | Phiếu chi      | Phiếu chi tiền mặt |
+| `entity/receipt_return` | Phiếu trả hàng | Phiếu trả NCC      |
 
 Every other document in this table takes its label from its `entity/*` row in §1, and this table only
 adds the wording to avoid. A cash voucher is one document with a `kind`; there is no separate "phiếu
@@ -995,24 +993,15 @@ Rules live in [money.md §6](money.md). The rows below carry the operator approv
 | `field/blowing_output` | Sản lượng màng (kg) | The accountant's daily blowing film output in kilograms.                                                         |
 | `field/film_buyer`     | Người mua           | Vạn Phát or Tuệ Nhi as the attributed channel on a film sale (old API name; new name `Người bán`).               |
 | `field/film_seller`    | Người bán           | Vạn Phát or Tuệ Nhi as the seller on a film sale; Máy thổi or Tuệ Nhi as the seller on a Vạn Phát film purchase. |
-| `field/expense_kind`   | Loại chi phí        | Plastic, electricity, water, or salary. Each submission stores one voucher.                                      |
 
-| Code                       | Label | Meaning                                |
-| :------------------------- | :---- | :------------------------------------- |
-| `expense_kind/plastic`     | Nhựa  | One `raw_material_purchase` voucher.   |
-| `expense_kind/electricity` | Điện  | One `operations` voucher.              |
-| `expense_kind/water`       | Nước  | One `operations` voucher.              |
-| `expense_kind/salary`      | Lương | One `salary` voucher with an employee. |
-
-| Code                            | Label              | Meaning                                                               |
-| :------------------------------ | :----------------- | :-------------------------------------------------------------------- |
-| `action/record_blowing_output`  | Nhập sản lượng     | Records one daily blowing film output entry on `/blowing`.            |
-| `action/create_film_sale`       | Bán màng           | Opens the film sale drawer on `/blowing`.                             |
-| `action/create_blowing_expense` | Chi phí Máy thổi   | Opens the four-kind blowing expense drawer on `/blowing`.             |
-| `action/close_blowing_month`    | Chốt tháng         | Opens the derived blowing month close drawer.                         |
-| `action/cancel_film_sale`       | Hủy phiếu bán màng | Cancels a posted film sale with a required reason.                    |
-| `action/record_film_purchase`   | Mua màng           | Opens the direct Vạn Phát film purchase drawer on `/blowing`.         |
-| `action/cancel_film_purchase`   | Hủy phiếu mua màng | Cancels a posted film purchase, reversing its Vạn Phát stock receipt. |
+| Code                           | Label              | Meaning                                                               |
+| :----------------------------- | :----------------- | :-------------------------------------------------------------------- |
+| `action/record_blowing_output` | Nhập sản lượng     | Records one daily blowing film output entry on `/blowing`.            |
+| `action/create_film_sale`      | Bán màng           | Opens the film sale drawer on `/blowing`.                             |
+| `action/close_blowing_month`   | Chốt tháng         | Opens the derived blowing month close drawer.                         |
+| `action/cancel_film_sale`      | Hủy phiếu bán màng | Cancels a posted film sale with a required reason.                    |
+| `action/record_film_purchase`  | Mua màng           | Opens the direct Vạn Phát film purchase drawer on `/blowing`.         |
+| `action/cancel_film_purchase`  | Hủy phiếu mua màng | Cancels a posted film purchase, reversing its Vạn Phát stock receipt. |
 
 ## 23. Screen refusal and unlock labels
 
@@ -1164,7 +1153,6 @@ Every business rejection maps one English code to one Vietnamese refusal message
 | `error/invalid_unit`                 | Đơn vị không hợp lệ                                                                              | Accounting unit is not van_phat or blowing_machine                                                                            |
 | `error/invalid_category`             | Phân loại phiếu không hợp lệ cho loại phiếu này                                                  | Category is not in the registry for this kind                                                                                 |
 | `error/invalid_kind`                 | Loại phiếu không hợp lệ                                                                          | Ledger filter kind is not receive or pay                                                                                      |
-| `error/voucher_not_editable`         | Chỉ sửa được phiếu nháp                                                                          | Edit attempted on a posted or cancelled voucher                                                                               |
 | `error/invalid_page`                 | Số trang hoặc số dòng không hợp lệ                                                               | Page or limit is outside the accepted range                                                                                   |
 | `error/invalid_span`                 | Khoảng thời gian không hợp lệ                                                                    | Ledger time span is not today, week, month, or all                                                                            |
 | `error/invalid_reference`            | Chứng từ tham chiếu không hợp lệ                                                                 | Allocation reference type cannot be resolved                                                                                  |
@@ -1323,8 +1311,6 @@ rows of §2.3, §4, §9, and §14; this table adds only what the board and the d
 | `action/close_work_order`              | Đóng lệnh                                        | The button that closes a work order whose every step reported, returns the unused material, and moves it to `done`. |
 | `action/cancel_work_order`             | Hủy lệnh                                         | The button that cancels a draft work order, or a ready one before any step reports output.                          |
 | `action/correct_step`                  | Sửa báo cáo                                      | The button that lowers a stage's running output.                                                                    |
-| `action/record_stage_output`           | Ghi sản lượng                                    | The button that adds the accountant's day-end number to one stage's running total.                                  |
-| `action/complete_stage`                | Hoàn tất bước                                    | The explicit completion tick that closes one stage and records its one scrap weigh.                                 |
 | `action/mark_priority`                 | Đánh dấu ưu tiên                                 | The button that puts one order's card ahead in its column waiting queue.                                            |
 | `action/clear_priority`                | Bỏ ưu tiên                                       | The button that removes the priority tag from every card of one order.                                              |
 | `action/pause_work_order`              | Tạm dừng lệnh                                    | The button that pauses the whole order and moves its card to the top of its waiting queue with the reason.          |
@@ -1418,13 +1404,11 @@ State labels stay in §2.3 and the refusal labels in §25.
 | Code                              | Label                 | Meaning                                                                                            |
 | :-------------------------------- | :-------------------- | :------------------------------------------------------------------------------------------------- |
 | `field/delivery_candidates`       | Chờ giao              | The sub-tab that lists orders with a deliverable quantity.                                         |
-| `field/delivery_notes`            | Phiếu giao            | The sub-tab that lists every delivery note newest first.                                           |
 | `field/order_code`                | Đơn hàng              | The order a delivery candidate or note belongs to.                                                 |
 | `field/delivery_code`             | Mã phiếu giao         | The delivery note's `PX` code.                                                                     |
 | `field/deliverable_quantity`      | Có thể giao           | The quantity the line can still deliver.                                                           |
 | `field/delivered_quantity`        | Đã giao               | The quantity already posted on `delivery_done` notes.                                              |
 | `field/proof_photo`               | Ảnh phiếu giao        | The photo of the signed paper slip.                                                                |
-| `action/save_delivery_draft`      | Lưu nháp giao         | Stores the candidate quantities and photo as a `delivery_draft`.                                   |
 | `action/save_return_draft`        | Lưu nháp trả          | Stores a supplier return without its proof photo as a `receipt_draft`; posting it needs the photo. |
 | `action/choose_photo`             | Chọn ảnh              | Opens the file picker for the signed-slip photo.                                                   |
 | `action/deliver_order`            | Giao hàng             | Opens the delivery drawer for a ready order.                                                       |

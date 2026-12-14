@@ -139,10 +139,6 @@ export const ACTION_MATRIX = {
     allow: ["director", "accountant"],
     scoped: [],
   },
-  draft_print_return: {
-    allow: ["director", "accountant"],
-    scoped: [],
-  },
   post_print_return: {
     allow: ["director", "accountant"],
     scoped: [],
@@ -153,10 +149,6 @@ export const ACTION_MATRIX = {
   },
   mark_card_priority: {
     allow: ["director", "workshop_manager"],
-    scoped: [],
-  },
-  complete_card_held_by_someone_else: {
-    allow: ["director", "workshop_manager", "accountant"],
     scoped: [],
   },
   complete_work_stage: {
@@ -227,32 +219,8 @@ export const ACTION_MATRIX = {
     allow: ["director", "accountant"],
     scoped: [],
   },
-  see_every_draft_and_order: {
-    allow: ["director", "workshop_manager", "accountant"],
-    scoped: [],
-  },
-  see_own_drafts_and_orders: {
-    allow: ["director", "workshop_manager", "accountant", "sales"],
-    scoped: [],
-  },
-  see_operational_order_fields: {
-    allow: ["director", "workshop_manager", "accountant", "sales", "warehouse"],
-    scoped: [],
-  },
-  see_customer_prices: {
-    allow: ["director", "workshop_manager", "accountant"],
-    scoped: [{ role: "sales", note: "own" }],
-  },
   see_supplier_prices_and_payables: {
     allow: ["director", "accountant"],
-    scoped: [],
-  },
-  see_every_draft_price: {
-    allow: ["director", "workshop_manager", "accountant"],
-    scoped: [],
-  },
-  see_own_draft_price_after_unit_price_is_on_line: {
-    allow: ["director", "workshop_manager", "accountant", "sales"],
     scoped: [],
   },
   unlock_locked_account: {

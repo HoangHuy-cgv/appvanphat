@@ -8,7 +8,6 @@ import {
 } from "../platform/public.ts";
 import { openDevSession } from "./service/dev-session.ts";
 import {
-  checkAction,
   listEmployees,
   readEmployeeByUserId,
   readMe,
@@ -123,12 +122,6 @@ export const routes: ApiRoute[] = [
     path: "/api/access/employees/:id/history",
     access: "employee",
     handler: (c) => employeeHistory(c.env, c.req.raw, routeParam(c, "id")),
-  },
-  {
-    method: "POST",
-    path: "/api/access/check-action",
-    access: "employee",
-    handler: (c) => checkAction(c.env, c.req.raw),
   },
   {
     method: "POST",

@@ -1,11 +1,7 @@
 import { passwordGuard } from "../access/public.ts";
 import type { ApiGateEntry, ApiRoute } from "../platform/public.ts";
 import { routeParam } from "../platform/public.ts";
-import {
-  productionBoard,
-  productionOptions,
-  productionScreen,
-} from "./service/board.ts";
+import { productionBoard, productionScreen } from "./service/board.ts";
 import {
   approveWorkOrder,
   cancelWorkOrder,
@@ -35,12 +31,6 @@ export const routes: ApiRoute[] = [
     path: "/api/production/board",
     access: "employee",
     handler: (c) => productionBoard(c.env, c.req.raw),
-  },
-  {
-    method: "GET",
-    path: "/api/production/options",
-    access: "employee",
-    handler: (c) => productionOptions(c.env, c.req.raw),
   },
   {
     method: "GET",

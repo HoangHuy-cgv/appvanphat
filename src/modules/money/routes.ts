@@ -36,10 +36,8 @@ import {
   createCashPaymentVoucher,
   createCashReceiptVoucher,
   getVoucher,
-  listUnallocatedReceiptsRoute,
   listVouchersRoute,
   unlinkVoucherLine,
-  updateDraftVoucher,
 } from "./service/vouchers.ts";
 
 export const gates: ApiGateEntry[] = [
@@ -70,12 +68,6 @@ export const routes: ApiRoute[] = [
 
   {
     method: "GET",
-    path: "/api/money/unallocated",
-    access: "employee",
-    handler: (c) => listUnallocatedReceiptsRoute(c.env, c.req.raw),
-  },
-  {
-    method: "GET",
     path: "/api/money/ledger",
     access: "employee",
     handler: (c) => listVouchersRoute(c.env, c.req.raw),
@@ -91,12 +83,6 @@ export const routes: ApiRoute[] = [
     path: "/api/money/vouchers/:id",
     access: "employee",
     handler: (c) => getVoucher(c.env, c.req.raw, routeParam(c, "id")),
-  },
-  {
-    method: "PATCH",
-    path: "/api/money/vouchers/:id",
-    access: "employee",
-    handler: (c) => updateDraftVoucher(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "POST",

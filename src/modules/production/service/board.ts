@@ -460,18 +460,6 @@ function optionsDataOf(reads: ProductionScreenReads): {
   return { salesOrders, stockProducts, materials: materialOptions };
 }
 
-export async function productionOptions(
-  env: Env,
-  request: Request,
-  reads?: ProductionScreenReads,
-): Promise<Response> {
-  return withSession(env, request, { screen: true }, async () => {
-    const loaded = reads ?? (await loadProductionScreenReads(env));
-    const data = optionsDataOf(loaded);
-    return json({ options: productionOptionsView(data) }, 200);
-  });
-}
-
 export async function productionScreen(
   env: Env,
   request: Request,
