@@ -159,6 +159,9 @@ describe("partnerDebtStatementSpec", () => {
     expect(spec.titleAlign).toBe("split");
     expect(spec.table.columns).toHaveLength(6);
     expect(spec.table.style).toBe("ruled");
+    expect(spec.table.columns.map((col) => col.widthPct)).toEqual([
+      14, 17, 27, 15, 13, 14,
+    ]);
     expect(spec.table.rows).toHaveLength(2);
     expect(spec.table.rows[0]?.[1]).toEqual({
       title: "DH-2611-001",
@@ -191,6 +194,9 @@ describe("partnerDebtStatementSpec", () => {
     expect(spec.extraTables?.[0]?.heading).toBe(
       "II. CHI TIẾT CÁC ĐỢT THANH TOÁN ĐÃ GHI NHẬN",
     );
+    expect(
+      spec.extraTables?.[0]?.table.columns.map((col) => col.widthPct),
+    ).toEqual([14, 17, 16, 37, 16]);
     expect(spec.extraTables?.[0]?.table.rows).toHaveLength(2);
     expect(spec.extraTables?.[0]?.table.rows[0]?.slice(1, 4)).toEqual([
       { text: "PT-2611-001", bold: true, color: "#047857" },
@@ -237,6 +243,10 @@ describe("partnerDebtStatementSpec", () => {
       dueLabel: "CÒN PHẢI THU",
       dueValue: "27.400.000 đ",
     });
+    expect(
+      (summary as { summaryRows: { label: string }[] }).summaryRows[0]?.label,
+    ).toBe("Tổng phát sinh (gồm VAT)");
+    expect(spec.bankBox?.compact).toBe(true);
     expect(spec.noteBox?.title).toBe("Lưu ý:");
     expect(spec.noteBox?.items).toHaveLength(2);
     expect(spec.confirmStrip?.choices).toHaveLength(2);

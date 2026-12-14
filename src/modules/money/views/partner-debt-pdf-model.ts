@@ -16,19 +16,19 @@ import type {
 } from "../model/partner-statement.ts";
 
 const ORDER_COLUMNS: PdfSheetSpec["table"]["columns"] = [
-  { header: "NGÀY", widthPct: 12, align: "left" },
+  { header: "NGÀY", widthPct: 14, align: "left" },
   { header: "MÃ ĐƠN / HĐ", widthPct: 17, align: "left" },
-  { header: "NỘI DUNG HÀNG HÓA", widthPct: 30, align: "left" },
-  { header: "TỔNG TIỀN", widthPct: 14, align: "right" },
+  { header: "NỘI DUNG HÀNG HÓA", widthPct: 27, align: "left" },
+  { header: "TỔNG TIỀN", widthPct: 15, align: "right" },
   { header: "ĐÃ THU", widthPct: 13, align: "right" },
   { header: "CÒN NỢ", widthPct: 14, align: "right" },
 ];
 
 const PAYMENT_COLUMNS: PdfSheetSpec["table"]["columns"] = [
-  { header: "NGÀY", widthPct: 12, align: "left" },
+  { header: "NGÀY", widthPct: 14, align: "left" },
   { header: "CHỨNG TỪ", widthPct: 17, align: "left" },
   { header: "THEO ĐƠN", widthPct: 16, align: "left" },
-  { header: "DIỄN GIẢI", widthPct: 39, align: "left" },
+  { header: "DIỄN GIẢI", widthPct: 37, align: "left" },
   { header: "SỐ TIỀN", widthPct: 16, align: "right" },
 ];
 
@@ -117,7 +117,7 @@ export function partnerDebtStatementSpec(
         summaryLabel: `TÓM TẮT CÔNG NỢ (${String(orderCount)} ĐƠN CÒN NỢ)`,
         summaryRows: [
           {
-            label: "Tổng phát sinh (đã gồm VAT 8%)",
+            label: "Tổng phát sinh (gồm VAT)",
             value: fmtVND(statement.totalBilled),
           },
           { label: "Đã thanh toán", value: fmtVND(statement.totalPaid) },
@@ -218,6 +218,7 @@ export function partnerDebtStatementSpec(
         : undefined,
     bankBox: {
       heading: "Chuyển khoản thanh toán:",
+      compact: true,
       lines: [
         {
           label: "STK",

@@ -258,6 +258,7 @@ export type PdfSheetSpec = {
   bankBox?:
     | {
         heading: string;
+        compact?: boolean | undefined;
         lines: Array<{
           label: string;
           value: string;
@@ -679,12 +680,13 @@ function renderSplitHeader(
 ): string {
   return [
     "#table(",
-    "  columns: (1fr, auto),",
+    "  columns: (1fr, 12pt, auto),",
     "  stroke: none,",
     "  inset: 0pt,",
-    "  align: (left + top, right + top),",
-    `  [#text(size: 11pt, weight: "bold", fill: rgb("#1d4ed8"))[${escapeTypst(leftTitle)}]#linebreak()#text(size: 8.5pt, fill: rgb("#64748b"))[${leftLines.map((line) => renderLines(line)).join(" #linebreak() ")}]],`,
-    `  [#align(right)[#text(size: 16pt, weight: "bold", fill: rgb("#0f172a"))[${escapeTypst(title)}]#linebreak()#text(size: 10pt, fill: rgb("#475569"))[${subtitle}]]],`,
+    "  align: (left + top, left + top, right + top),",
+    `  [#text(size: 10.5pt, weight: "bold", fill: rgb("#1d4ed8"))[${escapeTypst(leftTitle)}]#linebreak()#text(size: 8.5pt, fill: rgb("#64748b"))[${leftLines.map((line) => renderLines(line)).join(" #linebreak() ")}]],`,
+    "  [],",
+    `  [#align(right)[#text(size: 14.5pt, weight: "bold", fill: rgb("#0f172a"))[${escapeTypst(title)}]#linebreak()#text(size: 10pt, fill: rgb("#475569"))[${subtitle}]]],`,
     ")",
     "#v(3pt)",
     '#line(length: 100%, stroke: 1.5pt + rgb("#1e293b"))',
@@ -699,12 +701,12 @@ function renderCustomerSummary(
     .map((line) => renderLines(line))
     .join(" #linebreak() ");
   const summaryCells = block.summaryRows.flatMap((row) => [
-    `[#text(fill: rgb("#64748b"))[${escapeTypst(row.label)}]]`,
+    `[#text(size: 9pt, fill: rgb("#64748b"))[${escapeTypst(row.label)}]]`,
     `[#align(right)[#strong[${renderLines(row.value)}]]]`,
   ]);
   return [
     "#table(",
-    "  columns: (1.25fr, 1fr),",
+    "  columns: (1.05fr, 1.15fr),",
     "  stroke: none,",
     "  inset: 0pt,",
     "  align: (left + top, left + top),",
@@ -749,10 +751,14 @@ function renderNoteBox(box: PdfNoteBox): string {
 
 function renderConfirmStrip(strip: PdfConfirmStrip): string {
   const box = '#box(width: 8pt, height: 8pt, stroke: 0.75pt + rgb("#222222"))';
-  const choices = strip.choices.map((choice) => `${box} ${choice}`).join("  ");
+  const spaced = strip.choices
+    .map((choice) => `${box}#h(3pt)${escapeTypst(choice)}`)
+    .join("#h(14pt)");
+  const tail =
+    strip.trailing === "" ? "" : `#h(6pt)${escapeTypst(strip.trailing)}`;
   return [
     '#block(stroke: 0.5pt + rgb("#e2e8f0"), inset: (x: 8pt, y: 6pt))[',
-    `  ${escapeTypst(strip.intro)} ${choices} ${escapeTypst(strip.trailing)}`,
+    `  ${escapeTypst(strip.intro)}#h(10pt)${spaced}${tail}`,
     "]",
     "#v(5pt)",
   ].join("\n");
@@ -1025,20 +1031,34 @@ export function buildTypstDocument(
   }
 
   if (spec.bankBox) {
-    const listItems = spec.bankBox.lines.map(
-      (line) =>
-        `  [#strong[${escapeTypst(line.label)}] ${escapeTypst(line.value)}${line.suffix ? escapeTypst(line.suffix) : ""}],`,
-    );
-    parts.push("#block(breakable: false)[");
-    parts.push(`  #underline[#strong[${escapeTypst(spec.bankBox.heading)}]]`);
-    parts.push("  #v(3pt)");
-    parts.push("  #list(");
-    parts.push("    marker: [•],");
-    parts.push("    spacing: 4pt,");
-    for (const item of listItems) parts.push(item);
-    parts.push("  )");
-    parts.push("]");
-    parts.push("#v(6pt)");
+    if (spec.bankBox.compact === true) {
+      const inline = spec.bankBox.lines
+        .map(
+          (line) =>
+            `${escapeTypst(line.label)} ${escapeTypst(line.value)}${line.suffix ? escapeTypst(line.suffix) : ""}`,
+        )
+        .join(" · ");
+      parts.push("#v(2pt)");
+      parts.push(
+        `#text(size: 9.5pt)[#strong[${escapeTypst(spec.bankBox.heading)}] ${inline}]`,
+      );
+      parts.push("#v(5pt)");
+    } else {
+      const listItems = spec.bankBox.lines.map(
+        (line) =>
+          `  [#strong[${escapeTypst(line.label)}] ${escapeTypst(line.value)}${line.suffix ? escapeTypst(line.suffix) : ""}],`,
+      );
+      parts.push("#block(breakable: false)[");
+      parts.push(`  #underline[#strong[${escapeTypst(spec.bankBox.heading)}]]`);
+      parts.push("  #v(3pt)");
+      parts.push("  #list(");
+      parts.push("    marker: [•],");
+      parts.push("    spacing: 4pt,");
+      for (const item of listItems) parts.push(item);
+      parts.push("  )");
+      parts.push("]");
+      parts.push("#v(6pt)");
+    }
   }
 
   if (spec.confirmStrip !== undefined && spec.confirmStrip.choices.length > 0) {
