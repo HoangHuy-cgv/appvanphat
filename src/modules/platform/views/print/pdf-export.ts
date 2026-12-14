@@ -42,11 +42,13 @@ export type PdfCellContent =
   | {
       title: string;
       lines?: string[] | undefined;
+      mutedLines?: boolean | undefined;
     }
   | {
-      divider: string;
-      detail?: string | undefined;
-      amount?: string | undefined;
+      text: string;
+      bold?: boolean | undefined;
+      muted?: boolean | undefined;
+      color?: string | undefined;
     };
 
 /** Metadata block rendered between the title and the main line-item table. */
@@ -78,6 +80,17 @@ export type PdfInfoBlock =
       leftLines: Array<{ label: string; value: string }>;
       rightTitle: string;
       rightLines: Array<{ label: string; value: string }>;
+    }
+  | {
+      kind: "customer-summary";
+      customerLabel: string;
+      customerName: string;
+      customerLines: string[];
+      summaryLabel: string;
+      summaryRows: Array<{ label: string; value: string }>;
+      dueLabel: string;
+      dueValue: string;
+      wordsLine: string;
     };
 
 /** Per-sheet typography overrides. Absent fields fall back to the page-setup geometry and shared defaults. */
@@ -165,11 +178,23 @@ export type PdfExtraTable = {
   table: PdfSheetSpec["table"];
 };
 
-/** Compact settlement strip: label/value pairs in one bordered bar. */
-export type PdfSummaryStripItem = {
-  label: string;
-  value: string;
-  accent?: boolean | undefined;
+/** Warm callout box for notes that must stay visible but never alter totals. */
+export type PdfNoteBox = {
+  title: string;
+  items: string[];
+};
+
+/** Inline confirmation strip with hollow checkboxes (e.g. buyer sign-off). */
+export type PdfConfirmStrip = {
+  intro: string;
+  choices: string[];
+  trailing: string;
+};
+
+/** Split header: compact company block left, title block right of a rule. */
+export type PdfSplitHeader = {
+  leftTitle: string;
+  leftLines: string[];
 };
 
 /** Complete Typst sheet specification shared by all Vạn Phát print documents. */
@@ -188,11 +213,14 @@ export type PdfSheetSpec = {
   table: {
     columns: Array<{ header: string; widthPct: number; align: PdfAlign }>;
     headerFill?: string | undefined;
+    style?: "grid" | "ruled" | undefined;
     rows: PdfCellContent[][];
     tfootRows?:
       | Array<{
           label: string;
           value: string;
+          values?:
+            Array<{ text: string; accent?: boolean | undefined }> | undefined;
           highlightGrand?: boolean | undefined;
           plain?: boolean | undefined;
         }>
@@ -207,7 +235,10 @@ export type PdfSheetSpec = {
     | undefined;
   tableHeading?: PdfTableHeading | undefined;
   extraTables?: PdfExtraTable[] | undefined;
-  summaryStrip?: PdfSummaryStripItem[] | undefined;
+  titleAlign?: "center" | "split" | undefined;
+  splitHeader?: PdfSplitHeader | undefined;
+  noteBox?: PdfNoteBox | undefined;
+  confirmStrip?: PdfConfirmStrip | undefined;
   italicNote?: string | undefined;
   workshopSteps?:
     | {
@@ -354,19 +385,27 @@ function renderCell(cell: PdfCellContent): string {
   if (typeof cell === "string") {
     return `[${renderLines(cell)}]`;
   }
-  if ("divider" in cell) {
-    const detail =
-      cell.detail !== undefined && cell.detail !== ""
-        ? ` ${renderLines(cell.detail)}`
-        : "";
-    return `[#strong[${renderLines(cell.divider)}]${detail}]`;
+  if ("text" in cell) {
+    if (cell.color !== undefined && cell.color !== "") {
+      return `[#text(fill: rgb("${escapeTypstString(cell.color)}"), weight: "bold")[${renderLines(cell.text)}]]`;
+    }
+    let node = renderLines(cell.text);
+    if (cell.bold === true) node = `#strong[${node}]`;
+    if (cell.muted === true) {
+      node = `#text(fill: rgb("#64748b"))[${node}]`;
+    }
+    return `[${node}]`;
   }
   const titleMarkup = `#strong[${renderLines(cell.title)}]`;
   if (!cell.lines || cell.lines.length === 0) {
     return `[${titleMarkup}]`;
   }
   const extra = cell.lines
-    .map((line) => renderLines(line))
+    .map((line) =>
+      cell.mutedLines === true
+        ? `#text(size: 8.5pt, fill: rgb("#64748b"))[${renderLines(line)}]`
+        : renderLines(line),
+    )
     .join(" #linebreak() ");
   return `[${titleMarkup} #linebreak() ${extra}]`;
 }
@@ -514,6 +553,12 @@ function renderInfoBlock(block: PdfInfoBlock): string {
       "]",
     ].join("\n");
   };
+  if (block.kind === "customer-summary") {
+    return renderCustomerSummary(block);
+  }
+  if (block.kind !== "parties-stacked") {
+    return "";
+  }
   return [
     formatPartyBox(block.leftTitle, block.leftLines),
     "#v(8pt)",
@@ -536,53 +581,84 @@ function renderMainTable(
     ? `, fill: rgb("${escapeTypstString(tableSpec.headerFill)}")`
     : "";
 
-  const headerCells = tableSpec.columns.map(
-    (col) =>
-      `table.cell(align: center${fillArg})[#strong[${renderLines(col.header)}]]`,
+  const bodyCells = tableSpec.rows.flatMap((row) =>
+    row.map((cell) => renderCell(cell)),
   );
 
-  const bodyCells = tableSpec.rows.flatMap((row) => {
-    if (row.length === 1) {
-      const only = row[0];
-      if (typeof only === "object" && "divider" in only) {
-        const detail =
-          only.detail !== undefined && only.detail !== ""
-            ? ` #text(fill: rgb("#555555"))[${renderLines(only.detail)}]`
-            : "";
-        const left =
-          `table.cell(colspan: ${String(Math.max(1, colCount - 1))}, ` +
-          `fill: rgb("#eef2f7"))[#strong[${renderLines(only.divider)}]${detail}]`;
-        const right =
-          only.amount !== undefined && only.amount !== ""
-            ? `table.cell(fill: rgb("#eef2f7"), align: right)` +
-              `[#text(fill: rgb("#555555"))[${renderLines(only.amount)}]]`
-            : `table.cell(fill: rgb("#eef2f7"))[]`;
-        return [left, right];
-      }
-    }
-    return row.map((cell) => renderCell(cell));
-  });
+  const tfootValueCell = (
+    text: string,
+    align: string,
+    accent: boolean | undefined,
+  ): string =>
+    accent === true
+      ? `table.cell(align: ${align})[#text(fill: rgb("#c00"), weight: "bold")[${escapeTypst(text)}]]`
+      : `table.cell(align: ${align})[#strong[${escapeTypst(text)}]]`;
 
   const tfootCells = (tableSpec.tfootRows ?? []).flatMap((foot) => {
+    const extra = foot.values ?? [];
+    const aligns =
+      tableSpec.style === "ruled"
+        ? tableSpec.columns.map((col) => col.align)
+        : tableSpec.columns.map(() => "right" as const);
+    const labelSpan = Math.max(1, colCount - 1 - extra.length);
     const labelCell =
       foot.plain === true
-        ? `table.cell(colspan: ${String(Math.max(1, colCount - 1))}, align: right)[${escapeTypst(foot.label)}]`
-        : `table.cell(colspan: ${String(Math.max(1, colCount - 1))}, align: right)[#strong[${escapeTypst(foot.label)}]]`;
+        ? `table.cell(colspan: ${String(labelSpan)}, align: right)[${escapeTypst(foot.label)}]`
+        : `table.cell(colspan: ${String(labelSpan)}, align: right)[#strong[${escapeTypst(foot.label)}]]`;
     const valueCell = foot.highlightGrand
       ? `table.cell(align: right)[#text(fill: rgb("#c00"), weight: "bold")[${escapeTypst(foot.value)}]]`
       : foot.plain === true
         ? `table.cell(align: right)[${escapeTypst(foot.value)}]`
-        : `table.cell(align: right)[#strong[${escapeTypst(foot.value)}]]`;
-    return [labelCell, valueCell];
+        : tfootValueCell(
+            foot.value,
+            aligns[colCount - 1 - extra.length] ?? "right",
+            false,
+          );
+    return [
+      labelCell,
+      valueCell,
+      ...extra.map((item, index) =>
+        tfootValueCell(
+          item.text,
+          aligns[colCount - 1 - extra.length + 1 + index] ?? "right",
+          item.accent,
+        ),
+      ),
+    ];
   });
+
+  const ruled = tableSpec.style === "ruled";
+  const totalStart = tableSpec.rows.length + 1;
+  const strokeArg = ruled
+    ? [
+        "  stroke: (x, y) => {",
+        "    if y == 0 {",
+        '      (top: 1.5pt + rgb("#0f172a"), bottom: 0.8pt + rgb("#94a3b8"))',
+        "    } else if y >= " + `${String(totalStart)} {`,
+        '      (top: 1.2pt + rgb("#0f172a"), bottom: 1.5pt + rgb("#0f172a"))',
+        "    } else {",
+        '      (bottom: 0.5pt + rgb("#e2e8f0"))',
+        "    }",
+        "  },",
+        `  fill: (x, y) => if y >= ${String(totalStart)} { rgb("#fafafa") },`,
+      ]
+    : ['  stroke: 0.6pt + rgb("#222222"),'];
+  const headerMarkup = ruled
+    ? (header: string): string =>
+        `#text(fill: rgb("#475569"), weight: "bold")[${renderLines(header)}]`
+    : (header: string): string => `#strong[${renderLines(header)}]`;
+
+  const headerCells = tableSpec.columns.map(
+    (col) => `table.cell(align: center${fillArg})[${headerMarkup(col.header)}]`,
+  );
 
   return [
     ...(size !== undefined ? [`#text(size: ${size})[`] : []),
     "#table(",
     `  columns: (${colWidths}),`,
     `  align: (${colAligns}),`,
-    '  stroke: 0.6pt + rgb("#222222"),',
-    `  inset: ${cellInset ?? "(x: 6pt, y: 5pt)"},`,
+    ...(ruled ? strokeArg : ['  stroke: 0.6pt + rgb("#222222"),']),
+    `  inset: ${cellInset ?? (ruled ? "(x: 6pt, y: 6.5pt)" : "(x: 6pt, y: 5pt)")},`,
     "  table.header(",
     "    repeat: true,",
     ...headerCells.map((cell) => `    ${cell},`),
@@ -595,25 +671,89 @@ function renderMainTable(
   ].join("\n");
 }
 
-function renderSummaryStrip(items: PdfSummaryStripItem[]): string {
-  const cells = items.map((item) =>
-    item.accent === true
-      ? `[#strong[${renderLines(item.label)}] #linebreak() #text(fill: rgb("#c00"), weight: "bold")[${renderLines(item.value)}]]`
-      : `[#strong[${renderLines(item.label)}] #linebreak() ${renderLines(item.value)}]`,
-  );
-  const cols = items.map(() => "1fr").join(", ");
+function renderSplitHeader(
+  title: string,
+  subtitle: string,
+  leftTitle: string,
+  leftLines: string[],
+): string {
   return [
-    '#line(length: 100%, stroke: 1pt + rgb("#111111"))',
-    "#v(4pt)",
     "#table(",
-    `  columns: (${cols}),`,
+    "  columns: (1fr, auto),",
     "  stroke: none,",
-    "  inset: (x: 4pt, y: 2pt),",
-    "  align: center,",
-    ...cells.map((cell) => `  ${cell},`),
+    "  inset: 0pt,",
+    "  align: (left + top, right + top),",
+    `  [#text(size: 11pt, weight: "bold", fill: rgb("#1d4ed8"))[${escapeTypst(leftTitle)}]#linebreak()#text(size: 8.5pt, fill: rgb("#64748b"))[${leftLines.map((line) => renderLines(line)).join(" #linebreak() ")}]],`,
+    `  [#align(right)[#text(size: 16pt, weight: "bold", fill: rgb("#0f172a"))[${escapeTypst(title)}]#linebreak()#text(size: 10pt, fill: rgb("#475569"))[${subtitle}]]],`,
     ")",
-    "#v(4pt)",
-    '#line(length: 100%, stroke: 1pt + rgb("#111111"))',
+    "#v(3pt)",
+    '#line(length: 100%, stroke: 1.5pt + rgb("#1e293b"))',
+    "#v(6pt)",
+  ].join("\n");
+}
+
+function renderCustomerSummary(
+  block: Extract<PdfInfoBlock, { kind: "customer-summary" }>,
+): string {
+  const customerLines = block.customerLines
+    .map((line) => renderLines(line))
+    .join(" #linebreak() ");
+  const summaryCells = block.summaryRows.flatMap((row) => [
+    `[#text(fill: rgb("#64748b"))[${escapeTypst(row.label)}]]`,
+    `[#align(right)[#strong[${renderLines(row.value)}]]]`,
+  ]);
+  return [
+    "#table(",
+    "  columns: (1.25fr, 1fr),",
+    "  stroke: none,",
+    "  inset: 0pt,",
+    "  align: (left + top, left + top),",
+    "  [",
+    `    #text(size: 9pt, fill: rgb("#64748b"), weight: "bold")[${escapeTypst(block.customerLabel)}]`,
+    "    #v(2pt)",
+    `    #text(size: 12pt, weight: "bold")[${renderLines(block.customerName)}]`,
+    "    #v(2pt)",
+    `    #text(size: 9.5pt, fill: rgb("#334155"))[${customerLines}]`,
+    "  ],",
+    '  [#block(fill: rgb("#f8fafc"), stroke: 0.75pt + rgb("#cbd5e1"), radius: 4pt, inset: 9pt)[',
+    `    #text(size: 9pt, fill: rgb("#64748b"), weight: "bold")[${escapeTypst(block.summaryLabel)}]`,
+    "    #v(3pt)",
+    "    #table(",
+    "      columns: (1fr, auto),",
+    "      stroke: none,",
+    "      inset: (x: 0pt, y: 2.5pt),",
+    "      align: (left, right),",
+    ...summaryCells.map((cell) => `      ${cell},`),
+    "    )",
+    '    #line(length: 100%, stroke: 0.5pt + rgb("#cbd5e1"))',
+    "    #v(2pt)",
+    `    #grid(columns: (1fr, auto), align: (left + horizon, right + horizon), [#strong[${escapeTypst(block.dueLabel)}]], [#text(size: 15pt, fill: rgb("#dc2626"), weight: "bold")[${renderLines(block.dueValue)}]])`,
+    "    #v(1pt)",
+    `    #align(right)[#text(size: 9pt, style: "italic", fill: rgb("#64748b"))[${escapeTypst(block.wordsLine)}]]`,
+    "  ]],",
+    ")",
+    "#v(5pt)",
+  ].join("\n");
+}
+
+function renderNoteBox(box: PdfNoteBox): string {
+  return [
+    '#block(fill: rgb("#fffbeb"), stroke: (left: 2.5pt + rgb("#d97706")), inset: 8pt, radius: 2pt)[',
+    `  #strong[${escapeTypst(box.title)}]`,
+    "  #v(2pt)",
+    ...box.items.map((item) => `  ${renderLines(item)} #linebreak()`),
+    "]",
+    "#v(5pt)",
+  ].join("\n");
+}
+
+function renderConfirmStrip(strip: PdfConfirmStrip): string {
+  const box = '#box(width: 8pt, height: 8pt, stroke: 0.75pt + rgb("#222222"))';
+  const choices = strip.choices.map((choice) => `${box} ${choice}`).join("  ");
+  return [
+    '#block(stroke: 0.5pt + rgb("#e2e8f0"), inset: (x: 8pt, y: 6pt))[',
+    `  ${escapeTypst(strip.intro)} ${choices} ${escapeTypst(strip.trailing)}`,
+    "]",
     "#v(5pt)",
   ].join("\n");
 }
@@ -753,28 +893,43 @@ export function buildTypstDocument(
   );
   parts.push("");
 
-  if (spec.showLetterhead) {
-    parts.push(renderLetterhead(spec.compactChrome === true));
-  } else if (spec.compactCompanyHeader) {
+  if (spec.titleAlign === "split" && spec.splitHeader !== undefined) {
     parts.push(
-      `#align(center, text(size: 10pt, weight: "bold", fill: rgb("#0b66c3"))[${escapeTypst(spec.compactCompanyHeader)}])`,
+      renderSplitHeader(
+        spec.title,
+        renderRichSpans(spec.subtitleSpans ?? []),
+        spec.splitHeader.leftTitle,
+        spec.splitHeader.leftLines,
+      ),
     );
-    parts.push("#v(2pt)");
-  }
+  } else {
+    if (spec.showLetterhead) {
+      parts.push(renderLetterhead(spec.compactChrome === true));
+    } else if (spec.compactCompanyHeader) {
+      parts.push(
+        `#align(center, text(size: 10pt, weight: "bold", fill: rgb("#0b66c3"))[${escapeTypst(spec.compactCompanyHeader)}])`,
+      );
+      parts.push("#v(2pt)");
+    }
 
-  parts.push(
-    `#align(center, text(size: ${titleSize}, weight: "bold", fill: rgb("#111111"))[${escapeTypst(spec.title)}])`,
-  );
-  if (spec.subtitleSpans && spec.subtitleSpans.length > 0) {
-    parts.push(spec.compactChrome === true ? "#v(2pt)" : "#v(3pt)");
     parts.push(
-      `#align(center, text(size: ${metaSize}, fill: rgb("#444444"))[${renderRichSpans(spec.subtitleSpans)}])`,
+      `#align(center, text(size: ${titleSize}, weight: "bold", fill: rgb("#111111"))[${escapeTypst(spec.title)}])`,
     );
+    if (spec.subtitleSpans && spec.subtitleSpans.length > 0) {
+      parts.push(spec.compactChrome === true ? "#v(2pt)" : "#v(3pt)");
+      parts.push(
+        `#align(center, text(size: ${metaSize}, fill: rgb("#444444"))[${renderRichSpans(spec.subtitleSpans)}])`,
+      );
+    }
+    parts.push(spec.compactChrome === true ? "#v(6pt)" : "#v(8pt)");
   }
-  parts.push(spec.compactChrome === true ? "#v(6pt)" : "#v(8pt)");
 
   for (const block of spec.infoBlocks ?? []) {
-    parts.push(renderInfoBlock(block));
+    if (block.kind === "customer-summary") {
+      parts.push(renderCustomerSummary(block));
+    } else {
+      parts.push(renderInfoBlock(block));
+    }
   }
 
   if (spec.tableHeading !== undefined && spec.tableHeading !== "") {
@@ -794,8 +949,8 @@ export function buildTypstDocument(
     );
   }
 
-  if (spec.summaryStrip !== undefined && spec.summaryStrip.length > 0) {
-    parts.push(renderSummaryStrip(spec.summaryStrip));
+  if (spec.noteBox !== undefined && spec.noteBox.items.length > 0) {
+    parts.push(renderNoteBox(spec.noteBox));
   }
 
   if (spec.wordsLine) {
@@ -884,6 +1039,10 @@ export function buildTypstDocument(
     parts.push("  )");
     parts.push("]");
     parts.push("#v(6pt)");
+  }
+
+  if (spec.confirmStrip !== undefined && spec.confirmStrip.choices.length > 0) {
+    parts.push(renderConfirmStrip(spec.confirmStrip));
   }
 
   if (spec.signatures) {

@@ -1,6 +1,6 @@
 /**
  * Wire types for the partner-level debt reconciliation statement
- * (Biên bản đối soát công nợ). Self-contained on purpose: pure domain
+ * (Biên bản đối chiếu công nợ). Self-contained on purpose: pure domain
  * model/ cannot import other modules' barrels, so the service maps
  * `OrderView` / `CatalogPartner` into these shapes.
  */
@@ -49,7 +49,7 @@ export type StatementOrder = {
   installments: StatementInstallment[];
 };
 
-/** Partner-level debt reconciliation statement (Biên bản đối soát công nợ). */
+/** Partner-level debt reconciliation statement (Biên bản đối chiếu công nợ). */
 export type PartnerStatement = {
   partner: {
     id: string;

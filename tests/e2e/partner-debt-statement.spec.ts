@@ -217,7 +217,7 @@ test(
     const modal = accountant.getByTestId("pdf-preview-modal");
     await expect(modal).toBeVisible();
     await expect(modal.locator(".pdf-preview-toolbar__title")).toContainText(
-      "BIÊN BẢN ĐỐI SOÁT CÔNG NỢ",
+      "BIÊN BẢN ĐỐI CHIẾU CÔNG NỢ",
     );
     await expect(modal.locator(".pdf-preview-toolbar__meta")).toHaveText(
       /\.pdf · \d+ trang$/,

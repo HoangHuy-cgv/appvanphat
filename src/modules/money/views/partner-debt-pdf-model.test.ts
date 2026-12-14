@@ -151,59 +151,61 @@ function exampleStatement(patch?: Partial<PartnerStatement>): PartnerStatement {
 }
 
 describe("partnerDebtStatementSpec", () => {
-  it("renders one unified goods table with divider rows and neutral grand total", () => {
+  it("renders one flat ruled order table with server totals", () => {
     const spec = partnerDebtStatementSpec(exampleStatement());
-    expect(spec.title).toBe("BIÊN BẢN ĐỐI SOÁT CÔNG NỢ");
+    expect(spec.title).toBe("BIÊN BẢN ĐỐI CHIẾU CÔNG NỢ");
     expect(spec.filename).toBe("DT-1-doi-soat-cong-no.pdf");
     expect(spec.pageSetup).toBe("a4-portrait");
-    expect(spec.subtitleSpans).toContainEqual({
-      text: "2 đơn",
-      bold: true,
+    expect(spec.titleAlign).toBe("split");
+    expect(spec.table.columns).toHaveLength(6);
+    expect(spec.table.style).toBe("ruled");
+    expect(spec.table.rows).toHaveLength(2);
+    expect(spec.table.rows[0]?.[1]).toEqual({
+      title: "DH-2611-001",
+      lines: ["HĐ: HD-1"],
+      mutedLines: true,
     });
-    expect(spec.tableHeading).toBe("I. CHI TIẾT HÀNG HÓA & CHI PHÍ PHÁT SINH");
-    expect(spec.table.columns).toHaveLength(5);
-    expect(spec.table.rows).toHaveLength(5);
-    expect(spec.table.rows[1]?.[0]).toBe("1");
-    expect(spec.table.rows[2]?.[0]).toBe("2");
-    expect(spec.table.rows[4]?.[0]).toBe("3");
+    expect(spec.table.rows[1]?.[1]).toEqual({
+      title: "DH-2611-002",
+      lines: ["Chưa xuất HĐ"],
+      mutedLines: true,
+    });
     expect(spec.table.tfootRows).toEqual([
       {
-        label: "Cộng tiền hàng & chi phí (chưa VAT):",
-        value: "30.000.000",
-        plain: true,
+        label: "TỔNG CỘNG (ĐÃ GỒM VAT 8%)",
+        value: "32.400.000",
+        values: [{ text: "5.000.000" }, { text: "27.400.000", accent: true }],
       },
-      { label: "Thuế GTGT (8%):", value: "2.400.000", plain: true },
-      { label: "Tổng phát sinh:", value: "32.400.000" },
     ]);
     const source = buildTypstDocument(spec, null);
-    expect(source).toContain("BIÊN BẢN ĐỐI SOÁT CÔNG NỢ");
-    expect(source).toContain(escapeTypst("Đơn hàng DH-2611-001"));
+    expect(source).toContain("BIÊN BẢN ĐỐI CHIẾU CÔNG NỢ");
+    expect(source).toContain(escapeTypst("DH-2611-001"));
+    expect(source).not.toContain("DH-2611-001");
     expect(source).toContain("Tui A");
-    expect(source.match(/#c00/g)).toHaveLength(1);
+    expect(source).toContain("stroke: (x, y) =>");
   });
 
-  it("lists installments oldest-first with a signed refund and a neutral paid footer", () => {
+  it("lists installments oldest-first with green receipts and signed red refunds", () => {
     const spec = partnerDebtStatementSpec(exampleStatement());
     expect(spec.extraTables).toHaveLength(1);
     expect(spec.extraTables?.[0]?.heading).toBe(
-      "II. CÁC ĐỢT THANH TOÁN ĐÃ GHI NHẬN",
+      "II. CHI TIẾT CÁC ĐỢT THANH TOÁN ĐÃ GHI NHẬN",
     );
     expect(spec.extraTables?.[0]?.table.rows).toHaveLength(2);
     expect(spec.extraTables?.[0]?.table.rows[0]?.slice(1, 4)).toEqual([
-      "PT-2611-001",
+      { text: "PT-2611-001", bold: true, color: "#047857" },
       "DH-2611-001",
-      "Thu tiền hàng",
+      "Thanh toán tiền hàng",
     ]);
-    expect(spec.extraTables?.[0]?.table.rows[1]?.slice(1, 4)).toEqual([
-      "PC-2611-001",
-      "DH-2611-001",
+    expect(spec.extraTables?.[0]?.table.rows[1]?.slice(3)).toEqual([
       "Hoàn tiền",
+      { text: "-500.000", bold: true, color: "#b91c1c" },
     ]);
     expect(spec.extraTables?.[0]?.table.tfootRows).toEqual([
-      { label: "Tổng đã thanh toán:", value: "5.000.000" },
+      { label: "TỔNG ĐÃ THANH TOÁN", value: "5.000.000" },
     ]);
     const source = buildTypstDocument(spec, null);
-    expect(source).toContain("Thu tiền hàng");
+    expect(source).toContain("Thanh toán tiền hàng");
     expect(source).toContain(escapeTypst("-500.000"));
   });
 
@@ -220,7 +222,7 @@ describe("partnerDebtStatementSpec", () => {
     expect(source).not.toContain("THANH TOÁN ĐÃ GHI NHẬN");
   });
 
-  it("keeps a single red CÒN PHẢI THU strip with notes outside the totals", () => {
+  it("keeps one summary card with a single red due number and warm notes", () => {
     const spec = partnerDebtStatementSpec(
       exampleStatement({
         unallocatedTotal: 3_000_000,
@@ -229,22 +231,23 @@ describe("partnerDebtStatementSpec", () => {
         receivable: 27_400_000,
       }),
     );
-    expect(spec.summaryStrip).toEqual([
-      { label: "Tổng phát sinh", value: "32.400.000 đ" },
-      { label: "Đã thanh toán", value: "5.000.000 đ" },
-      { label: "CÒN PHẢI THU", value: "27.400.000 đ", accent: true },
-    ]);
-    expect(spec.wordsLine).toEqual({
-      label: "Bằng chữ:",
-      text: "Hai mươi bảy triệu bốn trăm nghìn đồng.",
-      boxed: true,
+    const summary = spec.infoBlocks?.[0];
+    expect(summary).toMatchObject({
+      kind: "customer-summary",
+      dueLabel: "CÒN PHẢI THU",
+      dueValue: "27.400.000 đ",
     });
-    expect(spec.sections).toHaveLength(1);
+    expect(spec.noteBox?.title).toBe("Lưu ý:");
+    expect(spec.noteBox?.items).toHaveLength(2);
+    expect(spec.confirmStrip?.choices).toHaveLength(2);
     const source = buildTypstDocument(spec, null);
     expect(source).toContain("CÒN PHẢI THU");
-    expect(source).toContain("Tiền thu chưa phân bổ: 3.000.000 đ");
+    expect(source).toContain(
+      "Đã nhận thêm 3.000.000 đ tiền chuyển khoản chưa phân bổ",
+    );
     expect(source).toContain("Tiền thừa cần hoàn khách: 2.000.000 đ");
     expect(source).toContain("060158384267");
+    expect(source.match(/#dc2626/g)).toHaveLength(1);
   });
 
   it("compiles the 2-order fixture onto a single A4 page", async () => {

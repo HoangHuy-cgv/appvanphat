@@ -100,7 +100,7 @@ Each of the four accounts (`sacom`, `acb`, `vietcom`, `cash`) shows what v3 reco
 
 `Phải thu` groups a partner's live orders and shows `Tổng phát sinh`, `Đã thu`, and `Còn phải thu`. A dual-role partner is never netted: its customer debt and its supplier payable stay two separate rows. Each open debt shows the number of days owed, counted from the order date, and the oldest debt sorts first. No aging buckets are built.
 
-### 1.6 Partner debt statement (`Biên bản đối soát công nợ`, Phase 1)
+### 1.6 Partner debt statement (`Biên bản đối chiếu công nợ`, Phase 1)
 
 The per-customer `In` action on `Phải thu` prints one statement across all open orders of that customer (`GET /api/money/partner-statement/:partnerId`, `director` and `accountant` only, same gate as `/api/money/board`; any other role gets `403`).
 
