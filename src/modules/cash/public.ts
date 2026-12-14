@@ -191,7 +191,10 @@ export {
   refundedByVoucherMap,
   refundedForVoucher,
   refundedPendingAgainst,
+  replaceVoucherLinesGuarded,
   transitionVoucherState,
   unlinkDraftOrderAllocations,
+  updateVoucherDraftFields,
+  updateVoucherLineAmountGuarded,
   updateVoucherStateRow,
 } from "./service/vouchers.ts";

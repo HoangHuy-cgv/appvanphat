@@ -118,6 +118,7 @@ const ERROR_LABEL: Record<UiErrorCode, string> = {
   no_permission_refund: labelFor("error", "no_permission_refund"),
   voucher_self_approval: labelFor("error", "voucher_self_approval"),
   invalid_voucher_state: labelFor("error", "invalid_voucher_state"),
+  voucher_not_editable: labelFor("error", "voucher_not_editable"),
   settled_month_locked: labelFor("error", "settled_month_locked"),
   invalid_customer: labelFor("error", "invalid_customer"),
   missing_reason: labelFor("error", "missing_reason"),

@@ -10,6 +10,7 @@ export {
   createCashPaymentVoucher,
   createCashReceiptVoucher,
 } from "./voucher-drafts.ts";
+export { updateDraftVoucher } from "./voucher-draft-update.ts";
 export { approveVoucher, cancelVoucher } from "./voucher-lifecycle.ts";
 export {
   allocateVoucherToOrder,
