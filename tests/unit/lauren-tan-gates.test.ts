@@ -53,8 +53,10 @@ describe("Lauren Tan order 1-3 gates", () => {
       ["scripts/d1-backup-drill.mjs", "--dry-run"],
       { cwd: root, encoding: "utf8" },
     );
-    expect(out).toContain("cf d1 export");
-    expect(out).toContain("delete the drill database");
+    expect(out).toContain("REST /export");
+    expect(out).toContain("REST /import");
+    expect(out).toContain("PRAGMA foreign_key_check");
+    expect(out).toContain("Delete the drill database");
     expect(() =>
       execFileSync("node", ["scripts/d1-backup-drill.mjs"], {
         cwd: root,

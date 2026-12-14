@@ -36,4 +36,4 @@ Runtime safety for this repo is pre-merge proof, not production ops. The one sta
 - Cloudflare dashboard → Workers & Pages → `baobivanphat-v3` → Logs → create an alert on the error rate / 5xx responses (threshold: any sustained 5xx above the free-tier baseline for 10 minutes), notify the owner account email.
 - Live tail for diagnosis: `npx wrangler tail <worker>` (the one command that still uses wrangler; see `docs/tech/stack.md` §5).
 
-Status: alert configuration is documented here, not yet created in the Cloudflare account — creating it needs account access and is Sếp-gated. Unverified until created.
+Status: on 2026-12-14 the owner enabled the Cloudflare Workers 5xx email alert (initial trial threshold `>= 1` error, rate-limited to at most 1 email/hour for 3–5 days; tune to `>= 3` errors in 5 min filtered to `vanphat.io.vn` only if noisy).
