@@ -5,26 +5,29 @@ templates exist, what data each one renders, and where every printed number
 and sentence comes from. Golden rule: export ONLY external-facing documents sent to
 customers or suppliers. Internal-only sheets stay unexposed.
 
-## 1. Template inventory (8 sheets, single-source Typst engine)
+## 1. Template inventory (9 sheets, single-source Typst engine)
 
-All eight sheets below are rendered from one shared Typst WASM (`0.7.0`)
+All nine sheets below are rendered from one shared Typst WASM (`0.7.0`)
 specification so the in-app preview, browser print dialog, and downloaded
 `.pdf` share identical layout and numbers. The engine and preview modal live
 in `src/modules/platform/views/print/` (`pdf-export.ts`, `typst-runtime.ts`,
 `PdfPreviewModal.tsx`, `print-model.ts`); sales, quotation and `PX` specs live
 in `src/modules/sales/views/sales-pdf-model.ts`; purchase, silk-job and `PN`
-specs live in `src/modules/purchase/views/purchase-pdf-model.ts`.
+specs live in `src/modules/purchase/views/purchase-pdf-model.ts`; the
+partner-level statement spec lives in
+`src/modules/money/views/partner-debt-pdf-model.ts`.
 
-| #   | Sheet                    | Paper        | v3 home                                                                  | Money source                                                                                                                                                                                                                                                                                                                                                                                                      |
-| :-- | :----------------------- | :----------- | :----------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Báo giá                  | A4 portrait  | Xin giá view drawer (`Xuất / In PDF`, priced/converted only)             | Quotation rows (`lineGoodsFromMicros(quantityMicros, unit_price)`) + `toolAmount`, fixed 8% VAT; single artwork appendix when the request carries a design file                                                                                                                                                                                                                                                   |
-| 2   | Đơn đặt hàng             | A4 portrait  | Đơn hàng view drawer (default `Xuất / In PDF`)                           | Server `orderTotal`; rows = booked lines (`lineGoodsFromMicros`) + tool rows, VAT derived; one appendix page per pictured line                                                                                                                                                                                                                                                                                    |
-| 3   | Hợp đồng mua bán         | A4 portrait  | Đơn hàng view drawer (`Mẫu in` picker + `Xuất / In PDF`)                 | Same booked totals as Đơn đặt hàng; one appendix page per pictured line                                                                                                                                                                                                                                                                                                                                           |
-| 4   | Thông báo thanh toán     | A4 portrait  | Đơn hàng view drawer (`Mẫu in` picker + `Xuất / In PDF`)                 | Server `settlementTotal`; 5-column rows (unit merged into `Số lượng`, e.g. `2.100 túi`) with domain `lineAmount` (settled) + tool rows, VAT derived; the table tfoot carries the full deduction chain with plain intermediate rows down to bold red `SỐ TIỀN CẦN THANH TOÁN` (`orderReceivable`) with boxed `Bằng chữ`; no standalone debt block, no product appendix                                             |
-| 5   | Đơn mua hàng             | A4 portrait  | Mua hàng — PO view drawer (`Xuất / In PDF`)                              | Stored `subtotal` / `vat` / `amount` in the table tfoot (`TỔNG GIÁ TRỊ ĐƠN MUA`, plain intermediate rows) with boxed `Bằng chữ`; 5-column lines (unit merged into `Số lượng`, headers carry `(VNĐ)` so cells carry no `đ`); delivery to the Vạn Phát factory (top block only); film-supply orders (`Mua theo đơn`) append one appendix page per pictured line, stock-supply orders (`Mua vật tư kho`) append none |
-| 6   | Phiếu giao hàng gia công | A5 landscape | Mua hàng — Gia công in lụa view drawer (`Xuất / In PDF`)                 | `IN` code, supplier, order code, product + `materialSpec`, `túi` / `kg`, `sent` quantity only; zero money ([supply.md §3.1](supply.md#31-lifecycle-mixed-dispatch--product-catalog-silk-pricing)); artwork appendix when sales-line artwork exists                                                                                                                                                                |
-| 7   | Phiếu xuất kho           | A5 landscape | Giao hàng — `PX` note drawer (`Xuất / In PDF`)                           | `PX` actual delivered lines and quantities; no money                                                                                                                                                                                                                                                                                                                                                              |
-| 8   | Phiếu nhập kho           | A5 landscape | Mua hàng — PO drawer, one `In phiếu nhập` button per posted `PN` receipt | `PN` actual received lines and quantities; no money                                                                                                                                                                                                                                                                                                                                                               |
+| #   | Sheet                                        | Paper        | v3 home                                                                     | Money source                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| :-- | :------------------------------------------- | :----------- | :-------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Báo giá                                      | A4 portrait  | Xin giá view drawer (`Xuất / In PDF`, priced/converted only)                | Quotation rows (`lineGoodsFromMicros(quantityMicros, unit_price)`) + `toolAmount`, fixed 8% VAT; single artwork appendix when the request carries a design file                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| 2   | Đơn đặt hàng                                 | A4 portrait  | Đơn hàng view drawer (default `Xuất / In PDF`)                              | Server `orderTotal`; rows = booked lines (`lineGoodsFromMicros`) + tool rows, VAT derived; one appendix page per pictured line                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 3   | Hợp đồng mua bán                             | A4 portrait  | Đơn hàng view drawer (`Mẫu in` picker + `Xuất / In PDF`)                    | Same booked totals as Đơn đặt hàng; one appendix page per pictured line                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| 4   | Thông báo thanh toán                         | A4 portrait  | Đơn hàng view drawer (`Mẫu in` picker + `Xuất / In PDF`)                    | Server `settlementTotal`; 5-column rows (unit merged into `Số lượng`, e.g. `2.100 túi`) with domain `lineAmount` (settled) + tool rows, VAT derived; the table tfoot carries the full deduction chain with plain intermediate rows down to bold red `SỐ TIỀN CẦN THANH TOÁN` (`orderReceivable`) with boxed `Bằng chữ`; no standalone debt block, no product appendix                                                                                                                                                                                                                                                                                                                                                                                            |
+| 5   | Đơn mua hàng                                 | A4 portrait  | Mua hàng — PO view drawer (`Xuất / In PDF`)                                 | Stored `subtotal` / `vat` / `amount` in the table tfoot (`TỔNG GIÁ TRỊ ĐƠN MUA`, plain intermediate rows) with boxed `Bằng chữ`; 5-column lines (unit merged into `Số lượng`, headers carry `(VNĐ)` so cells carry no `đ`); delivery to the Vạn Phát factory (top block only); film-supply orders (`Mua theo đơn`) append one appendix page per pictured line, stock-supply orders (`Mua vật tư kho`) append none                                                                                                                                                                                                                                                                                                                                                |
+| 6   | Phiếu giao hàng gia công                     | A5 landscape | Mua hàng — Gia công in lụa view drawer (`Xuất / In PDF`)                    | `IN` code, supplier, order code, product + `materialSpec`, `túi` / `kg`, `sent` quantity only; zero money ([supply.md §3.1](supply.md#31-lifecycle-mixed-dispatch--product-catalog-silk-pricing)); artwork appendix when sales-line artwork exists                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| 7   | Phiếu xuất kho                               | A5 landscape | Giao hàng — `PX` note drawer (`Xuất / In PDF`)                              | `PX` actual delivered lines and quantities; no money                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 8   | Phiếu nhập kho                               | A5 landscape | Mua hàng — PO drawer, one `In phiếu nhập` button per posted `PN` receipt    | `PN` actual received lines and quantities; no money                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| 9   | Biên bản đối chiếu công nợ (theo khách hàng) | A4 portrait  | Tài chính — `Phải thu` per-customer `In` button (`Tải PDF` / `In` / `Đóng`) | MISA-style split header (company left, title right, 1.5pt rule) + customer/summary card (red bold `CÒN PHẢI THU`, the only red number); ONE flat ruled order table (no vertical borders: 1 row per open order `state === ’sale’ && orderReceivable > 0`, oldest-first; settled lines + approved tool charges summarized per order, server `settlementTotal` / `orderPaid` / `orderReceivable`, neutral bold grand total); ONE ruled payment table (posted `receive` green / `customer_refund` signed red, omitted when empty, neutral `Tổng đã thanh toán` = server `totalPaid`); boxed `Bằng chữ`, warm unallocated/overpayment note box (never deducted), compact Sacombank line, buyer confirmation strip, `ĐẠI DIỆN BÊN BÁN` / `ĐẠI DIỆN BÊN MUA` signatures |
 
 Internal-only sheets are not exported from any drawer: `Lệnh sản xuất`
 kept in code for workshop use but removed from the order picker,
@@ -44,8 +47,11 @@ and never prints unit prices, line amounts, or payables. Sheets 7 and 8
 delivered/received lines and quantities, never prices or payables.
 Covered by `src/modules/sales/views/sales-pdf-model.test.ts`,
 `src/modules/purchase/views/purchase-pdf-model.test.ts`,
-`src/modules/platform/views/print/pdf-export.test.ts`, and
-`tests/e2e/print-sheets.spec.ts`.
+`src/modules/platform/views/print/pdf-export.test.ts`,
+`src/modules/money/service/partner-statement.test.ts`,
+`src/modules/money/views/partner-debt-pdf-model.test.ts`,
+`tests/e2e/print-sheets.spec.ts`, and
+`tests/e2e/partner-debt-statement.spec.ts`.
 
 ## 2. Business-rule reconciliation
 
@@ -59,8 +65,12 @@ the paper wording itself comes from v1 owner-approved copy.
   (`laminated_pouch`, `laminated_roll`) print the 50% + 100% trục schedule,
   bulk groups (`tui_ngcs`, `single_film_pouch`) the 50/50 schedule.
 - Debt blocks (`Đã thu` / `Còn phải thu`) read the receivable model in
-  [money.md §1.5](money.md) and [flow.md §2.4](flow.md); a partner-level debt
-  statement across many orders does not exist yet (see §4). The Thông báo
+  [money.md §1.5](money.md) and [flow.md §2.4](flow.md); the partner-level
+  statement (sheet 9) prints one flat ruled order table plus one ruled
+  payment table per customer, with a summary card whose red `CÒN PHẢI THU`
+  is the only red number, stating unallocated receipts / overpayments in
+  a separate note instead of deducting them
+  ([money.md §1.6](money.md)). The Thông báo
   thanh toán carries the same deduction inside its table tfoot
   (`Đã thanh toán / đặt cọc` → `SỐ TIỀN CẦN THANH TOÁN`, no standalone block).
 - Silk-print dispatch slip follows [supply.md §3.1](supply.md#31-lifecycle-mixed-dispatch--product-catalog-silk-pricing):
@@ -116,9 +126,6 @@ The port omits what v3 cannot supply and never invents it.
 
 ## 4. Known gaps (not ported, no v3 data or no matching module yet)
 
-- Partner-level Biên bản đối soát công nợ (one statement across all open
-  orders of a customer, as in `appvanphat`'s template): v3 has per-order
-  settlement only.
 - Phiếu thu / Phiếu chi (`PT` / `PC` per Thông tư 99/2025/TT-BTC): v3 money
   vouchers have no paper form yet.
 - Production work-order (`SX`) level sheets: v1 station sheets are
@@ -143,7 +150,8 @@ the full-screen in-app `PdfPreviewModal` (`data-testid="pdf-preview-modal"`):
   `DH-<…>-don-dat-hang.pdf`,
   `DH-<…>-hop-dong-mua-ban.pdf`, `DH-<…>-thong-bao-thanh-toan.pdf`,
   `PO-<…>-don-mua-hang.pdf`, `IN-<…>-phieu-giao-hang-gia-cong.pdf`,
-  `PX-<…>-phieu-xuat-kho.pdf`, `PN-<…>-phieu-nhap-kho.pdf`.
+  `PX-<…>-phieu-xuat-kho.pdf`, `PN-<…>-phieu-nhap-kho.pdf`,
+  `DT-<…>-doi-soat-cong-no.pdf`.
 - **In (`data-testid="pdf-preview-print"`, shortcut `Ctrl+P`):** Prints the
   compiled SVG pages through an isolated same-origin hidden iframe with explicit
   `@page { size: A4 portrait | A5 landscape; margin: 0; }` rules.
@@ -159,6 +167,8 @@ keeping the initial SPA entry chunk small, `0 ms` Worker CPU, and `$0` runtime
 cost. Covered by `src/modules/platform/views/print/pdf-export.test.ts`,
 `src/modules/sales/views/sales-pdf-model.test.ts`,
 `src/modules/purchase/views/purchase-pdf-model.test.ts`,
+`src/modules/money/views/partner-debt-pdf-model.test.ts`,
 `tests/e2e/print-sheets.spec.ts` (incl. the `PX`/`PN` steps),
+`tests/e2e/partner-debt-statement.spec.ts`,
 `tests/e2e/pdf-download.spec.ts`, `tests/e2e/purchase.spec.ts`, and
 `tests/e2e/order-pdf-polish-proof.spec.ts` (appendix title visibility).

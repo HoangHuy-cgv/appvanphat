@@ -49,6 +49,7 @@ export const E2E_SHARDS = [
     // Shard 3: measured 119.7s.
     SPEC("purchase", 37.0),
     SPEC("print-sheets", 27.5),
+    SPEC("partner-debt-statement", 10.5),
     SPEC("partner-authority", 16.8),
     SPEC("toolbar-single-row", 12.0),
     SPEC("catalog-screen-access", 9.2),

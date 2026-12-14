@@ -122,6 +122,11 @@ export {
   type PdfSectionItem,
   type PdfSheetFilenameKind,
   type PdfSheetSpec,
+  type PdfConfirmStrip,
+  type PdfNoteBox,
+  type PdfSplitHeader,
+  type PdfTableHeading,
+  type PdfExtraTable,
   type PdfSignatureItem,
   type TypstRuntimeOverrides,
 } from "./views/print/pdf-export.ts";

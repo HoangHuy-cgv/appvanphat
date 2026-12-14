@@ -100,6 +100,15 @@ Each of the four accounts (`sacom`, `acb`, `vietcom`, `cash`) shows what v3 reco
 
 `Phải thu` groups a partner's live orders and shows `Tổng phát sinh`, `Đã thu`, and `Còn phải thu`. A dual-role partner is never netted: its customer debt and its supplier payable stay two separate rows. Each open debt shows the number of days owed, counted from the order date, and the oldest debt sorts first. No aging buckets are built.
 
+### 1.6 Partner debt statement (`Biên bản đối chiếu công nợ`, Phase 1)
+
+The per-customer `In` action on `Phải thu` prints one statement across all open orders of that customer (`GET /api/money/partner-statement/:partnerId`, `director` and `accountant` only, same gate as `/api/money/board`; any other role gets `403`).
+
+- **Order scope:** only live open orders (`state === 'sale' && orderReceivable > 0`), sorted oldest-first (order date, then order code), exactly matching the `/money` receivables grouping. A dual-role partner is never netted. A customer with no open debt gets a clean `404`, never an empty sheet.
+- **Server-anchored money:** the endpoint returns the same `OrderView` fields the board reads (`settlementTotal`, `orderPaid`, `orderReceivable`, `refundDue`) and the same settled line amounts (`ledger.settled`, falling back to ordered quantity) plus approved order/tool charges; a `draft` tool charge adds nothing. VAT prints derived as `settlementTotal − subtotal` and always equals the fixed 8%.
+- **Installments:** each order section lists its posted `receive` allocations (`PT` code, posted date, allocated amount) and posted `customer_refund` deductions, so the movement trail reconciles visibly to `orderPaid`. `draft` / `unapproved` / cancelled lines never print.
+- **Unallocated receipts & overpayments are never auto-deducted:** posted `receive` vouchers with `unallocated_amount > 0` and live sale orders with `refundDue > 0` are stated in a separate note block below the grand total / `Bằng chữ` with their exact amounts. `Còn phải thu` keeps the board-identical sum of open `orderReceivable`. The note is omitted when both amounts are `0`.
+
 ---
 
 ## 2. State machine & posting workflow
