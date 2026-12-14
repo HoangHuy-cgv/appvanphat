@@ -404,9 +404,11 @@ export type OrderVoucherSummary = {
   account: FinancialAccount;
   amount: number;
   allocatedAmount: number;
+  lineCount: number;
   createdBy: string;
   note: string | null;
   createdAt: string;
+  updatedAt: string;
 };
 
 export type UnallocatedReceiptSummary = {

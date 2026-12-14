@@ -1111,6 +1111,9 @@ test(
       };
       expect(edited.amount).toBe(3200000);
       expect(edited.state).toBe("draft");
+      expect(editRes.request().postDataJSON()).toMatchObject({
+        updatedAt: expect.any(String),
+      });
       await expect(drawer).toContainText(editedNote);
       await expect(drawer).toContainText("Nháp");
       await expectViewportFit(page);
@@ -1140,6 +1143,29 @@ test(
       });
     });
 
+    await test.step("a stale drawer edit shows the conflict notice in place", async () => {
+      await page.goto("/money");
+      const ledger = page.getByTestId("money-ledger-table");
+      const draftRow = ledger
+        .getByTestId("money-ledger-row")
+        .filter({ hasText: customerName })
+        .filter({ hasText: "Nháp" });
+      await draftRow.first().click();
+      const drawer = page.getByRole("dialog");
+      await drawer.getByTestId("money-edit-voucher").click();
+      const bump = await page.request.patch(
+        `/api/money/vouchers/${refund.id}`,
+        { data: { amount: 3400000 } },
+      );
+      expect(bump.status()).toBe(200);
+      await drawer.getByTestId("money-edit-amount").fill("3500000");
+      await drawer.getByTestId("money-edit-submit").click();
+      await expect(drawer.getByRole("alert")).toContainText(
+        "Dữ liệu đã có người khác cập nhật",
+      );
+      expect(page.url()).not.toContain("change-password");
+    });
+
     await test.step("posted refund hides the edit button", async () => {
       await establishSession(page, DIRECTOR);
       const approveReply = await page.request.post(
@@ -1152,7 +1178,7 @@ test(
       await ledger
         .getByTestId("money-ledger-row")
         .filter({ hasText: customerName })
-        .filter({ hasText: "3.200.000" })
+        .filter({ hasText: "3.400.000" })
         .first()
         .click();
       const drawer = page.getByRole("dialog");

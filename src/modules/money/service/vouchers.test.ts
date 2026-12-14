@@ -1675,6 +1675,12 @@ describe("draft voucher edits (PATCH /api/money/vouchers/:id)", () => {
     );
     expect(edited.status).toBe(200);
     expect(edited.voucher?.amount).toBe(4_000_000);
+    const refundLine = db
+      .prepare(
+        "select allocated_amount as allocatedAmount from cash_voucher_line where cash_voucher_id = ?",
+      )
+      .get(refund.voucher!.id) as { allocatedAmount: number };
+    expect(Number(refundLine.allocatedAmount)).toBe(4_000_000);
 
     const over = await readJson(
       await updateDraftVoucher(
@@ -1687,5 +1693,184 @@ describe("draft voucher edits (PATCH /api/money/vouchers/:id)", () => {
       status: 400,
       error: "over_refund_exceeds_credit",
     });
+  });
+
+  it("ignores immutable identity fields on draft edit", async () => {
+    signIn("sales", SELLER);
+    const drafted = await readJson(
+      await createCashReceiptVoucher(
+        env,
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 1_000_000,
+        }),
+      ),
+    );
+    expect(drafted.status).toBe(201);
+
+    signIn("accountant");
+    const edited = await readJson(
+      await updateDraftVoucher(
+        env,
+        req(
+          {
+            amount: 1_100_000,
+            code: "PT-9999-001",
+            kind: "pay",
+            category: "supplier_payment",
+            partnerId: OTHER_CUSTOMER,
+          },
+          "PATCH",
+        ),
+        drafted.voucher!.id,
+      ),
+    );
+    expect(edited.status).toBe(200);
+    const row = db
+      .prepare(
+        "select code, kind, category, partner_id as partnerId, amount from cash_voucher where id = ?",
+      )
+      .get(drafted.voucher!.id) as {
+      code: string;
+      kind: string;
+      category: string;
+      partnerId: string | null;
+      amount: number;
+    };
+    expect(row.amount).toBe(1_100_000);
+    expect(row.code).toBe(drafted.voucher!.code);
+    expect(row.kind).toBe("receive");
+    expect(row.category).toBe("customer_receipt");
+    expect(row.partnerId).toBe(CUSTOMER);
+  });
+
+  it("keeps header and lines atomic when approve lands at the batch boundary", async () => {
+    signIn("sales", SELLER);
+    const drafted = await readJson(
+      await createCashReceiptVoucher(
+        env,
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 1_000_000,
+        }),
+      ),
+    );
+    expect(drafted.status).toBe(201);
+    const voucherId = drafted.voucher!.id;
+
+    signIn("accountant");
+    const editNow = new Date();
+    const approveNow = new Date(editNow.getTime() + 60_000);
+    const database = env.DB as unknown as {
+      batch: (statements: unknown[]) => Promise<unknown[]>;
+    };
+    const innerBatch = database.batch;
+    let approveStatus: number | null = null;
+    database.batch = async (statements: unknown[]) => {
+      if (approveStatus === null) {
+        approveStatus = (
+          await approveVoucher(env, req(), voucherId, approveNow)
+        ).status;
+      }
+      return innerBatch(statements);
+    };
+
+    const edited = await readJson(
+      await updateDraftVoucher(
+        env,
+        req(
+          {
+            amount: 500_000,
+            allocations: [
+              {
+                referenceType: "sales_order",
+                referenceId: ORDER_1,
+                allocatedAmount: 500_000,
+              },
+            ],
+          },
+          "PATCH",
+        ),
+        voucherId,
+        editNow,
+      ),
+    );
+    expect(approveStatus).toBe(200);
+    expect(edited).toMatchObject({ status: 409, error: "concurrent_edit" });
+
+    const row = db
+      .prepare("select amount, state from cash_voucher where id = ?")
+      .get(voucherId) as { amount: number; state: string };
+    const lineSum = Number(
+      (
+        db
+          .prepare(
+            "select coalesce(sum(allocated_amount), 0) as total from cash_voucher_line where cash_voucher_id = ?",
+          )
+          .get(voucherId) as { total: number }
+      ).total,
+    );
+    expect(row.state).toBe("posted");
+    expect(row.amount).toBe(1_000_000);
+    expect(lineSum).toBe(1_000_000);
+    expect(row.amount).toBe(lineSum);
+    const amountLogs = Number(
+      (
+        db
+          .prepare(
+            "select count(*) as total from change_log where entity_id = ? and field = 'amount'",
+          )
+          .get(voucherId) as { total: number }
+      ).total,
+    );
+    expect(amountLogs).toBe(0);
+  });
+
+  it("posts a consistent voucher when the edit commits before approve", async () => {
+    signIn("sales", SELLER);
+    const drafted = await readJson(
+      await createCashReceiptVoucher(
+        env,
+        req({
+          partnerId: CUSTOMER,
+          orderId: ORDER_1,
+          account: "cash",
+          amount: 1_000_000,
+        }),
+      ),
+    );
+    expect(drafted.status).toBe(201);
+
+    signIn("accountant");
+    const edited = await readJson(
+      await updateDraftVoucher(
+        env,
+        req(
+          {
+            amount: 500_000,
+            allocations: [
+              {
+                referenceType: "sales_order",
+                referenceId: ORDER_1,
+                allocatedAmount: 500_000,
+              },
+            ],
+          },
+          "PATCH",
+        ),
+        drafted.voucher!.id,
+      ),
+    );
+    expect(edited.status).toBe(200);
+    const posted = await readJson(
+      await approveVoucher(env, req(), drafted.voucher!.id),
+    );
+    expect(posted.status).toBe(200);
+    expect(posted.voucher?.amount).toBe(500_000);
+    expect(posted.voucher?.allocatedAmount).toBe(500_000);
   });
 });

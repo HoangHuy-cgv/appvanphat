@@ -245,14 +245,37 @@ export async function deleteVoucherLineById(
 }
 
 /**
- * Replace a draft voucher's lines in one batch that lands only while the
- * voucher is still a draft at the expected version. Returns whether the
- * guarded claim moved.
+ * Apply a draft voucher header + line edit in one atomic batch.
+ *
+ * Every statement is guarded on the voucher still being a draft at the
+ * caller's version: statement 0 moves the header only when
+ * `updated_at` still reads the version seen before, and every later
+ * statement (line delete/insert or refund-line update, change_log rows)
+ * additionally requires the header to have moved to the new `updated_at`
+ * inside this same batch. D1 executes `DB.batch` in a single SQLite
+ * transaction, so a lost CAS or any statement failure commits zero
+ * partial writes: header, lines, and change log stay untouched.
+ * Returns whether the header CAS moved (false means concurrent edit).
  */
-export async function replaceVoucherLinesGuarded(
+export async function applyDraftVoucherEdit(
   env: Env,
   voucherId: string,
-  lines: readonly VoucherLineInput[],
+  patch: {
+    amount: number;
+    account: FinancialAccount;
+    unit: AccountingUnit;
+    note: string | null;
+  },
+  lines:
+    | { mode: "keep" }
+    | { mode: "replace"; lines: readonly VoucherLineInput[] }
+    | { mode: "refund"; lineId: string; amount: number },
+  changes: readonly {
+    field: string;
+    before: string | null;
+    after: string | null;
+  }[],
+  actorId: string | null,
   now: Date,
   expectedUpdatedAt: Date,
 ): Promise<boolean> {
@@ -262,79 +285,9 @@ export async function replaceVoucherLinesGuarded(
     "exists (select 1 from cash_voucher where id = ? and state = 'draft' and updated_at = ?)";
   const statements = [
     env.DB.prepare(
-      "update cash_voucher set updated_at = ? where id = ? and state = 'draft' and updated_at = ?",
-    ).bind(at, voucherId, expected),
-    env.DB.prepare(
-      `delete from cash_voucher_line where cash_voucher_id = ? and ${guard}`,
-    ).bind(voucherId, voucherId, at),
-    ...lines.map((line) =>
-      env.DB.prepare(
-        "insert into cash_voucher_line (id, cash_voucher_id, reference_type, reference_id, allocated_amount, created_at, updated_at) " +
-          `select ?, ?, ?, ?, ?, ?, ? where ${guard}`,
-      ).bind(
-        crypto.randomUUID(),
-        voucherId,
-        line.referenceType,
-        line.referenceId,
-        line.allocatedAmount,
-        at,
-        at,
-        voucherId,
-        at,
-      ),
-    ),
-  ];
-  const results = await env.DB.batch(statements);
-  return runBatchChanges(results, 0) === 1;
-}
-
-/**
- * Update one draft voucher line only while its voucher is still a draft at
- * the expected version. Returns whether a row moved.
- */
-export async function updateVoucherLineAmountGuarded(
-  env: Env,
-  voucherId: string,
-  lineId: string,
-  allocatedAmount: number,
-  now: Date,
-  expectedUpdatedAt: Date,
-): Promise<boolean> {
-  const at = Math.floor(now.getTime() / 1000);
-  const expected = Math.floor(expectedUpdatedAt.getTime() / 1000);
-  const result = await env.DB.prepare(
-    "update cash_voucher_line set allocated_amount = ?, updated_at = ? where id = ? " +
-      "and exists (select 1 from cash_voucher where id = ? and state = 'draft' and updated_at = ?)",
-  )
-    .bind(allocatedAmount, at, lineId, voucherId, expected)
-    .run();
-  return runChanges(result) > 0;
-}
-
-/**
- * Update a draft voucher's fields only while it is still a draft at the
- * expected version (compare-and-swap on the row read before). Returns
- * whether the row moved.
- */
-export async function updateVoucherDraftFields(
-  env: Env,
-  voucherId: string,
-  patch: {
-    amount: number;
-    account: FinancialAccount;
-    unit: AccountingUnit;
-    note: string | null;
-  },
-  now: Date,
-  expectedUpdatedAt: Date,
-): Promise<boolean> {
-  const at = Math.floor(now.getTime() / 1000);
-  const expected = Math.floor(expectedUpdatedAt.getTime() / 1000);
-  const result = await env.DB.prepare(
-    "update cash_voucher set amount = ?, account = ?, unit = ?, note = ?, updated_at = ? " +
-      "where id = ? and state = 'draft' and updated_at = ?",
-  )
-    .bind(
+      "update cash_voucher set amount = ?, account = ?, unit = ?, note = ?, updated_at = ? " +
+        "where id = ? and state = 'draft' and updated_at = ?",
+    ).bind(
       patch.amount,
       patch.account,
       patch.unit,
@@ -342,9 +295,63 @@ export async function updateVoucherDraftFields(
       at,
       voucherId,
       expected,
-    )
-    .run();
-  return runChanges(result) > 0;
+    ),
+  ];
+  if (lines.mode === "replace") {
+    statements.push(
+      env.DB.prepare(
+        `delete from cash_voucher_line where cash_voucher_id = ? and ${guard}`,
+      ).bind(voucherId, voucherId, at),
+      ...lines.lines.map((line) =>
+        env.DB.prepare(
+          "insert into cash_voucher_line (id, cash_voucher_id, reference_type, reference_id, allocated_amount, created_at, updated_at) " +
+            `select ?, ?, ?, ?, ?, ?, ? where ${guard}`,
+        ).bind(
+          crypto.randomUUID(),
+          voucherId,
+          line.referenceType,
+          line.referenceId,
+          line.allocatedAmount,
+          at,
+          at,
+          voucherId,
+          at,
+        ),
+      ),
+    );
+  } else if (lines.mode === "refund") {
+    statements.push(
+      env.DB.prepare(
+        "update cash_voucher_line set allocated_amount = ?, updated_at = ? " +
+          `where id = ? and ${guard}`,
+      ).bind(lines.amount, at, lines.lineId, voucherId, at),
+    );
+  }
+  const logger = actorId === null ? "" : actorId.trim();
+  if (logger !== "") {
+    for (const change of changes) {
+      if (change.before === change.after) continue;
+      statements.push(
+        env.DB.prepare(
+          "insert into change_log (entity, entity_id, field, before, after, reason, actor_id, at) " +
+            `select ?, ?, ?, ?, ?, ?, ?, ? where ${guard}`,
+        ).bind(
+          "cash_voucher",
+          voucherId,
+          change.field,
+          change.before,
+          change.after,
+          null,
+          logger,
+          at,
+          voucherId,
+          at,
+        ),
+      );
+    }
+  }
+  const results = await env.DB.batch(statements);
+  return runBatchChanges(results, 0) === 1;
 }
 
 export async function updateVoucherStateRow(
@@ -665,7 +672,8 @@ export async function listOrderVouchers(
   const rows = await env.DB.prepare(
     "select cv.id as id, cvl.id as lineId, cv.code as code, cv.state as state, cv.account as account, " +
       "cv.amount as amount, cvl.allocated_amount as allocatedAmount, cv.created_by as createdBy, " +
-      "cv.note as note, cv.created_at as createdAt " +
+      "cv.note as note, cv.created_at as createdAt, cv.updated_at as updatedAt, " +
+      "(select count(*) from cash_voucher_line where cash_voucher_id = cv.id) as lineCount " +
       "from cash_voucher_line cvl join cash_voucher cv on cv.id = cvl.cash_voucher_id " +
       "where cvl.reference_type = 'sales_order' and cvl.reference_id = ? " +
       "and cv.state in ('draft', 'posted') " +
@@ -680,9 +688,11 @@ export async function listOrderVouchers(
       account: string;
       amount: number;
       allocatedAmount: number;
+      lineCount: number;
       createdBy: string;
       note: string | null;
       createdAt: number;
+      updatedAt: number;
     }>();
   return (rows.results ?? []).map((row) => {
     let account: FinancialAccount = "cash";
@@ -697,9 +707,11 @@ export async function listOrderVouchers(
       account,
       amount: Number(row.amount),
       allocatedAmount: Number(row.allocatedAmount),
+      lineCount: Number(row.lineCount),
       createdBy: row.createdBy,
       note: row.note,
       createdAt: new Date(Number(row.createdAt) * 1000).toISOString(),
+      updatedAt: new Date(Number(row.updatedAt) * 1000).toISOString(),
     };
   });
 }

@@ -545,6 +545,7 @@ export function OrderWorkspacePanel({
                   voucher.createdBy === permissions.employeeId);
               const canEditDraftPt =
                 voucher.state === "draft" &&
+                voucher.lineCount <= 1 &&
                 voucher.createdBy === permissions.employeeId;
               const canUnlink =
                 voucher.state === "posted" &&
@@ -710,6 +711,7 @@ function SalesPtEditForm({
       <input type="hidden" name="intent" value="edit-pt" />
       <input type="hidden" name="id" value={voucher.id} />
       <input type="hidden" name="orderId" value={orderId} />
+      <input type="hidden" name="updatedAt" value={voucher.updatedAt} />
       <InlineField>
         <select
           aria-label="Tài khoản"

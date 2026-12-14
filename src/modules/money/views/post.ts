@@ -309,7 +309,12 @@ async function submitCommand(
     json: target.body,
   });
   if (response.status === 401) return { status: "unauthorized" };
-  if (response.status === 409) return { status: "password" };
+  if (response.status === 409) {
+    const payload = await tryReadJson<{ error?: string }>(response);
+    if (payload?.error === "must_change_password")
+      return { status: "password" };
+    return { status: "denied", code: payload?.error ?? "concurrent_edit" };
+  }
   if (!response.ok) {
     const payload = await tryReadJson<{ error?: string }>(response);
     return {

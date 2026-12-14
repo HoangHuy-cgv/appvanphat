@@ -164,6 +164,7 @@ export {
   type ScrapSaleRow,
   type SettlementGuard,
   type SupplierAllocation,
+  applyDraftVoucherEdit,
   cancelScrapSaleRecord,
   createVoucherRecord,
   deleteVoucherLineById,
@@ -191,10 +192,7 @@ export {
   refundedByVoucherMap,
   refundedForVoucher,
   refundedPendingAgainst,
-  replaceVoucherLinesGuarded,
   transitionVoucherState,
   unlinkDraftOrderAllocations,
-  updateVoucherDraftFields,
-  updateVoucherLineAmountGuarded,
   updateVoucherStateRow,
 } from "./service/vouchers.ts";

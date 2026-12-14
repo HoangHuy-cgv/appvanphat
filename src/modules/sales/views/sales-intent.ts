@@ -173,8 +173,8 @@ export const salesIntents: SalesIntentTable = {
     intent: "edit-pt",
     method: "PATCH",
     path: (voucherId) => `/api/money/vouchers/${voucherId}`,
-    body: (form) =>
-      JSON.stringify({
+    body: (form) => {
+      const payload: Record<string, unknown> = {
         account: String(form.get("account") ?? "cash"),
         amount: String(form.get("amount") ?? ""),
         note: String(form.get("note") ?? ""),
@@ -185,7 +185,12 @@ export const salesIntents: SalesIntentTable = {
             allocatedAmount: String(form.get("allocatedAmount") ?? ""),
           },
         ],
-      }),
+      };
+      const updatedAt = form.get("updatedAt");
+      if (typeof updatedAt === "string" && updatedAt !== "")
+        payload.updatedAt = updatedAt;
+      return JSON.stringify(payload);
+    },
   },
   "cancel-pt": {
     intent: "cancel-pt",

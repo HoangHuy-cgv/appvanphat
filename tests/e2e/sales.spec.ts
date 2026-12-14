@@ -1041,6 +1041,9 @@ test(
       expect(edited.voucher.amount).toBe(1200000);
       expect(edited.voucher.state).toBe("draft");
       expect(edited.voucher.code).toBe(pt.code);
+      expect(editRes.request().postDataJSON()).toMatchObject({
+        updatedAt: expect.any(String),
+      });
       await expect(
         sales.getByTestId(`sales-voucher-row-${pt.code}`),
       ).toContainText("Nháp");
@@ -1060,6 +1063,60 @@ test(
         },
       );
       expect(switched.status).toBe(403);
+    });
+
+    await test.step("stale sales edits answer 409", async () => {
+      const stale = await api(sales, "PATCH", `/api/money/vouchers/${pt.id}`, {
+        amount: 1300000,
+        updatedAt: "2000-01-01T00:00:00.000Z",
+      });
+      expect(stale.status).toBe(409);
+      expect(stale.error).toBe("concurrent_edit");
+    });
+
+    await test.step("a draft PT split across orders hides the single-order inline edit", async () => {
+      const second = await api(sales, "POST", "/api/sales/orders", {
+        customerId,
+        brand: "An Nhiên",
+        orderType: "new_print",
+        designFileKey: "design/tui-ngcs-b.png",
+        lines: [{ productId: ngcsId, quantity: 500 }],
+      });
+      expect(second.status).toBe(201);
+      const order2 = must(second.order, "order") as {
+        id: string;
+        code: string;
+      };
+      const multi = await api(sales, "POST", "/api/money/vouchers", {
+        partnerId: customerId,
+        account: "cash",
+        amount: 2000000,
+        allocations: [
+          {
+            referenceType: "sales_order",
+            referenceId: order.id,
+            allocatedAmount: 1200000,
+          },
+          {
+            referenceType: "sales_order",
+            referenceId: order2.id,
+            allocatedAmount: 800000,
+          },
+        ],
+      });
+      expect(multi.status).toBe(201);
+      const multiPt = must(multi.voucher, "voucher") as {
+        id: string;
+        code: string;
+        state: string;
+      };
+      expect(multiPt.state).toBe("draft");
+      await sales.goto(`/sales?open=${order.id}`);
+      const multiRow = sales.getByTestId(`sales-voucher-row-${multiPt.code}`);
+      await expect(multiRow).toContainText("Nháp");
+      await expect(
+        sales.getByTestId(`sales-pt-edit-${multiPt.code}`),
+      ).toHaveCount(0);
     });
 
     await test.step("posted PT hides the edit button", async () => {

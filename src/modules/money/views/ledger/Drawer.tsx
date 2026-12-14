@@ -277,6 +277,7 @@ function EditVoucherForm({
     unit: string;
     amount: number;
     note: string | null;
+    updatedAt: string;
   };
   submitting: boolean;
 }) {
@@ -295,6 +296,7 @@ function EditVoucherForm({
         unit: unit as AccountingUnit,
         amount: amountValue,
         note: note.trim() === "" ? null : note.trim(),
+        updatedAt: row.updatedAt,
       }
     : null;
   return (

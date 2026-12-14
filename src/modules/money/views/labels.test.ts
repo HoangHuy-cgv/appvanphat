@@ -74,6 +74,7 @@ describe("money labels", () => {
       note: "Hoàn ứng công tác",
       createdBy: "e1",
       createdAt: "2026-11-18T00:00:00Z",
+      updatedAt: "2026-11-18T00:00:00Z",
     };
     expect(ledgerSubject(base)).toBe("Lan");
     expect(
@@ -103,6 +104,7 @@ describe("money labels", () => {
       note: null,
       createdBy: "e1",
       createdAt: "2026-11-18T00:00:00Z",
+      updatedAt: "2026-11-18T00:00:00Z",
     };
     expect(ledgerGrid(base)).toContainEqual({
       label: "Còn chưa phân bổ",
@@ -140,6 +142,7 @@ function kpiVoucher(overrides: Partial<LedgerRow>): LedgerRow {
     note: null,
     createdAt: "2026-12-01T00:00:00.000Z",
     createdBy: "director",
+    updatedAt: "2026-12-01T00:00:00.000Z",
     ...overrides,
   };
 }

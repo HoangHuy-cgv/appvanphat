@@ -1,4 +1,5 @@
 import {
+  applyDraftVoucherEdit,
   assertAllocationsWithinAmount,
   assertBlowingMonthOpen,
   listVoucherLines,
@@ -8,16 +9,12 @@ import {
   parseCategoryOf,
   parseVoucherAmount,
   readVoucherRow,
-  replaceVoucherLinesGuarded,
-  updateVoucherDraftFields,
-  updateVoucherLineAmountGuarded,
   type VoucherLineInput,
 } from "../../cash/public.ts";
 import { readCustomer } from "../../catalog/public.ts";
 import {
   isInputError,
   readBody,
-  recordChange,
   staleEditResponse,
   textOrNull,
   type Env,
@@ -268,81 +265,47 @@ export async function updateDraftVoucher(
       return forbidden();
     }
 
-    const moved = await updateVoucherDraftFields(
+    const moved = await applyDraftVoucherEdit(
       env,
       current.id,
       { amount, account, unit, note },
+      nextLines !== null
+        ? { mode: "replace", lines: nextLines }
+        : refundLineAmount !== null
+          ? {
+              mode: "refund",
+              lineId: refundLineAmount.lineId,
+              amount: refundLineAmount.amount,
+            }
+          : { mode: "keep" },
+      [
+        ...(amount !== current.amount
+          ? [
+              {
+                field: "amount",
+                before: String(current.amount),
+                after: String(amount),
+              },
+            ]
+          : []),
+        ...(account !== current.account
+          ? [{ field: "account", before: current.account, after: account }]
+          : []),
+        ...(unit !== current.unit
+          ? [{ field: "unit", before: current.unit, after: unit }]
+          : []),
+        ...(note !== current.note
+          ? [{ field: "note", before: current.note, after: note }]
+          : []),
+        ...(linesChanged
+          ? [{ field: "allocation", before: "previous", after: "edited" }]
+          : []),
+      ],
+      session.actor?.userId ?? null,
       now,
       current.updatedAt,
     );
     if (!moved) return json({ error: "concurrent_edit" }, 409);
-    if (nextLines !== null) {
-      const linesMoved = await replaceVoucherLinesGuarded(
-        env,
-        current.id,
-        nextLines,
-        now,
-        now,
-      );
-      if (!linesMoved) return json({ error: "concurrent_edit" }, 409);
-    }
-    if (refundLineAmount !== null) {
-      const lineMoved = await updateVoucherLineAmountGuarded(
-        env,
-        current.id,
-        refundLineAmount.lineId,
-        refundLineAmount.amount,
-        now,
-        now,
-      );
-      if (!lineMoved) return json({ error: "concurrent_edit" }, 409);
-    }
-
-    if (amount !== current.amount) {
-      await recordChange(env, session.actor, {
-        entity: "cash_voucher",
-        entityId: current.id,
-        field: "amount",
-        before: String(current.amount),
-        after: String(amount),
-      });
-    }
-    if (account !== current.account) {
-      await recordChange(env, session.actor, {
-        entity: "cash_voucher",
-        entityId: current.id,
-        field: "account",
-        before: current.account,
-        after: account,
-      });
-    }
-    if (unit !== current.unit) {
-      await recordChange(env, session.actor, {
-        entity: "cash_voucher",
-        entityId: current.id,
-        field: "unit",
-        before: current.unit,
-        after: unit,
-      });
-    }
-    if (note !== current.note) {
-      await recordChange(env, session.actor, {
-        entity: "cash_voucher",
-        entityId: current.id,
-        field: "note",
-        before: current.note,
-        after: note,
-      });
-    }
-    if (linesChanged) {
-      await recordChange(env, session.actor, {
-        entity: "cash_voucher",
-        entityId: current.id,
-        field: "allocation",
-        before: "previous",
-        after: "edited",
-      });
-    }
 
     const updated = await readVoucherRow(env, current.id);
     if (!updated) throw new MoneyError("voucher_not_found", voucherId);

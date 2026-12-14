@@ -28,6 +28,7 @@ export type LedgerRow = {
   note: string | null;
   createdAt: string;
   createdBy: string;
+  updatedAt: string;
 };
 
 export type BlowingLine = {
