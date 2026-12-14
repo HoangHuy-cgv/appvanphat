@@ -59,7 +59,7 @@ exports[`print sheet goldens > keeps every sheet table at one hundred percent wi
             {
               "boldPrefix": "Tài khoản nhận thanh toán:",
               "secondLinePrefix": "Chủ tài khoản:",
-              "secondLineText": "CÔNG TY TNHH TM SX BAO BÌ VẠN PHÁT.",
+              "secondLineText": "CÔNG TY TNHH SX TM BAO BÌ VẠN PHÁT.",
               "text": "060158384267 – Sacombank CN Bình Chánh, TP.HCM",
             },
           ],
@@ -234,7 +234,7 @@ Chưa VAT",
             {
               "boldPrefix": "Tài khoản nhận thanh toán:",
               "secondLinePrefix": "Chủ tài khoản:",
-              "secondLineText": "CÔNG TY TNHH TM SX BAO BÌ VẠN PHÁT.",
+              "secondLineText": "CÔNG TY TNHH SX TM BAO BÌ VẠN PHÁT.",
               "text": "060158384267 – Sacombank CN Bình Chánh, TP.HCM",
             },
             {
@@ -389,7 +389,7 @@ Chưa VAT",
           "leftLines": [
             {
               "label": "Đơn vị:",
-              "value": "CÔNG TY TNHH TM SX BAO BÌ VẠN PHÁT",
+              "value": "CÔNG TY TNHH SX TM BAO BÌ VẠN PHÁT",
             },
             {
               "label": "Mã số thuế:",
@@ -397,7 +397,7 @@ Chưa VAT",
             },
             {
               "label": "Nhà máy:",
-              "value": "336 Đoàn Nguyễn Tuấn, Hưng Long, Bình Chánh, TP.HCM",
+              "value": "336 Đoàn Nguyễn Tuấn, Xã Hưng Long, TP. Hồ Chí Minh",
             },
             {
               "label": "Đại diện:",
@@ -447,7 +447,7 @@ Chưa VAT",
             },
             {
               "boldPrefix": "Tài khoản nhận thanh toán:",
-              "text": "060158384267 – Sacombank CN Bình Chánh, TP.HCM; Chủ tài khoản: CÔNG TY TNHH TM SX BAO BÌ VẠN PHÁT.",
+              "text": "060158384267 – Sacombank CN Bình Chánh, TP.HCM; Chủ tài khoản: CÔNG TY TNHH SX TM BAO BÌ VẠN PHÁT.",
             },
             {
               "boldPrefix": "Bản quyền & Hiệu lực:",
@@ -728,7 +728,7 @@ Chưa VAT",
           },
           {
             "label": "Chủ tài khoản:",
-            "value": "CÔNG TY TNHH TM SX BAO BÌ VẠN PHÁT.",
+            "value": "CÔNG TY TNHH SX TM BAO BÌ VẠN PHÁT.",
           },
         ],
       },
@@ -883,156 +883,6 @@ Chưa VAT",
     },
   ],
   [
-    "settlement",
-    {
-      "debtSummary": [
-        {
-          "boldValue": true,
-          "label": "Tổng tiền:",
-          "suffix": "(đã gồm VAT)",
-          "value": "37.098.000 đ",
-        },
-        {
-          "label": "Đã thu:",
-          "value": "20.000.000 đ",
-        },
-        {
-          "boldValue": true,
-          "label": "Còn phải thu:",
-          "value": "17.098.000 đ",
-        },
-      ],
-      "filename": "DH-2612-001-bien-ban-doi-soat-cong-no.pdf",
-      "infoBlocks": [
-        {
-          "kind": "kv",
-          "rows": [
-            {
-              "boldValue": true,
-              "label": "Bên mua:",
-              "value": "Khách Hàng Kiểm Thử",
-            },
-            {
-              "boldValue": true,
-              "label": "Mã đơn hàng:",
-              "value": "DH-2612-001",
-            },
-          ],
-        },
-      ],
-      "pageSetup": "a4-portrait",
-      "showLetterhead": true,
-      "showWatermark": true,
-      "signatures": {
-        "items": [
-          {
-            "hint": "(Ký, ghi rõ họ tên & đóng dấu)",
-            "role": "ĐẠI DIỆN BÊN MUA",
-          },
-          {
-            "hint": "(Ký, ghi rõ họ tên & đóng dấu)",
-            "role": "ĐẠI DIỆN BÊN BÁN",
-          },
-        ],
-        "layout": "columns",
-      },
-      "subtitleSpans": [
-        {
-          "text": "Mã đơn hàng: ",
-        },
-        {
-          "bold": true,
-          "text": "DH-2612-001",
-        },
-        {
-          "text": "   |   Ngày lập: ",
-        },
-        {
-          "bold": true,
-          "text": "06/12/2026",
-        },
-      ],
-      "table": {
-        "columns": [
-          {
-            "align": "center",
-            "header": "STT",
-            "widthPct": 5,
-          },
-          {
-            "align": "left",
-            "header": "Nội Dung & Quy Cách Sản Xuất",
-            "widthPct": 42,
-          },
-          {
-            "align": "center",
-            "header": "ĐVT",
-            "widthPct": 8,
-          },
-          {
-            "align": "right",
-            "header": "Số Lượng
-(Dự Kiến)",
-            "widthPct": 14,
-          },
-          {
-            "align": "right",
-            "header": "Giá
-Chưa VAT",
-            "widthPct": 14,
-          },
-          {
-            "align": "right",
-            "header": "Thành Tiền
-Chưa VAT",
-            "widthPct": 17,
-          },
-        ],
-        "rows": [
-          [
-            "1",
-            {
-              "title": "Túi màng ghép kiểm thử",
-            },
-            "túi",
-            "2.100",
-            "13.500",
-            "27.000.000",
-          ],
-          [
-            "2",
-            {
-              "title": "Trục in ống đồng 3 màu",
-            },
-            "trục",
-            "3",
-            "2.000.000",
-            "6.000.000",
-          ],
-        ],
-        "tfootRows": [
-          {
-            "label": "Tổng Tiền Hàng Chưa VAT:",
-            "value": "33.000.000",
-          },
-          {
-            "label": "Thuế GTGT (8%):",
-            "value": "4.098.000",
-          },
-          {
-            "highlightGrand": true,
-            "label": "Tổng Cộng Thanh Toán:",
-            "value": "37.098.000",
-          },
-        ],
-      },
-      "title": "BIÊN BẢN ĐỐI SOÁT CÔNG NỢ",
-      "wordsLine": {
-        "text": "Ba mươi bảy triệu không trăm chín mươi tám nghìn đồng.",
-      },
-    },
-  ],
-  [
     "delivery",
     {
       "compactChrome": true,
@@ -1049,7 +899,7 @@ Chưa VAT",
             {
               "boldValue": true,
               "label": "Kho xuất hàng:",
-              "value": "Kho Bình Chánh — 336 Đoàn Nguyễn Tuấn, Xã Hưng Long, H. Bình Chánh, TP.HCM",
+              "value": "336 Đoàn Nguyễn Tuấn, Xã Hưng Long, TP. Hồ Chí Minh",
             },
           ],
         },
@@ -1211,7 +1061,7 @@ exports[`print sheet goldens > keeps quotation totals anchored to the goods plus
         {
           "boldPrefix": "Tài khoản nhận thanh toán:",
           "secondLinePrefix": "Chủ tài khoản:",
-          "secondLineText": "CÔNG TY TNHH TM SX BAO BÌ VẠN PHÁT.",
+          "secondLineText": "CÔNG TY TNHH SX TM BAO BÌ VẠN PHÁT.",
           "text": "060158384267 – Sacombank CN Bình Chánh, TP.HCM",
         },
       ],

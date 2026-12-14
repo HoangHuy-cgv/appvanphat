@@ -22,7 +22,6 @@ export type PdfSheetFilenameKind =
   | "production"
   | "payment_request"
   | "delivery"
-  | "settlement"
   | "partner_statement"
   | "purchase"
   | "receipt"
@@ -297,7 +296,6 @@ const FILENAME_SLUG: Record<PdfSheetFilenameKind, string> = {
   production: "lenh-san-xuat",
   payment_request: "thong-bao-thanh-toan",
   delivery: "phieu-xuat-kho",
-  settlement: "bien-ban-doi-soat-cong-no",
   partner_statement: "doi-soat-cong-no",
   purchase: "don-mua-hang",
   receipt: "phieu-nhap-kho",

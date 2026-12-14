@@ -1,6 +1,7 @@
 import {
   BANK,
   capitalizeWords,
+  COMPANY,
   fmtVND,
   formatDocumentDate,
   HUONG_A_A4_TYPOGRAPHY,
@@ -98,10 +99,10 @@ export function partnerDebtStatementSpec(
     subtitleSpans: [{ text: `Tính đến ngày ${date} • Đơn vị tính: VNĐ` }],
     titleAlign: "split",
     splitHeader: {
-      leftTitle: "CÔNG TY TNHH SX TM BAO BÌ VẠN PHÁT",
+      leftTitle: COMPANY.name,
       leftLines: [
-        `MST: 0314587660 · Hotline: 0941.201.949 · baobivanphat.com`,
-        "336 Đoàn Nguyễn Tuấn, Xã Hưng Long, TP. Hồ Chí Minh",
+        `MST: ${COMPANY.taxId} · Hotline: ${COMPANY.hotline} · ${COMPANY.web}`,
+        COMPANY.address,
       ],
     },
     showWatermark: true,

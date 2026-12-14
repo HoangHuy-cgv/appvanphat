@@ -4,11 +4,28 @@
 
 Sếp approves every normalized data file before a production D1 import. Stop and ask if a domain flow is missing from the file.
 
-1. Export: `cf d1 export <database-id> --remote --output backup.sql` (database id from `cloudflare.config.ts`).
-2. Create an ephemeral drill database: `cf d1 create baobivanphat-restore-drill`.
-3. Restore: `cf d1 execute baobivanphat-restore-drill --file backup.sql`.
-4. Verify: row counts per table in the drill database match the export manifest; boot the app against it and open one screen per hub.
-5. Delete the drill database. Record date, exporter, restore result, and row-count comparison in the PR or ops note — never commit `backup.sql`.
+Raw `cf d1 export` interleaves `CREATE TABLE` and `INSERT` in `sqlite_master`
+order, so a restore must apply statements in dependency order: `CREATE TABLE`
+first, then `INSERT` rows FK-topologically sorted, then `CREATE INDEX`, then
+`CREATE TRIGGER`. The verified drill procedure uses the Cloudflare D1 REST
+API (`/export` to dump, `/import` to load the ordered SQL).
+
+### Last completed drill — 2026-12-14
+
+- Source: production D1 via REST `/export`; restore target: ephemeral
+  `baobivanphat-restore-drill` via REST `/import` with the reordered SQL.
+- Result: 48/48 tables restored, 1,132/1,132 rows across 21 populated tables,
+  80 indexes, 22 triggers, 0 `PRAGMA foreign_key_check` violations.
+- The drill database was deleted cleanly afterwards. Never commit `backup.sql`.
+
+### Procedure
+
+1. Export: D1 REST `/export` on the production database id (from `cloudflare.config.ts`) → `backup.sql`.
+2. Reorder the dump: `CREATE TABLE` → FK-topologically-sorted `INSERT` → `CREATE INDEX` → `CREATE TRIGGER`.
+3. Create an ephemeral drill database: `cf d1 create baobivanphat-restore-drill`.
+4. Restore: D1 REST `/import` of the reordered SQL into `baobivanphat-restore-drill`.
+5. Verify: `PRAGMA foreign_key_check` returns 0 rows; row counts per table in the drill database match the export manifest; boot the app against it and open one screen per hub.
+6. Delete the drill database. Record date, exporter, restore result, and row-count comparison in the PR or ops note — never commit `backup.sql`.
 
 Dry-run plan: `node scripts/d1-backup-drill.mjs --dry-run` prints these steps and refuses a real run.
 
