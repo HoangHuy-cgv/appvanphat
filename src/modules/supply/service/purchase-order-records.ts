@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 
-import type { Env } from "../../platform/public.ts";
+import { resultRows, type Env } from "../../platform/public.ts";
 import {
   purchaseOrderAmount,
   purchaseOrderState,
@@ -122,6 +122,198 @@ function assemble(
   };
 }
 
+type PurchaseOrderRawRow = {
+  id: string;
+  code: string;
+  origin: string;
+  sales_order_id: string | null;
+  supplier_id: string;
+  unit: string;
+  vat_rate: number;
+  invoiced: number;
+  invoice_number: string | null;
+  note: string | null;
+  closed_at: number | null;
+  cancelled_at: number | null;
+  created_by: string;
+  created_at: number;
+  updated_at: number;
+};
+
+type PurchaseOrderLineRawRow = {
+  id: string;
+  purchase_order_id: string;
+  position: number;
+  kind: string;
+  material_id: string | null;
+  product_id: string | null;
+  sales_order_line_id: string | null;
+  name: string;
+  full_name: string | null;
+  unit: string;
+  quantity_micros: number;
+  unit_price: number;
+  created_at: number;
+  updated_at: number;
+};
+
+type ReceiptRawRow = {
+  id: string;
+  code: string;
+  purchase_order_id: string;
+  state: string;
+  is_return: number;
+  return_against: string | null;
+  return_reason: string | null;
+  proof_photo_key: string | null;
+  note: string | null;
+  created_by: string;
+  posted_by: string | null;
+  posted_at: number | null;
+  created_at: number;
+  updated_at: number;
+};
+
+type ReceiptLineRawRow = {
+  id: string;
+  receipt_id: string;
+  purchase_order_line_id: string;
+  quantity_micros: number;
+  created_at: number;
+};
+
+function instantOf(value: number): Date {
+  return new Date(Number(value) * 1000);
+}
+
+function nullableInstantOf(value: number | null): Date | null {
+  return value === null ? null : instantOf(value);
+}
+
+function orderRowOf(row: PurchaseOrderRawRow): OrderRow {
+  return {
+    id: row.id,
+    code: row.code,
+    origin: row.origin,
+    salesOrderId: row.sales_order_id,
+    supplierId: row.supplier_id,
+    unit: row.unit,
+    vatRate: Number(row.vat_rate),
+    invoiced: Number(row.invoiced) === 1,
+    invoiceNumber: row.invoice_number,
+    note: row.note,
+    closedAt: nullableInstantOf(row.closed_at),
+    cancelledAt: nullableInstantOf(row.cancelled_at),
+    createdBy: row.created_by,
+    createdAt: instantOf(row.created_at),
+    updatedAt: instantOf(row.updated_at),
+  };
+}
+
+function lineRowOf(row: PurchaseOrderLineRawRow): LineRow {
+  return {
+    id: row.id,
+    purchaseOrderId: row.purchase_order_id,
+    position: Number(row.position),
+    kind: row.kind,
+    materialId: row.material_id,
+    productId: row.product_id,
+    salesOrderLineId: row.sales_order_line_id,
+    name: row.name,
+    fullName: row.full_name,
+    unit: row.unit,
+    quantityMicros: Number(row.quantity_micros),
+    unitPrice: Number(row.unit_price),
+    createdAt: instantOf(row.created_at),
+    updatedAt: instantOf(row.updated_at),
+  };
+}
+
+function receiptRowOf(row: ReceiptRawRow): ReceiptRow {
+  return {
+    id: row.id,
+    code: row.code,
+    purchaseOrderId: row.purchase_order_id,
+    state: row.state,
+    isReturn: Number(row.is_return) === 1,
+    returnAgainst: row.return_against,
+    returnReason: row.return_reason,
+    proofPhotoKey: row.proof_photo_key,
+    note: row.note,
+    createdBy: row.created_by,
+    postedBy: row.posted_by,
+    postedAt: nullableInstantOf(row.posted_at),
+    createdAt: instantOf(row.created_at),
+    updatedAt: instantOf(row.updated_at),
+  };
+}
+
+function receiptLineRowOf(row: ReceiptLineRawRow): ReceiptLineRow {
+  return {
+    id: row.id,
+    receiptId: row.receipt_id,
+    purchaseOrderLineId: row.purchase_order_line_id,
+    quantityMicros: Number(row.quantity_micros),
+    createdAt: instantOf(row.created_at),
+  };
+}
+
+export type PurchaseOrderReadStatements = {
+  orders: D1PreparedStatement;
+  lines: D1PreparedStatement;
+  receipts: D1PreparedStatement;
+  receiptLines: D1PreparedStatement;
+};
+
+export function purchaseOrderReadStatements(
+  env: Env,
+): PurchaseOrderReadStatements {
+  return {
+    orders: env.DB.prepare(
+      "select id, code, origin, sales_order_id, supplier_id, unit, vat_rate, invoiced, invoice_number, note, " +
+        "closed_at, cancelled_at, created_by, created_at, updated_at from purchase_order",
+    ),
+    lines: env.DB.prepare(
+      "select id, purchase_order_id, position, kind, material_id, product_id, sales_order_line_id, name, full_name, " +
+        "unit, quantity_micros, unit_price, created_at, updated_at from purchase_order_line",
+    ),
+    receipts: env.DB.prepare(
+      "select id, code, purchase_order_id, state, is_return, return_against, return_reason, proof_photo_key, " +
+        "note, created_by, posted_by, posted_at, created_at, updated_at from receipt",
+    ),
+    receiptLines: env.DB.prepare(
+      "select id, receipt_id, purchase_order_line_id, quantity_micros, created_at from receipt_line",
+    ),
+  };
+}
+
+export function purchaseOrderRecordsFromStatements(input: {
+  orders: unknown;
+  lines: unknown;
+  receipts: unknown;
+  receiptLines: unknown;
+}): PurchaseOrderRecord[] {
+  const orders = resultRows<PurchaseOrderRawRow>(input.orders).map(orderRowOf);
+  const lines = resultRows<PurchaseOrderLineRawRow>(input.lines).map(lineRowOf);
+  const receiptLines = resultRows<ReceiptLineRawRow>(input.receiptLines).map(
+    receiptLineRowOf,
+  );
+  const receipts = resultRows<ReceiptRawRow>(input.receipts).map((row) =>
+    toReceipt(receiptRowOf(row), receiptLines),
+  );
+  return orders
+    .map((order) =>
+      assemble(
+        order,
+        lines,
+        receipts.filter((entry) => entry.purchaseOrderId === order.id),
+      ),
+    )
+    .sort(
+      (left, right) => right.createdAt.getTime() - left.createdAt.getTime(),
+    );
+}
+
 async function loadRecords(
   env: Env,
   orders: readonly OrderRow[],
@@ -167,11 +359,19 @@ async function loadRecords(
 export async function listPurchaseOrderRecords(
   env: Env,
 ): Promise<PurchaseOrderRecord[]> {
-  const orders = await dbFor(env).select().from(purchaseOrder).all();
-  const records = await loadRecords(env, orders);
-  return records.sort(
-    (left, right) => right.createdAt.getTime() - left.createdAt.getTime(),
-  );
+  const statements = purchaseOrderReadStatements(env);
+  const results = await env.DB.batch([
+    statements.orders,
+    statements.lines,
+    statements.receipts,
+    statements.receiptLines,
+  ]);
+  return purchaseOrderRecordsFromStatements({
+    orders: results[0],
+    lines: results[1],
+    receipts: results[2],
+    receiptLines: results[3],
+  });
 }
 
 export async function readPurchaseOrderRecord(

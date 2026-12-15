@@ -32,11 +32,12 @@ export type SalesData =
 export async function salesLoader({
   request,
 }: LoaderFunctionArgs): Promise<SalesData | Response> {
-  const me = await readScreenMe("sales");
-  if (me === null) return { allowed: false };
-  const screenResponse = await apiFetch("/api/sales/screen");
+  const [me, screenResponse] = await Promise.all([
+    readScreenMe("sales"),
+    apiFetch("/api/sales/screen"),
+  ]);
   if (screenResponse.status === 401) return redirect("/sign-in");
-  if (screenResponse.status === 403) return { allowed: false };
+  if (me === null || screenResponse.status === 403) return { allowed: false };
   const screenBody = await readJson<SalesScreenBody>(screenResponse);
 
   const requestedOrderId = new URL(request.url).searchParams.get("open");

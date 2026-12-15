@@ -11,7 +11,10 @@ export {
   findReceiptByPhotoKey,
   listPurchaseOrderRecords,
   livePurchaseOrdersForSalesOrders,
+  purchaseOrderReadStatements,
+  purchaseOrderRecordsFromStatements,
   readPurchaseOrderRecord,
+  type PurchaseOrderReadStatements,
 } from "./purchase-order-records.ts";
 export {
   cancelPurchaseOrderRecord,
