@@ -7,6 +7,7 @@ export const MEDIA_RETENTION_DAYS_MIN = 30;
 export const DESIGN_FILE_RETENTION_DAYS = 1095;
 
 const DESIGN_FILE_KEY_PREFIX = "design-file-";
+const R2_DELETE_BATCH_SIZE = 1000;
 
 export function isDesignFileKey(value: string): boolean {
   return value.startsWith(DESIGN_FILE_KEY_PREFIX);
@@ -64,17 +65,26 @@ export async function purgeExpiredMedia(
     const page = await env.MEDIA.list(
       cursor === undefined ? undefined : { cursor },
     );
+    const expiredKeys: string[] = [];
     for (const object of page.objects) {
       checked += 1;
       const expired =
         object.uploaded.getTime() <
         (isDesignFileKey(object.key) ? designCutoff : cutoff);
       if (expired) {
-        await env.MEDIA.delete(object.key);
-        deleted += 1;
+        expiredKeys.push(object.key);
       } else {
         kept += 1;
       }
+    }
+    for (
+      let index = 0;
+      index < expiredKeys.length;
+      index += R2_DELETE_BATCH_SIZE
+    ) {
+      const chunk = expiredKeys.slice(index, index + R2_DELETE_BATCH_SIZE);
+      await env.MEDIA.delete(chunk);
+      deleted += chunk.length;
     }
     if (page.truncated !== true || page.cursor === undefined) break;
     cursor = page.cursor;

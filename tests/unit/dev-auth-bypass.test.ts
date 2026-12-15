@@ -79,4 +79,28 @@ describe("dev auth bypass", () => {
       await expect(response.json()).resolves.toEqual({ error: "not_dev" });
     }
   });
+
+  it("hardens production routing, placement, and observability", () => {
+    const make = config as unknown as (context: {
+      mode: string | undefined;
+    }) => {
+      worker: {
+        workersDev?: boolean;
+        previewUrls?: boolean;
+        placement?: { mode: string };
+        observability?: {
+          enabled?: boolean;
+          redactQueryString?: boolean;
+          issues?: { enabled?: boolean };
+        };
+      };
+    };
+    const { worker } = make({ mode: "production" });
+    expect(worker.workersDev).toBe(false);
+    expect(worker.previewUrls).toBe(false);
+    expect(worker.placement).toEqual({ mode: "smart" });
+    expect(worker.observability?.enabled).toBe(true);
+    expect(worker.observability?.redactQueryString).toBe(true);
+    expect(worker.observability?.issues?.enabled).toBe(true);
+  });
 });

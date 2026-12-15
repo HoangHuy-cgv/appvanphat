@@ -17,15 +17,17 @@ type StoredObject = { uploaded: Date };
 function mockEnv(
   objects: Record<string, StoredObject>,
   deleted: string[],
+  options?: { pageSize?: number; deleteBatches?: string[][] },
 ): Env {
+  const pageSize = options?.pageSize ?? 2;
   return {
     MEDIA: {
-      async list(options?: { cursor?: string }) {
+      async list(listOptions?: { cursor?: string }) {
         const keys = Object.keys(objects).sort();
         const start =
-          options?.cursor === undefined ? 0 : Number(options.cursor);
-        const page = keys.slice(start, start + 2);
-        const next = start + 2;
+          listOptions?.cursor === undefined ? 0 : Number(listOptions.cursor);
+        const page = keys.slice(start, start + pageSize);
+        const next = start + pageSize;
         return {
           objects: page.map((key) => ({
             key,
@@ -35,8 +37,10 @@ function mockEnv(
           cursor: next < keys.length ? String(next) : undefined,
         };
       },
-      async delete(key: string) {
-        deleted.push(key);
+      async delete(keys: string | string[]) {
+        const list = Array.isArray(keys) ? keys : [keys];
+        options?.deleteBatches?.push(list);
+        deleted.push(...list);
       },
     },
   } as unknown as Env;
@@ -156,5 +160,40 @@ describe("purgeExpiredMedia", () => {
       "return-photo-22222222-2222-4222-8222-222222222222.png",
     ]);
     expect(summary).toMatchObject({ checked: 2, deleted: 1, kept: 1 });
+  });
+
+  it("batches multiple expired objects per page into a single R2 delete call", async () => {
+    const deleted: string[] = [];
+    const deleteBatches: string[][] = [];
+    const env = mockEnv(
+      {
+        "old-a": { uploaded: new Date(now - 800 * DAY) },
+        "old-b": { uploaded: new Date(now - 750 * DAY) },
+        "old-c": { uploaded: new Date(now - 740 * DAY) },
+        "fresh-a": { uploaded: new Date(now - 10 * DAY) },
+      },
+      deleted,
+      { pageSize: 10, deleteBatches },
+    );
+    const summary = await purgeExpiredMedia(env, { retentionDays: 730, now });
+    expect(deleteBatches).toEqual([["old-a", "old-b", "old-c"]]);
+    expect(deleted).toEqual(["old-a", "old-b", "old-c"]);
+    expect(summary).toMatchObject({ checked: 4, deleted: 3, kept: 1 });
+  });
+
+  it("chunks batched deletes at 1,000 keys per R2 delete call", async () => {
+    const deleted: string[] = [];
+    const deleteBatches: string[][] = [];
+    const objects: Record<string, StoredObject> = {};
+    for (let index = 0; index < 1005; index += 1) {
+      objects[`old-${String(index).padStart(4, "0")}`] = {
+        uploaded: new Date(now - 800 * DAY),
+      };
+    }
+    const env = mockEnv(objects, deleted, { pageSize: 2000, deleteBatches });
+    const summary = await purgeExpiredMedia(env, { retentionDays: 730, now });
+    expect(deleteBatches.map((batch) => batch.length)).toEqual([1000, 5]);
+    expect(deleted).toHaveLength(1005);
+    expect(summary).toMatchObject({ checked: 1005, deleted: 1005, kept: 0 });
   });
 });
