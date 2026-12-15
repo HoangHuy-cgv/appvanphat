@@ -1,5 +1,11 @@
-import { Fragment, useRef, useState, type ReactNode } from "react";
-import { Form, useNavigation, useSearchParams } from "react-router";
+import {
+  Fragment,
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type ReactNode,
+} from "react";
+import { useNavigation, useSearchParams, useSubmit } from "react-router";
 
 import type { Role } from "../../access/public.ts";
 import {
@@ -8,7 +14,6 @@ import {
   Drawer,
   ExportCsvButton,
   formatTableMoney,
-  InlineField,
   Modal,
   Pagination,
   PdfPreviewModal,
@@ -25,7 +30,12 @@ import type { OrderView, ProductGroup } from "../model/order.ts";
 import { labelFor } from "../../../labels/index.ts";
 import { OrderActions } from "./OrderActions.tsx";
 import { OrderEdit, OrderFormBody } from "./OrderEdit.tsx";
-import { designFileUrl, isDesignPdf, useDesignUpload } from "./MediaThumb.tsx";
+import {
+  DesignUploadFrame,
+  designFileUrl,
+  isDesignPdf,
+  useDesignUpload,
+} from "./MediaThumb.tsx";
 import {
   OrderWorkspacePanel,
   type DrawerSubView,
@@ -130,107 +140,16 @@ function AlertBox({ alert }: { alert: FrameAlert }) {
   );
 }
 
-function OrderThumbContent({
-  designFileKey,
-}: {
-  designFileKey: string | null;
-}) {
-  const [imgFailed, setImgFailed] = useState(false);
-
-  if (!designFileKey) {
-    return (
-      <span className="order-thumb__name">
-        {labelFor("field", "design_file_empty")}
-      </span>
-    );
+function clipboardFile(data: DataTransfer | null): File | null {
+  if (data === null) return null;
+  for (const item of Array.from(data.items)) {
+    if (item.kind !== "file") continue;
+    if (!item.type.startsWith("image/") && item.type !== "application/pdf")
+      continue;
+    const file = item.getAsFile();
+    if (file) return file;
   }
-
-  if (isDesignPdf(designFileKey)) {
-    return (
-      <>
-        <svg
-          viewBox="0 0 40 50"
-          width="32"
-          height="40"
-          className="order-thumb__pouch"
-          aria-hidden="true"
-        >
-          <rect
-            x="4"
-            y="3"
-            width="32"
-            height="44"
-            rx="4"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-          />
-          <path
-            d="M12 18 H28 M12 26 H28 M12 34 H22"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-          />
-        </svg>
-        <span className="order-thumb__name">{designFileKey}</span>
-      </>
-    );
-  }
-
-  if (!imgFailed) {
-    return (
-      <>
-        <img
-          src={designFileUrl(designFileKey)}
-          alt={designFileKey}
-          className="order-thumb__img"
-          onError={() => setImgFailed(true)}
-        />
-        <span className="order-thumb__name">{designFileKey}</span>
-      </>
-    );
-  }
-
-  return (
-    <>
-      <svg
-        viewBox="0 0 48 64"
-        width="34"
-        height="46"
-        className="order-thumb__pouch"
-        aria-hidden="true"
-      >
-        <rect
-          x="6"
-          y="4"
-          width="36"
-          height="56"
-          rx="4"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-        />
-        <line
-          x1="6"
-          y1="14"
-          x2="42"
-          y2="14"
-          stroke="currentColor"
-          strokeWidth="1"
-          strokeDasharray="3 2"
-        />
-        <circle
-          cx="24"
-          cy="34"
-          r="8"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.2"
-        />
-      </svg>
-      <span className="order-thumb__name">{designFileKey}</span>
-    </>
-  );
+  return null;
 }
 
 function SalesExport({ rows }: { rows: readonly OrderRowView[] }) {
@@ -358,14 +277,31 @@ export function SalesFrame({
   );
   const [createGroup, setCreateGroup] = useState<ProductGroup | null>(null);
   const [editDraft, setEditDraft] = useState<EditDraft | null>(null);
-  const [designEdit, setDesignEdit] = useState(false);
-  const [designKeyInput, setDesignKeyInput] = useState("");
   const [zoomKey, setZoomKey] = useState<string | null>(null);
+  const submit = useSubmit();
+  const activeOrderRef = useRef<OrderView | null>(null);
   const {
     uploading: uploadingDesign,
     uploadError: uploadDesignError,
-    handleFile: handleDesignUpload,
-  } = useDesignUpload(setDesignKeyInput);
+    handleFile: handleViewDesignFile,
+  } = useDesignUpload((key) => {
+    const order = activeOrderRef.current;
+    if (order === null) return;
+    const data = new FormData();
+    data.set("intent", "design");
+    data.set("id", order.id);
+    data.set("orderId", order.id);
+    data.set("key", key);
+    submit(data, { method: "post" });
+  });
+  const createDesignUpload = useDesignUpload((key) => {
+    setCreateDraft((current) => ({ ...current, designFileKey: key }));
+  });
+  const editDesignUpload = useDesignUpload((key) => {
+    setEditDraft((current) =>
+      current === null ? null : { ...current, designFileKey: key },
+    );
+  });
 
   const [workspaceState, setWorkspaceState] = useState<{
     orderId: string;
@@ -431,8 +367,6 @@ export function SalesFrame({
         actionData.intent === "unlink-pt"
       ) {
         setSubView(null);
-      } else if (actionData.intent === "design") {
-        setDesignEdit(false);
       }
       if (actionData.workspace) {
         setWorkspaceState({
@@ -470,7 +404,6 @@ export function SalesFrame({
     viewSeq,
     setDrawer,
     setSubView,
-    setDesignEdit,
     setZoomKey,
     setWorkspaceState,
     setHistoryState,
@@ -495,6 +428,11 @@ export function SalesFrame({
     drawer.kind === "view" || drawer.kind === "edit"
       ? (displayOrders.find((entry) => entry.id === drawer.orderId) ?? null)
       : null;
+  activeOrderRef.current = activeOrder;
+  const activeDesignEditable =
+    activeOrder !== null &&
+    activeOrder.printed &&
+    viewActions(activeOrder, actions).design;
   const activeAlert = frameAlert(actionData, drawer);
   const placedActive = activeOrder ? placeOrder(activeOrder) : null;
   const activeWorkspace =
@@ -520,8 +458,23 @@ export function SalesFrame({
       ? receiptToggle.open
       : placedActive?.face === "pending_deposit";
 
+  function handlePaste(event: ClipboardEvent<HTMLDivElement>): void {
+    const file = clipboardFile(event.clipboardData);
+    if (file === null) return;
+    if (drawer.kind === "view" && activeDesignEditable) {
+      event.preventDefault();
+      void handleViewDesignFile(file);
+    } else if (drawer.kind === "create") {
+      event.preventDefault();
+      void createDesignUpload.handleFile(file);
+    } else if (drawer.kind === "edit" && editDraft !== null) {
+      event.preventDefault();
+      void editDesignUpload.handleFile(file);
+    }
+  }
+
   return (
-    <div className="page page--sales">
+    <div className="page page--sales" onPaste={handlePaste}>
       <div className="catalog-toolbar">
         <h1 className="page__title sr-only" data-testid="sales-title">
           {labelFor("screen", "sales")}
@@ -779,6 +732,11 @@ export function SalesFrame({
           }}
           alert={activeAlert}
           pending={pending}
+          designUploading={createDesignUpload.uploading}
+          designUploadError={createDesignUpload.uploadError}
+          onDesignUpload={(file) => {
+            void createDesignUpload.handleFile(file);
+          }}
           onCancel={() => setDrawer({ kind: "closed" })}
         />
       </Drawer>
@@ -803,6 +761,11 @@ export function SalesFrame({
             products={products}
             alert={activeAlert}
             pending={pending}
+            designUploading={editDesignUpload.uploading}
+            designUploadError={editDesignUpload.uploadError}
+            onDesignUpload={(file) => {
+              void editDesignUpload.handleFile(file);
+            }}
             onDraft={setEditDraft}
             onCancel={() => {
               if (activeOrder)
@@ -944,41 +907,21 @@ export function SalesFrame({
                 pending={pending}
               />
 
-              {activeOrder.note ? (
-                <div className="order-note-inline">
-                  <strong>Ghi chú:</strong>
-                  <span>{activeOrder.note}</span>
-                </div>
-              ) : null}
-
               <div className="order-summary">
                 {activeOrder.printed ? (
                   <div className="sales-design-col">
-                    <button
-                      type="button"
-                      className="order-thumb"
-                      onClick={() => {
-                        if (activeOrder.designFileKey)
-                          setZoomKey(activeOrder.designFileKey);
+                    <DesignUploadFrame
+                      key={activeOrder.id}
+                      designFileKey={activeOrder.designFileKey}
+                      editable={activeDesignEditable}
+                      uploading={uploadingDesign}
+                      uploadError={uploadDesignError}
+                      disabled={pending}
+                      onFile={(file) => {
+                        void handleViewDesignFile(file);
                       }}
-                    >
-                      <OrderThumbContent
-                        key={activeOrder.designFileKey ?? "empty"}
-                        designFileKey={activeOrder.designFileKey}
-                      />
-                    </button>
-                    {viewActions(activeOrder, actions).design ? (
-                      <button
-                        type="button"
-                        className="sales-inline-link sales-design-col__action"
-                        onClick={() => {
-                          setDesignKeyInput(activeOrder.designFileKey ?? "");
-                          setDesignEdit((open) => !open);
-                        }}
-                      >
-                        {designEdit ? labelFor("action", "close") : "Đổi tệp"}
-                      </button>
-                    ) : null}
+                      onZoom={(key) => setZoomKey(key)}
+                    />
                   </div>
                 ) : (
                   <div />
@@ -1029,49 +972,6 @@ export function SalesFrame({
                 </div>
               </div>
 
-              {designEdit && activeOrder.printed ? (
-                <Form method="post" className="sales-inline-form">
-                  <input type="hidden" name="intent" value="design" />
-                  <input type="hidden" name="id" value={activeOrder.id} />
-                  <input type="hidden" name="orderId" value={activeOrder.id} />
-                  <InlineField>
-                    <input
-                      type="text"
-                      name="key"
-                      className="inline-field__input"
-                      aria-label="Khóa tệp thiết kế mới"
-                      value={designKeyInput}
-                      onChange={(event) =>
-                        setDesignKeyInput(event.target.value)
-                      }
-                    />
-                  </InlineField>
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp,application/pdf"
-                    aria-label="Tải file thiết kế"
-                    data-testid="sales-design-upload"
-                    disabled={uploadingDesign}
-                    onChange={(event) => {
-                      void handleDesignUpload(event.target.files?.[0]);
-                      event.target.value = "";
-                    }}
-                  />
-                  {uploadDesignError === null ? null : (
-                    <span className="strip strip--danger" role="alert">
-                      {uploadDesignError}
-                    </span>
-                  )}
-                  <button
-                    type="submit"
-                    className="button button--primary"
-                    disabled={pending}
-                  >
-                    Lưu tệp
-                  </button>
-                </Form>
-              ) : null}
-
               <OrderWorkspacePanel
                 key={`${activeOrder.id}:${activeOrder.state}:${activeOrder.orderPaid}:${activeOrder.orderReceivable}`}
                 order={activeOrder}
@@ -1081,6 +981,16 @@ export function SalesFrame({
                 pending={pending}
                 onSubView={setSubView}
               />
+
+              {activeOrder.note ? (
+                <div
+                  className="order-note-inline"
+                  data-testid="sales-order-note"
+                >
+                  <strong>Ghi chú:</strong>
+                  <span>{activeOrder.note}</span>
+                </div>
+              ) : null}
 
               <details className="sales-details">
                 <summary className="sales-details__title">

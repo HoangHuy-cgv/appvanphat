@@ -1,13 +1,8 @@
 import { Fragment } from "react";
 
 import { labelFor } from "../../../labels/index.ts";
-import { InlineField } from "../../platform/public.ts";
 import type { OrderType } from "../model/order.ts";
-import {
-  designFileUrl,
-  isDesignPdf,
-  isStoredDesignFile,
-} from "./MediaThumb.tsx";
+import { DesignUploadFrame } from "./MediaThumb.tsx";
 import type { MoneyLine } from "./frame.ts";
 
 type OrderPaySheetProps = {
@@ -18,7 +13,7 @@ type OrderPaySheetProps = {
   uploadDesignError: string | null;
   pending: boolean;
   previewLines: MoneyLine[];
-  onDesignInput: (key: string) => void;
+  onDesignClear: () => void;
   onDesignUpload: (file: File | undefined) => void;
 };
 
@@ -30,69 +25,27 @@ export function OrderPaySheet({
   uploadDesignError,
   pending,
   previewLines,
-  onDesignInput,
+  onDesignClear,
   onDesignUpload,
 }: OrderPaySheetProps) {
   return (
     <div className="order-pay-sheet">
       {!isNoPrint ? (
         <div className="order-design-box">
-          <div className="order-thumb" aria-label="Tệp thiết kế">
-            {designFileKey ? (
-              <span>{designFileKey}</span>
-            ) : (
-              <span className="sales-hint">
-                {orderType === "reprint"
-                  ? "Tái bản: tự lấy tệp đơn trước"
-                  : labelFor("field", "design_file_empty")}
-              </span>
-            )}
-          </div>
-          <InlineField>
-            <input
-              type="text"
-              className="inline-field__input"
-              aria-label="Tệp thiết kế"
-              data-testid="sales-design-input"
-              placeholder="Khóa tệp thiết kế (vd: mau-a.png)"
-              value={designFileKey}
-              onChange={(event) => onDesignInput(event.target.value)}
-            />
-          </InlineField>
-          <input
-            type="file"
-            accept="image/png,image/jpeg,image/webp,application/pdf"
-            aria-label="Tải file thiết kế"
-            data-testid="sales-design-upload"
-            disabled={uploadingDesign || pending}
-            onChange={(event) => {
-              void onDesignUpload(event.target.files?.[0]);
-              event.target.value = "";
-            }}
+          <DesignUploadFrame
+            designFileKey={designFileKey === "" ? null : designFileKey}
+            editable
+            uploading={uploadingDesign}
+            uploadError={uploadDesignError}
+            disabled={pending}
+            emptyHint={
+              orderType === "reprint"
+                ? "Tái bản: tự lấy tệp đơn trước"
+                : labelFor("field", "design_file_empty")
+            }
+            onFile={onDesignUpload}
+            onClear={onDesignClear}
           />
-          {uploadDesignError === null ? null : (
-            <span className="strip strip--danger" role="alert">
-              {uploadDesignError}
-            </span>
-          )}
-          {isStoredDesignFile(designFileKey) ? (
-            isDesignPdf(designFileKey) ? (
-              <a
-                className="sales-inline-link"
-                href={designFileUrl(designFileKey)}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Mở file
-              </a>
-            ) : (
-              <img
-                src={designFileUrl(designFileKey)}
-                alt="Ảnh thiết kế"
-                className="quote-media-preview-img"
-              />
-            )
-          ) : null}
         </div>
       ) : (
         <div />

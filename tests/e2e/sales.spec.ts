@@ -31,6 +31,55 @@ async function captureEvidence(page: Page, name: string): Promise<void> {
   );
 }
 
+const DESIGN_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9AAAABJRU5ErkJggg==",
+  "base64",
+);
+
+async function uploadDesign(page: Page, name = "mockup.png"): Promise<string> {
+  const [uploadRes] = await Promise.all([
+    page.waitForResponse(
+      (res) =>
+        new URL(res.url()).pathname === "/api/sales/uploads/design-file" &&
+        res.request().method() === "POST",
+    ),
+    page.getByTestId("sales-design-upload").setInputFiles({
+      name,
+      mimeType: "image/png",
+      buffer: DESIGN_PNG,
+    }),
+  ]);
+  expect(uploadRes.status()).toBe(201);
+  const key = ((await uploadRes.json()) as { key: string }).key;
+  expect(key).toMatch(/^design-file-[0-9a-f-]{36}\.png$/);
+  await expect(page.getByTestId("sales-design-preview")).toBeVisible();
+  return key;
+}
+
+async function pasteImageDesign(page: Page, name = "clip.png"): Promise<void> {
+  await page.evaluate(
+    ({ base64, fileName }) => {
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let index = 0; index < binary.length; index += 1) {
+        bytes[index] = binary.charCodeAt(index);
+      }
+      const file = new File([bytes], fileName, { type: "image/png" });
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+      const target = document.querySelector(".drawer-panel") ?? document.body;
+      target.dispatchEvent(
+        new ClipboardEvent("paste", {
+          clipboardData: transfer,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    },
+    { base64: DESIGN_PNG.toString("base64"), fileName: name },
+  );
+}
+
 type ApiReply = {
   status: number;
   error?: string;
@@ -262,9 +311,7 @@ test(
       await expect(
         sales.getByTestId("sales-group-laminated_pouch"),
       ).toBeDisabled();
-      await sales
-        .getByTestId("sales-design-input")
-        .fill("design/tui-ngcs-a.png");
+      await uploadDesign(sales, "tui-ngcs-a.png");
 
       const [createRes] = await Promise.all([
         sales.waitForResponse(
@@ -422,9 +469,7 @@ test(
       await sales.getByTestId("sales-product-picker").selectOption(ngcsId);
       await sales.getByTestId("sales-add-qty").fill("1000");
       await sales.getByTestId("sales-add-line").click();
-      await sales
-        .getByTestId("sales-design-input")
-        .fill("design/tui-ngcs-reread.png");
+      await uploadDesign(sales, "tui-ngcs-reread.png");
 
       const [createRes] = await Promise.all([
         sales.waitForResponse(
@@ -508,14 +553,10 @@ test(
     );
     await director.context().close();
 
-    const png = Buffer.from(
-      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9AAAABJRU5ErkJggg==",
-      "base64",
-    );
     const sales = await newPage(browser, SALES_PHONE);
     let order: { id: string; code: string };
     let designKey = "";
-    await test.step("Sales uploads a real PNG design through the UI and creates the draft", async () => {
+    await test.step("Sales sees the minimal create-drawer upload frame, attaches a PNG, and creates the draft with a note", async () => {
       await sales.goto("/sales");
       await sales.getByTestId("sales-create-open").click();
       await sales.getByTestId("sales-customer-select").selectOption(customerId);
@@ -524,24 +565,21 @@ test(
       await sales.getByTestId("sales-product-picker").selectOption(ngcsId);
       await sales.getByTestId("sales-add-qty").fill("1000");
       await sales.getByTestId("sales-add-line").click();
-      const [uploadRes] = await Promise.all([
-        sales.waitForResponse(
-          (res) =>
-            new URL(res.url()).pathname === "/api/sales/uploads/design-file" &&
-            res.request().method() === "POST",
-        ),
-        sales.getByTestId("sales-design-upload").setInputFiles({
-          name: "mockup.png",
-          mimeType: "image/png",
-          buffer: png,
-        }),
-      ]);
-      expect(uploadRes.status()).toBe(201);
-      designKey = ((await uploadRes.json()) as { key: string }).key;
-      expect(designKey).toMatch(/^design-file-[0-9a-f-]{36}\.png$/);
-      await expect(sales.getByTestId("sales-design-input")).toHaveValue(
-        designKey,
+      await expect(sales.getByTestId("sales-design-input")).toHaveCount(0);
+      await expect(sales.getByTestId("sales-design-dropzone")).toContainText(
+        "+ Thêm hình",
       );
+      await captureEvidence(sales, "s5-create-design-empty");
+      designKey = await uploadDesign(sales, "mockup.png");
+      await expect(sales.getByTestId("sales-design-preview")).toHaveAttribute(
+        "src",
+        `/api/sales/designs/${designKey}`,
+      );
+      await expect(sales.getByTestId("sales-design-frame")).not.toContainText(
+        "design-file-",
+      );
+      await sales.getByTestId("sales-note-input").fill("Ghi chú giao gấp");
+      await captureEvidence(sales, "s5-create-design-preview");
 
       const [createRes] = await Promise.all([
         sales.waitForResponse(
@@ -556,7 +594,52 @@ test(
         (await createRes.json()) as { order: { id: string; code: string } }
       ).order;
       await expect(sales.getByTestId("sales-view-pill")).toHaveText("Nháp");
+      await expect(sales.getByTestId("sales-design-frame")).not.toContainText(
+        "design-file-",
+      );
+      await expect(sales.getByTestId("sales-design-preview")).toBeVisible();
       await captureEvidence(sales, "s5-design-upload-draft");
+    });
+
+    await test.step("View drawer zoom opens and clipboard paste replaces the design in one step", async () => {
+      await sales.getByTestId("sales-design-zoom").click();
+      await expect(
+        sales
+          .getByRole("dialog", { name: "Xem tệp thiết kế" })
+          .getByText("Xem tệp thiết kế"),
+      ).toBeVisible();
+      await sales
+        .getByRole("dialog", { name: "Xem tệp thiết kế" })
+        .getByRole("button", { name: "Đóng" })
+        .first()
+        .click();
+      const [uploadRes, saveRes] = await Promise.all([
+        sales.waitForResponse(
+          (res) =>
+            new URL(res.url()).pathname === "/api/sales/uploads/design-file" &&
+            res.request().method() === "POST",
+        ),
+        sales.waitForResponse(
+          (res) =>
+            new URL(res.url()).pathname ===
+              `/api/sales/orders/${order.id}/design-file` &&
+            res.request().method() === "POST",
+        ),
+        pasteImageDesign(sales, "replacement.png"),
+      ]);
+      expect(uploadRes.status()).toBe(201);
+      expect(saveRes.status()).toBe(200);
+      const replacedKey = ((await uploadRes.json()) as { key: string }).key;
+      expect(replacedKey).not.toBe(designKey);
+      designKey = replacedKey;
+      await expect(sales.getByTestId("sales-design-preview")).toHaveAttribute(
+        "src",
+        `/api/sales/designs/${replacedKey}`,
+      );
+      await expect(sales.getByTestId("sales-design-frame")).not.toContainText(
+        "design-file-",
+      );
+      await expect(sales.getByTestId("sales-design-replace")).toBeVisible();
     });
 
     await test.step("Sales confirms to sale, then reload re-reads the stored design key", async () => {
@@ -582,14 +665,170 @@ test(
       const fresh = await newPage(browser, SALES_PHONE);
       await fresh.goto(`/sales?open=${order.id}`);
       await expect(fresh.getByTestId("sales-view-pill")).toHaveText("Đã chốt");
-      await expect(
-        fresh.getByText(designKey, { exact: false }).first(),
-      ).toBeVisible();
+      await expect(fresh.getByTestId("sales-design-preview")).toHaveAttribute(
+        "src",
+        `/api/sales/designs/${designKey}`,
+      );
+      await expect(fresh.getByTestId("sales-design-frame")).not.toContainText(
+        "design-file-",
+      );
       const design = await fresh.request.get(`/api/sales/designs/${designKey}`);
       expect(design.status()).toBe(200);
       expect(design.headers()["content-type"]).toBe("image/png");
       await captureEvidence(fresh, "s5-design-upload-drawer");
       await fresh.context().close();
+      await sales.context().close();
+    });
+  },
+);
+
+test(
+  "S5b order view note sits below workspace and above history, and empty design attaches by drag-and-drop in one step",
+  { tag: ["@S5"] },
+  async ({ browser, request }) => {
+    test.setTimeout(240_000);
+    await resetFixture(request);
+    const stamp = Date.now();
+    const note = `Giao gấp ${stamp}`;
+
+    const director = await newPage(browser, DIRECTOR_PHONE);
+    const sellerId = await salesIdOf(director, SALES_PHONE);
+    const ngcsId = await seedPricedNgcs(
+      director,
+      stamp,
+      "red",
+      "Túi NGCS đỏ thả tệp",
+    );
+    const customerId = await seedCustomer(
+      director,
+      stamp,
+      sellerId,
+      "postpaid",
+      "Attach",
+    );
+    await director.context().close();
+
+    const sales = await newPage(browser, SALES_PHONE);
+    const createRes = await api(sales, "POST", "/api/sales/orders", {
+      customerId,
+      brand: "Attach",
+      orderType: "new_print",
+      designFileKey: "",
+      note,
+      lines: [{ productId: ngcsId, quantity: 1000, unitPrice: 9400 }],
+    });
+    expect(createRes.status).toBe(201);
+    const order = must(createRes.order, "order");
+
+    await test.step("Note block renders below the workspace panel and above Lịch sử sửa, not between table and summary", async () => {
+      await sales.goto(`/sales?open=${order.id}`);
+      await expect(sales.getByTestId("sales-order-note")).toContainText(note);
+      const layout = await sales.evaluate(() => {
+        const table = document.querySelector(
+          '[data-testid="sales-view-lines"]',
+        );
+        const summary = document.querySelector(".order-summary");
+        const noteBlock = document.querySelector(".order-note-inline");
+        const history = Array.from(
+          document.querySelectorAll(".drawer-view__body > .sales-details"),
+        ).find((node) =>
+          node.querySelector("summary")?.textContent?.startsWith("Lịch sử sửa"),
+        );
+        if (!table || !summary || !noteBlock || !history) return null;
+        const follows = (left: Node, right: Node) =>
+          Boolean(
+            left.compareDocumentPosition(right) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+          );
+        return {
+          tableNextIsSummary: table.nextElementSibling === summary,
+          summaryBeforeNote: follows(summary, noteBlock),
+          noteBeforeHistory: follows(noteBlock, history),
+          noteNextIsHistory: noteBlock.nextElementSibling === history,
+          noteText: noteBlock.textContent,
+        };
+      });
+      expect(layout).toMatchObject({
+        tableNextIsSummary: true,
+        summaryBeforeNote: true,
+        noteBeforeHistory: true,
+        noteNextIsHistory: true,
+      });
+      expect(layout?.noteText).toContain(note);
+      await captureEvidence(sales, "s5b-order-view-note-layout");
+    });
+
+    await test.step("Empty design frame is a minimal + Thêm hình zone with no raw key input or separate save button", async () => {
+      await expect(sales.getByTestId("sales-design-dropzone")).toContainText(
+        "+ Thêm hình",
+      );
+      await expect(sales.getByTestId("sales-design-input")).toHaveCount(0);
+      await expect(sales.getByTestId("sales-design-replace")).toHaveCount(0);
+      await expect(sales.getByTestId("sales-design-clear")).toHaveCount(0);
+      await expect(sales.getByTestId("sales-design-upload")).toHaveCount(1);
+      await expect(sales.getByText("Khóa tệp thiết kế mới")).toHaveCount(0);
+      await expect(sales.getByText("Lưu tệp")).toHaveCount(0);
+      await expect(sales.getByText("Đổi tệp")).toHaveCount(0);
+    });
+
+    await test.step("Dropping an image uploads and saves the design in one step", async () => {
+      const dataTransfer = await sales.evaluateHandle((base64) => {
+        const binary = atob(base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let index = 0; index < binary.length; index += 1) {
+          bytes[index] = binary.charCodeAt(index);
+        }
+        const file = new File([bytes], "dropped.png", { type: "image/png" });
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        return transfer;
+      }, DESIGN_PNG.toString("base64"));
+      const [uploadRes, saveRes] = await Promise.all([
+        sales.waitForResponse(
+          (res) =>
+            new URL(res.url()).pathname === "/api/sales/uploads/design-file" &&
+            res.request().method() === "POST",
+        ),
+        sales.waitForResponse(
+          (res) =>
+            new URL(res.url()).pathname ===
+              `/api/sales/orders/${order.id}/design-file` &&
+            res.request().method() === "POST",
+        ),
+        sales
+          .getByTestId("sales-design-frame")
+          .dispatchEvent("drop", { dataTransfer }),
+      ]);
+      await dataTransfer.dispose();
+      expect(uploadRes.status()).toBe(201);
+      expect(saveRes.status()).toBe(200);
+      const key = ((await uploadRes.json()) as { key: string }).key;
+      await expect(sales.getByTestId("sales-design-preview")).toHaveAttribute(
+        "src",
+        `/api/sales/designs/${key}`,
+      );
+      await expect(sales.getByTestId("sales-design-frame")).not.toContainText(
+        "design-file-",
+      );
+      await expect(sales.getByTestId("sales-design-dropzone")).toHaveCount(0);
+      await expect(sales.getByTestId("sales-design-replace")).toBeVisible();
+      const stored = await api(sales, "GET", `/api/sales/orders/${order.id}`);
+      expect(
+        (stored.order as { designFileKey?: string } | undefined)?.designFileKey,
+      ).toBe(key);
+      await captureEvidence(sales, "s5b-order-view-attached");
+    });
+
+    await test.step("Edit drawer reuses the compact frame and its clear button empties the preview", async () => {
+      await sales.getByTestId("sales-edit-start").click();
+      await expect(sales.getByTestId("sales-design-clear")).toBeVisible();
+      await captureEvidence(sales, "s5b-edit-design-frame");
+      await sales.getByTestId("sales-design-clear").click();
+      await expect(sales.getByTestId("sales-design-dropzone")).toBeVisible();
+      await expect(sales.getByTestId("sales-design-preview")).toHaveCount(0);
+      await captureEvidence(sales, "s5b-edit-design-cleared");
+      await sales.getByTestId("sales-edit-cancel").click();
+      await expect(sales.getByTestId("sales-design-preview")).toBeVisible();
       await sales.context().close();
     });
   },
@@ -886,9 +1125,7 @@ test.describe("draft cancel 2-step (UI ACT-01)", () => {
         await sales.getByTestId("sales-product-picker").selectOption(ngcsId);
         await sales.getByTestId("sales-add-qty").fill("1000");
         await sales.getByTestId("sales-add-line").click();
-        await sales
-          .getByTestId("sales-design-input")
-          .fill("design/tui-ngcs-huy-nhap.png");
+        await uploadDesign(sales, "tui-ngcs-huy-nhap.png");
 
         const [createRes] = await Promise.all([
           sales.waitForResponse(
