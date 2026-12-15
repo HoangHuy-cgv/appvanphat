@@ -18,10 +18,27 @@ const featureModules = [
   "sales",
 ];
 
-const clientAssetsDir = path.join(
-  root,
-  ".cloudflare/output/v0/workers/default/assets",
-);
+function findClientAssetsDir(): string | null {
+  const outputRoot = path.join(root, ".cloudflare/output");
+  if (!existsSync(outputRoot)) return null;
+  for (const version of readdirSync(outputRoot).sort().reverse()) {
+    const candidate = path.join(outputRoot, version, "workers/default/assets");
+    if (existsSync(path.join(candidate, "index.html"))) return candidate;
+  }
+  return null;
+}
+
+const clientAssetsDir = findClientAssetsDir();
+const builtAssetsRequired =
+  Boolean(process.env.CI) || process.env.CHECK_FULL === "1";
+const hasBuiltAssets = clientAssetsDir !== null;
+
+function requireClientAssetsDir(): string {
+  if (clientAssetsDir !== null) return clientAssetsDir;
+  throw new Error(
+    "missing built client assets under .cloudflare/output/*/workers/default/assets; run pnpm build before unit tests",
+  );
+}
 
 function listJsFiles(dir: string): string[] {
   const found: string[] = [];
@@ -34,7 +51,8 @@ function listJsFiles(dir: string): string[] {
 }
 
 function findEntryChunk(): string {
-  const html = readFileSync(path.join(clientAssetsDir, "index.html"), "utf8");
+  const assetsDir = requireClientAssetsDir();
+  const html = readFileSync(path.join(assetsDir, "index.html"), "utf8");
   const match = html.match(/<script[^>]*\bsrc="([^"]+\.js)"/);
   expect(
     match,
@@ -45,7 +63,7 @@ function findEntryChunk(): string {
     src.endsWith(".js"),
     "index.html should reference the client entry chunk",
   ).toBe(true);
-  const referenced = path.join(clientAssetsDir, src.replace(/^\//, ""));
+  const referenced = path.join(assetsDir, src.replace(/^\//, ""));
   expect(existsSync(referenced), `entry chunk ${src} should exist`).toBe(true);
   return referenced;
 }
@@ -81,11 +99,20 @@ describe("route-level code splitting", () => {
     ).toBeNull();
   });
 
-  describe.runIf(existsSync(clientAssetsDir))(
+  describe.skipIf(!hasBuiltAssets && !builtAssetsRequired)(
     "production client bundle",
     () => {
+      it("requires built client assets in CI and full checks", () => {
+        expect(
+          clientAssetsDir,
+          "missing built client assets under .cloudflare/output/*/workers/default/assets; run pnpm build before unit tests",
+        ).not.toBeNull();
+      });
+
       it("emits one small entry chunk plus separate lazy screen chunks", () => {
-        const files = listJsFiles(path.join(clientAssetsDir, "assets"));
+        const files = listJsFiles(
+          path.join(requireClientAssetsDir(), "assets"),
+        );
         expect(
           files.length,
           "expected split client chunks",
