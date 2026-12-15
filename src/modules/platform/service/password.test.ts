@@ -1,7 +1,20 @@
 import { hashPassword as hashLegacyScrypt } from "better-auth/crypto";
 import { DatabaseSync } from "node:sqlite";
 
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const legacyCalls = vi.hoisted(() => ({ verify: 0 }));
+
+vi.mock("better-auth/crypto", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("better-auth/crypto")>();
+  return {
+    ...actual,
+    verifyPassword: (...args: Parameters<typeof actual.verifyPassword>) => {
+      legacyCalls.verify += 1;
+      return actual.verifyPassword(...args);
+    },
+  };
+});
 
 import { freshDatabase } from "../../../testing/db.ts";
 import {
@@ -18,6 +31,12 @@ import {
 } from "./password.ts";
 
 const PASSWORD = "correct horse battery";
+
+function toHex(bytes: Uint8Array): string {
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join(
+    "",
+  );
+}
 
 function isolatedEnv(env: Env): Env {
   return { ...env, BETTER_AUTH_SECRET: `test-secret-${crypto.randomUUID()}` };
@@ -74,6 +93,10 @@ async function createAccount() {
   return { ...fresh, env, userId: created.userId };
 }
 
+beforeEach(() => {
+  legacyCalls.verify = 0;
+});
+
 describe("PBKDF2-SHA-256 password hashing", () => {
   it("produces a versioned PBKDF2 hash with a random 16-byte salt under the Workers cap", async () => {
     expect(PBKDF2_ITERATIONS).toBeLessThanOrEqual(100_000);
@@ -103,13 +126,22 @@ describe("PBKDF2-SHA-256 password hashing", () => {
       valid: false,
       needsRehash: false,
     });
+    const salt16 = "00".repeat(16);
+    const key32 = "00".repeat(32);
     for (const malformed of [
       "",
       "not-a-hash",
       "pbkdf2-sha256$",
       "pbkdf2-sha256$1$100000$zz$zz",
-      "pbkdf2-sha256$9$100000$" + "00".repeat(16) + "$" + "00".repeat(32),
-      "pbkdf2-sha256$1$200000$" + "00".repeat(16) + "$" + "00".repeat(32),
+      "pbkdf2-sha256$9$100000$" + salt16 + "$" + key32,
+      "pbkdf2-sha256$1$200000$" + salt16 + "$" + key32,
+      "pbkdf2-sha256$1$1$" + salt16 + "$" + key32,
+      "pbkdf2-sha256$1$9999$" + salt16 + "$" + key32,
+      "pbkdf2-sha256$1$100001$" + salt16 + "$" + key32,
+      "pbkdf2-sha256$1$25000$" + "00".repeat(15) + "$" + key32,
+      "pbkdf2-sha256$1$25000$" + "00".repeat(17) + "$" + key32,
+      "pbkdf2-sha256$1$25000$" + salt16 + "$" + "00".repeat(31),
+      "pbkdf2-sha256$1$25000$" + salt16 + "$" + "00".repeat(33),
       "salt:key",
       ":",
     ]) {
@@ -118,6 +150,42 @@ describe("PBKDF2-SHA-256 password hashing", () => {
         needsRehash: false,
       });
     }
+  });
+
+  it("flags a valid PBKDF2 hash below the current iteration count for rehash", async () => {
+    const salt = new Uint8Array(16).fill(7);
+    const keyMaterial = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(PASSWORD),
+      "PBKDF2",
+      false,
+      ["deriveBits"],
+    );
+    const bits = await crypto.subtle.deriveBits(
+      {
+        name: "PBKDF2",
+        hash: "SHA-256",
+        salt,
+        iterations: 10_000,
+      },
+      keyMaterial,
+      256,
+    );
+    const hash = [
+      "pbkdf2-sha256",
+      "1",
+      "10000",
+      toHex(salt),
+      toHex(new Uint8Array(bits)),
+    ].join("$");
+    expect(await verifyPasswordHash(hash, PASSWORD)).toEqual({
+      valid: true,
+      needsRehash: true,
+    });
+    expect(await verifyPasswordHash(hash, "wrong-password")).toEqual({
+      valid: false,
+      needsRehash: false,
+    });
   });
 
   it("verifies a legacy scrypt hash and requests a rehash", async () => {
@@ -201,6 +269,7 @@ describe("legacy scrypt sign-in fallback and transparent re-hash", () => {
     const legacy = await hashLegacyScrypt(PASSWORD);
     rewriteCredentialHash(db, userId, legacy);
 
+    legacyCalls.verify = 0;
     const first = await handleAuth(
       env,
       new Request(
@@ -212,6 +281,7 @@ describe("legacy scrypt sign-in fallback and transparent re-hash", () => {
       ),
     );
     expect(first.status).toBe(200);
+    expect(legacyCalls.verify).toBe(1);
     const upgraded = readCredentialHash(db, userId);
     expect(isPbkdf2Hash(upgraded)).toBe(true);
     expect(upgraded).not.toBe(legacy);
@@ -228,6 +298,7 @@ describe("legacy scrypt sign-in fallback and transparent re-hash", () => {
       ),
     );
     expect(second.status).toBe(200);
+    expect(legacyCalls.verify).toBe(1);
     expect(readCredentialHash(db, userId)).toBe(upgraded);
   });
 

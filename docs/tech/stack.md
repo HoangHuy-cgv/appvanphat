@@ -78,7 +78,7 @@ Read the source, not memory. Start at the index for the layer.
 
 ### Password hashing (2026-12-15)
 
-Credentials use Web Crypto `PBKDF2-SHA-256` (`crypto.subtle.deriveBits`, `100 000` iterations, random 16-byte
+Credentials use Web Crypto `PBKDF2-SHA-256` (`crypto.subtle.deriveBits`, `25 000` iterations, random 16-byte
 salt, 32-byte key, constant-time compare) in `src/modules/platform/service/password.ts`, stored in the versioned
 format `pbkdf2-sha256$1$<iterations>$<saltHex>$<keyHex>`. `100 000` is the Cloudflare Workers cap; `25 000` keeps PBKDF2 at p50 3 ms / p99 4 ms in workerd (measured
 2026-12-15; previously `better-auth` scrypt took 105–117 ms on `POST /api/auth/sign-in/phone-number`).

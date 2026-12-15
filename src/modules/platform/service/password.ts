@@ -2,6 +2,8 @@ import { verifyPassword as verifyLegacyScryptPassword } from "better-auth/crypto
 
 // Cloudflare Workers caps crypto.subtle PBKDF2 at 100,000 iterations; 25,000 keeps p99 under 8 ms CPU.
 export const PBKDF2_ITERATIONS = 25_000;
+export const PBKDF2_MIN_ITERATIONS = 10_000;
+export const PBKDF2_MAX_ITERATIONS = 100_000;
 export const PBKDF2_PREFIX = "pbkdf2-sha256";
 const PBKDF2_VERSION = "1";
 const SALT_BYTES = 16;
@@ -91,11 +93,17 @@ function parsePbkdf2Hash(hash: string): ParsedPbkdf2 | null {
   if (prefix !== PBKDF2_PREFIX || version !== PBKDF2_VERSION) return null;
   if (!/^[0-9]+$/.test(iterationsText ?? "")) return null;
   const iterations = Number(iterationsText);
-  if (!Number.isSafeInteger(iterations) || iterations <= 0) return null;
-  if (iterations > PBKDF2_ITERATIONS) return null;
+  if (
+    !Number.isSafeInteger(iterations) ||
+    iterations < PBKDF2_MIN_ITERATIONS ||
+    iterations > PBKDF2_MAX_ITERATIONS
+  ) {
+    return null;
+  }
   const salt = fromHex(saltHex ?? "");
   const key = fromHex(keyHex ?? "");
-  if (!salt || !key || salt.length === 0 || key.length === 0) return null;
+  if (!salt || !key) return null;
+  if (salt.length !== SALT_BYTES || key.length !== KEY_BYTES) return null;
   return { iterations, salt, key };
 }
 
@@ -116,9 +124,10 @@ export async function verifyPasswordHash(
       parsed.salt,
       parsed.iterations,
     );
+    const valid = constantTimeEqual(derived, parsed.key);
     return {
-      valid: constantTimeEqual(derived, parsed.key),
-      needsRehash: false,
+      valid,
+      needsRehash: valid && parsed.iterations < PBKDF2_ITERATIONS,
     };
   }
   if (!hash.includes(":") || hash.includes("$")) {
@@ -130,11 +139,4 @@ export async function verifyPasswordHash(
   } catch {
     return { valid: false, needsRehash: false };
   }
-}
-
-export async function verifyPassword(
-  hash: string,
-  password: string,
-): Promise<boolean> {
-  return (await verifyPasswordHash(hash, password)).valid;
 }

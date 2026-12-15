@@ -6,12 +6,7 @@ import { drizzle } from "drizzle-orm/d1";
 
 import type { Actor } from "../model/actor.ts";
 import * as schema from "../schema.ts";
-import {
-  hashPassword,
-  isPbkdf2Hash,
-  verifyPassword,
-  verifyPasswordHash,
-} from "./password.ts";
+import { hashPassword, verifyPasswordHash } from "./password.ts";
 
 export type Env = {
   DB: D1Database;
@@ -43,7 +38,12 @@ export function sessionCookieAttributes(env: Pick<Env, "BETTER_AUTH_URL">) {
   };
 }
 
-function createAuth(env: Env) {
+type LegacyVerification = { hash: string; password: string };
+
+function createAuth(
+  env: Env,
+  onLegacyVerified?: (verification: LegacyVerification) => void,
+) {
   return betterAuth({
     baseURL: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,
@@ -53,7 +53,13 @@ function createAuth(env: Env) {
       enabled: true,
       password: {
         hash: (password) => hashPassword(password),
-        verify: ({ hash, password }) => verifyPassword(hash, password),
+        verify: async ({ hash, password }) => {
+          const result = await verifyPasswordHash(hash, password);
+          if (result.valid && result.needsRehash) {
+            onLegacyVerified?.({ hash, password });
+          }
+          return result.valid;
+        },
       },
     },
     plugins: [phoneNumber({ sendOTP: async () => {} })],
@@ -62,35 +68,16 @@ function createAuth(env: Env) {
 
 async function upgradeLegacyPasswordHash(
   env: Env,
-  phoneNumber: string,
-  password: string,
+  verification: LegacyVerification,
 ): Promise<void> {
-  const db = dbFor(env);
-  const row = await db
-    .select({
-      id: schema.account.id,
-      password: schema.account.password,
-    })
-    .from(schema.account)
-    .innerJoin(schema.user, eq(schema.account.userId, schema.user.id))
-    .where(
-      and(
-        eq(schema.user.phoneNumber, phoneNumber),
-        eq(schema.account.providerId, "credential"),
-      ),
-    )
-    .get();
-  if (!row?.password || isPbkdf2Hash(row.password)) return;
-  const verification = await verifyPasswordHash(row.password, password);
-  if (!verification.valid || !verification.needsRehash) return;
-  const upgraded = await hashPassword(password);
-  await db
+  const upgraded = await hashPassword(verification.password);
+  await dbFor(env)
     .update(schema.account)
     .set({ password: upgraded, updatedAt: new Date() })
     .where(
       and(
-        eq(schema.account.id, row.id),
-        eq(schema.account.password, row.password),
+        eq(schema.account.providerId, "credential"),
+        eq(schema.account.password, verification.hash),
       ),
     );
 }
@@ -99,34 +86,17 @@ export async function handleAuth(
   env: Env,
   request: Request,
 ): Promise<Response> {
-  const isPhoneSignIn =
-    request.method === "POST" &&
-    new URL(request.url).pathname.endsWith("/api/auth/sign-in/phone-number");
-  const signInBody = isPhoneSignIn
-    ? request
-        .clone()
-        .json()
-        .catch(() => null)
-    : null;
-  const response = await createAuth(env).handler(request);
-  if (response.status === 200 && signInBody) {
-    const parsed = (await signInBody) as {
-      phoneNumber?: unknown;
-      password?: unknown;
-    } | null;
-    if (
-      typeof parsed?.phoneNumber === "string" &&
-      typeof parsed.password === "string"
-    ) {
-      try {
-        await upgradeLegacyPasswordHash(
-          env,
-          parsed.phoneNumber,
-          parsed.password,
-        );
-      } catch {
-        // A failed opportunistic upgrade must never turn a valid login into an error.
-      }
+  const legacy: { verification: LegacyVerification | null } = {
+    verification: null,
+  };
+  const response = await createAuth(env, (verification) => {
+    legacy.verification = verification;
+  }).handler(request);
+  if (response.status === 200 && legacy.verification) {
+    try {
+      await upgradeLegacyPasswordHash(env, legacy.verification);
+    } catch {
+      // A failed opportunistic upgrade must never turn a valid login into an error.
     }
   }
   return response;
