@@ -89,6 +89,26 @@ export default defineConfig({
           : true,
     }),
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: "react",
+              test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              priority: 2,
+            },
+            {
+              name: "react-router",
+              test: /node_modules[\\/]react-router[\\/]/,
+              priority: 1,
+            },
+          ],
+        },
+      },
+    },
+  },
   server: {
     watch: {
       ignored: ["**/.*.tmpdir/**", "**/.*.tmpdir", "**/.audit/**", "**/.audit"],

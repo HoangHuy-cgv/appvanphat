@@ -302,6 +302,28 @@ describe("legacy scrypt sign-in fallback and transparent re-hash", () => {
     expect(readCredentialHash(db, userId)).toBe(upgraded);
   });
 
+  it("upgrades a legacy hash after the isolate auth cache is warm", async () => {
+    const { db, env, userId } = await createAccount();
+    await handleAuth(env, new Request("http://localhost/api/auth/get-session"));
+    const legacy = await hashLegacyScrypt(PASSWORD);
+    rewriteCredentialHash(db, userId, legacy);
+
+    const response = await handleAuth(
+      env,
+      new Request(
+        "http://localhost/api/auth/sign-in/phone-number",
+        postJson({
+          phoneNumber: "0901000002",
+          password: PASSWORD,
+        }),
+      ),
+    );
+    expect(response.status).toBe(200);
+    const upgraded = readCredentialHash(db, userId);
+    expect(isPbkdf2Hash(upgraded)).toBe(true);
+    expect(upgraded).not.toBe(legacy);
+  });
+
   it("rejects a wrong password against a legacy hash without overwriting it", async () => {
     const { db, env, userId } = await createAccount();
     const legacy = await hashLegacyScrypt(PASSWORD);

@@ -54,10 +54,7 @@ export function sessionCookieAttributes(env: Pick<Env, "BETTER_AUTH_URL">) {
 
 type LegacyVerification = { hash: string; password: string };
 
-function createAuth(
-  env: Env,
-  onLegacyVerified?: (verification: LegacyVerification) => void,
-) {
+function createAuth(env: Env) {
   return betterAuth({
     baseURL: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,
@@ -82,7 +79,11 @@ function createAuth(
         verify: async ({ hash, password }) => {
           const result = await verifyPasswordHash(hash, password);
           if (result.valid && result.needsRehash) {
-            onLegacyVerified?.({ hash, password });
+            try {
+              await upgradeLegacyPasswordHash(env, { hash, password });
+            } catch {
+              // A failed opportunistic upgrade must never turn a valid login into an error.
+            }
           }
           return result.valid;
         },
@@ -90,6 +91,30 @@ function createAuth(
     },
     plugins: [phoneNumber({ sendOTP: async () => {} })],
   });
+}
+
+type AuthInstance = ReturnType<typeof createAuth>;
+
+// D1 bindings are bound per environment/request; keying by the binding keeps a
+// cached auth instance from ever reusing another database's adapter.
+const authByBinding = new WeakMap<D1Database, Map<string, AuthInstance>>();
+
+function authFor(env: Env): AuthInstance {
+  let byConfig = authByBinding.get(env.DB);
+  if (byConfig === undefined) {
+    byConfig = new Map();
+    authByBinding.set(env.DB, byConfig);
+  }
+  const configKey = JSON.stringify([
+    env.BETTER_AUTH_URL,
+    env.BETTER_AUTH_SECRET,
+  ]);
+  let auth = byConfig.get(configKey);
+  if (auth === undefined) {
+    auth = createAuth(env);
+    byConfig.set(configKey, auth);
+  }
+  return auth;
 }
 
 async function upgradeLegacyPasswordHash(
@@ -112,27 +137,14 @@ export async function handleAuth(
   env: Env,
   request: Request,
 ): Promise<Response> {
-  const legacy: { verification: LegacyVerification | null } = {
-    verification: null,
-  };
-  const response = await createAuth(env, (verification) => {
-    legacy.verification = verification;
-  }).handler(request);
-  if (response.status === 200 && legacy.verification) {
-    try {
-      await upgradeLegacyPasswordHash(env, legacy.verification);
-    } catch {
-      // A failed opportunistic upgrade must never turn a valid login into an error.
-    }
-  }
-  return response;
+  return authFor(env).handler(request);
 }
 
 export async function readSession(
   env: Env,
   request: Request,
 ): Promise<Actor | null> {
-  const session = await createAuth(env).api.getSession({
+  const session = await authFor(env).api.getSession({
     headers: request.headers,
   });
   if (!session) return null;
@@ -149,7 +161,7 @@ export async function createCredentialUser(
   input: { name: string; email: string; password: string; phone: string },
 ): Promise<{ userId: string }> {
   assertPasswordLength(input.password);
-  const signedUp = await createAuth(env).api.signUpEmail({
+  const signedUp = await authFor(env).api.signUpEmail({
     body: { name: input.name, email: input.email, password: input.password },
   });
   const userId = signedUp.user.id;

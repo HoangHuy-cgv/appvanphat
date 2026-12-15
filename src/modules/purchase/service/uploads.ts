@@ -140,7 +140,7 @@ export function readReturnPhoto(
       headers: {
         "content-type":
           object.httpMetadata?.contentType ?? "application/octet-stream",
-        "cache-control": "private, max-age=3600",
+        "cache-control": "private, max-age=31536000, immutable",
         "content-disposition": inlineDisposition(key),
         "x-content-type-options": "nosniff",
       },
