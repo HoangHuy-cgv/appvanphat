@@ -143,6 +143,7 @@ test(
 
     const customer = await api(director, "POST", "/api/catalog/partners", {
       name: `In Pdf ${stamp}`,
+      fullName: `In Pdf ${stamp}`,
       brands: [`In Pdf ${stamp}`],
       roles: ["customer"],
       customerPaymentMode: "postpaid",
@@ -156,6 +157,7 @@ test(
 
     const supplierRes = await api(director, "POST", "/api/catalog/partners", {
       name: "TRANG TÍN",
+      fullName: "TRANG TÍN",
       roles: ["supplier"],
       supplierKind: "printed_film",
       supplierPaymentMode: "credit",
@@ -175,6 +177,7 @@ test(
         "/api/catalog/partners",
         {
           name: `In Thanh Tung ${stamp}`,
+          fullName: `In Thanh Tung ${stamp}`,
           roles: ["supplier"],
           supplierKind: "silk",
           supplierPaymentMode: "credit",
@@ -188,12 +191,14 @@ test(
 
       const mat = await api(director, "POST", "/api/catalog/materials", {
         name: `Mang ghep pdf ${stamp}`,
+        fullName: `Mang ghep pdf ${stamp}`,
         group: "film",
         unit: "kg",
       });
       expect(mat.status).toBe(201);
       const product = await api(director, "POST", "/api/catalog/products", {
         name: `Tui Mang Ghep Pdf ${stamp}`,
+        fullName: `Tui Mang Ghep Pdf ${stamp}`,
         productGroup: "laminated_pouch",
         printType: "rotogravure",
         pouchStyle: "stand_up_pouch",
@@ -402,6 +407,7 @@ test(
       await test.step("silk job downloads the A5 landscape Phieu giao hang gia cong PDF", async () => {
         const pouchRes = await api(director, "POST", "/api/catalog/products", {
           name: `Tui Lua Pdf ${stamp}`,
+          fullName: `Tui Lua Pdf ${stamp}`,
           materialSpec: `PE Sữa 75mic ${stamp}`,
           productGroup: "tui_ngcs",
           printType: "silk_screen",

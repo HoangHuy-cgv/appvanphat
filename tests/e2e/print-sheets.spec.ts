@@ -163,6 +163,7 @@ test(
 
     const customer = await api(director, "POST", "/api/catalog/partners", {
       name: `In An ${stamp}`,
+      fullName: `In An ${stamp}`,
       brands: [`In An ${stamp}`],
       roles: ["customer"],
       customerPaymentMode: "postpaid",
@@ -176,6 +177,7 @@ test(
 
     const supplierRes = await api(director, "POST", "/api/catalog/partners", {
       name: "TRANG TÍN",
+      fullName: "TRANG TÍN",
       roles: ["supplier"],
       supplierKind: "printed_film",
       supplierPaymentMode: "credit",
@@ -195,6 +197,7 @@ test(
         "/api/catalog/partners",
         {
           name: `In Thanh Tung ${stamp}`,
+          fullName: `In Thanh Tung ${stamp}`,
           roles: ["supplier"],
           supplierKind: "silk",
           supplierPaymentMode: "credit",
@@ -208,12 +211,14 @@ test(
 
       const mat = await api(director, "POST", "/api/catalog/materials", {
         name: `Mang ghep in ${stamp}`,
+        fullName: `Mang ghep in ${stamp}`,
         group: "film",
         unit: "kg",
       });
       expect(mat.status).toBe(201);
       const product = await api(director, "POST", "/api/catalog/products", {
         name: `Tui Mang Ghep In ${stamp}`,
+        fullName: `Tui Mang Ghep In ${stamp}`,
         productGroup: "laminated_pouch",
         printType: "rotogravure",
         pouchStyle: "stand_up_pouch",
@@ -599,6 +604,7 @@ test(
       await test.step("silk job A5 landscape dispatch slip previews through Typst modal", async () => {
         const pouchRes = await api(director, "POST", "/api/catalog/products", {
           name: `Tui Lua In ${stamp}`,
+          fullName: `Tui Lua In ${stamp}`,
           materialSpec: `PE Sữa 70mic ${stamp}`,
           productGroup: "tui_ngcs",
           printType: "silk_screen",
@@ -697,6 +703,7 @@ test(
       await test.step("PX delivery note prints the Phieu xuat kho sheet through Typst modal", async () => {
         const readyRes = await api(director, "POST", "/api/catalog/products", {
           name: `Tui San Giao Ngay ${stamp}`,
+          fullName: `Tui San Giao Ngay ${stamp}`,
           productGroup: "single_film_pouch",
           printType: "no_print",
           pouchStyle: "flat_open_bag",
@@ -725,6 +732,7 @@ test(
 
         const creditRes = await api(director, "POST", "/api/catalog/partners", {
           name: `Cong no ${stamp}`,
+          fullName: `Cong no ${stamp}`,
           brands: [`Cong no ${stamp}`],
           roles: ["customer"],
           customerPaymentMode: "credit",

@@ -16,7 +16,7 @@ const WORKSHOP_PHONE = "0901000005";
 
 type ProductValues = {
   name?: string;
-  fullName?: string;
+  fullName: string;
   productGroup?: string;
   printType?: string;
   pouchStyle?: string;
@@ -91,7 +91,7 @@ async function fillCreateProduct(
   const form = page.getByTestId("create-product");
   const scope = "create-product";
   await setInput(form, "name", values.name);
-  await setInput(form, "fullName", values.fullName ?? values.name);
+  await setInput(form, "fullName", values.fullName);
   await setSelect(form, "productGroup", values.productGroup ?? "");
   await setSelect(form, "printType", values.printType ?? "");
   await setSelect(form, "pouchStyle", values.pouchStyle ?? "");
@@ -240,7 +240,7 @@ function patchInjectedProduct(
 function injectedPayload(product: ProductRow): Record<string, unknown> {
   return {
     name: product.name,
-    fullName: product.fullName ?? product.name,
+    fullName: product.fullName,
     productGroup: product.productGroup,
     printType: product.printType,
     pouchStyle: product.pouchStyle ?? "",
@@ -280,6 +280,7 @@ test("C3 product master", { tag: ["@C3"] }, async ({ browser, request }) => {
   const stamp = Date.now();
   const stockValues: ProductValues = {
     name: `Túi NGCS đỏ lớn ${stamp}`,
+    fullName: `Túi NGCS đỏ lớn ${stamp}`,
     productGroup: "tui_ngcs",
     printType: "silk_screen",
     pouchStyle: "stand_up_pouch",
@@ -331,6 +332,7 @@ test("C3 product master", { tag: ["@C3"] }, async ({ browser, request }) => {
   const missingSpout = await submitCreate(page, {
     ...stockValues,
     name: `NGCS thiếu vòi ${stamp}`,
+    fullName: `NGCS thiếu vòi ${stamp}`,
     closure: "open",
     colour: "yellow",
   });
@@ -338,6 +340,7 @@ test("C3 product master", { tag: ["@C3"] }, async ({ browser, request }) => {
 
   const quadWithoutSide = await submitCreate(page, {
     name: `Quad thiếu hông ${stamp}`,
+    fullName: `Quad thiếu hông ${stamp}`,
     productGroup: "laminated_pouch",
     printType: "rotogravure",
     pouchStyle: "quad_seal",
@@ -361,6 +364,7 @@ test("C3 product master", { tag: ["@C3"] }, async ({ browser, request }) => {
 
   const rollWithStyle = await submitCreate(page, {
     name: `Cuộn có kiểu ${stamp}`,
+    fullName: `Cuộn có kiểu ${stamp}`,
     productGroup: "laminated_roll",
     printType: "rotogravure",
     pouchStyle: "pillow_bag",
@@ -391,6 +395,7 @@ test("C3 product master", { tag: ["@C3"] }, async ({ browser, request }) => {
   const lanesPayload = {
     ...injectedPayload(stockProduct),
     name: `NGCS đen lớn ${stamp}`,
+    fullName: `NGCS đen lớn ${stamp}`,
     colour: "black",
     lanes: 3,
   };
@@ -430,6 +435,7 @@ test("C3 product master", { tag: ["@C3"] }, async ({ browser, request }) => {
 
   const singleFilmTag = await submitCreate(page, {
     name: `Màng đơn có tem ${stamp}`,
+    fullName: `Màng đơn có tem ${stamp}`,
     productGroup: "single_film_pouch",
     printType: "silk_screen",
     pouchStyle: "t_shirt_bag",
@@ -454,6 +460,7 @@ test("C3 product master", { tag: ["@C3"] }, async ({ browser, request }) => {
   const ngcsTag = await submitCreate(page, {
     ...stockValues,
     name: `NGCS có tem ${stamp}`,
+    fullName: `NGCS có tem ${stamp}`,
     features: ["tag"],
     colour: "yellow",
   });
@@ -462,6 +469,7 @@ test("C3 product master", { tag: ["@C3"] }, async ({ browser, request }) => {
   const ngcsStyle = await submitCreate(page, {
     ...stockValues,
     name: `NGCS kiểu khác ${stamp}`,
+    fullName: `NGCS kiểu khác ${stamp}`,
     pouchStyle: "three_side_seal",
     colour: "pink",
     bottomGussetMm: "",
@@ -472,6 +480,7 @@ test("C3 product master", { tag: ["@C3"] }, async ({ browser, request }) => {
   const ngcsPrint = await submitCreate(page, {
     ...stockValues,
     name: `NGCS in khác ${stamp}`,
+    fullName: `NGCS in khác ${stamp}`,
     printType: "rotogravure",
     colour: "purple",
   });
@@ -481,6 +490,7 @@ test("C3 product master", { tag: ["@C3"] }, async ({ browser, request }) => {
     page,
     {
       name: `Cuộn lẻ làn ${stamp}`,
+      fullName: `Cuộn lẻ làn ${stamp}`,
       productGroup: "laminated_roll",
       printType: "rotogravure",
       pouchStyle: "",
@@ -510,6 +520,7 @@ test("C3 product master", { tag: ["@C3"] }, async ({ browser, request }) => {
 
   const narrowerLanes = await submitCreate(page, {
     name: `Cuộn hẹp ${stamp}`,
+    fullName: `Cuộn hẹp ${stamp}`,
     productGroup: "laminated_roll",
     printType: "rotogravure",
     pouchStyle: "",
@@ -533,6 +544,7 @@ test("C3 product master", { tag: ["@C3"] }, async ({ browser, request }) => {
 
   const zeroPrice = await submitCreate(page, {
     name: `Cuộn giá 0 ${stamp}`,
+    fullName: `Cuộn giá 0 ${stamp}`,
     productGroup: "laminated_roll",
     printType: "rotogravure",
     pouchStyle: "",
@@ -562,6 +574,7 @@ test("C3 product master", { tag: ["@C3"] }, async ({ browser, request }) => {
     page,
     {
       name: `Túi ghép ba biên ${stamp}`,
+      fullName: `Túi ghép ba biên ${stamp}`,
       productGroup: "laminated_pouch",
       printType: "rotogravure",
       pouchStyle: "three_side_seal",
@@ -592,6 +605,7 @@ test("C3 product master", { tag: ["@C3"] }, async ({ browser, request }) => {
     page,
     {
       name: `Cuộn ghép 350 ${stamp}`,
+      fullName: `Cuộn ghép 350 ${stamp}`,
       productGroup: "laminated_roll",
       printType: "rotogravure",
       pouchStyle: "",
@@ -621,6 +635,7 @@ test("C3 product master", { tag: ["@C3"] }, async ({ browser, request }) => {
     page,
     {
       name: `Túi màng đơn ${stamp}`,
+      fullName: `Túi màng đơn ${stamp}`,
       productGroup: "single_film_pouch",
       printType: "silk_screen",
       pouchStyle: "t_shirt_bag",

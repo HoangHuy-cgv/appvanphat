@@ -99,6 +99,7 @@ test(
     const sellerId = await salesIdOf(director, SALES_PHONE);
     const customerRes = await api(director, "POST", "/api/catalog/partners", {
       name: `Khách Xin Giá ${stamp}`,
+      fullName: `Khách Xin Giá ${stamp}`,
       brands: ["Hương Việt"],
       roles: ["customer"],
       customerPaymentMode: "prepaid",
@@ -357,6 +358,7 @@ test(
     await test.step('Converted quote product shows "Chất liệu" pre-BOM, then hides it once BOM is saved', async () => {
       const filmRes = await api(director, "POST", "/api/catalog/materials", {
         name: `Màng PET ${stamp}`,
+        fullName: `Màng PET ${stamp}`,
         group: "film",
         unit: "meter",
       });
@@ -410,6 +412,7 @@ test(
     const sellerId = await salesIdOf(director, SALES_PHONE);
     const customerRes = await api(director, "POST", "/api/catalog/partners", {
       name: `Khách Offset ${stamp}`,
+      fullName: `Khách Offset ${stamp}`,
       brands: ["Bình An"],
       roles: ["customer"],
       customerPaymentMode: "postpaid",
@@ -604,6 +607,7 @@ test(
     const sellerId = await salesIdOf(director, SALES_PHONE);
     const customerRes = await api(director, "POST", "/api/catalog/partners", {
       name: `Khách Sticky ${stamp}`,
+      fullName: `Khách Sticky ${stamp}`,
       brands: ["Hương Việt"],
       roles: ["customer"],
       customerPaymentMode: "prepaid",
@@ -756,6 +760,7 @@ test(
     const sellerId = await salesIdOf(director, SALES_PHONE);
     const customerRes = await api(director, "POST", "/api/catalog/partners", {
       name: `Khach Ma Tran ${stamp}`,
+      fullName: `Khach Ma Tran ${stamp}`,
       brands: ["MaTran"],
       roles: ["customer"],
       customerPaymentMode: "prepaid",

@@ -136,6 +136,7 @@ test(
     const stamp = Date.now();
     const material = await api(page, "POST", "/api/catalog/materials", {
       name: `Màng thổi ${stamp}`,
+      fullName: `Màng thổi ${stamp}`,
       group: "film",
       unit: "kg",
     });
@@ -143,6 +144,7 @@ test(
     const materialId = (material.material as { id: string }).id;
     const partner = await api(page, "POST", "/api/catalog/partners", {
       name: `Tuệ Nhi ${stamp}`,
+      fullName: `Tuệ Nhi ${stamp}`,
       roles: ["customer"],
       customerPaymentMode: "postpaid",
     });
