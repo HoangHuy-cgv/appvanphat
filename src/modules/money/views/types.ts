@@ -32,6 +32,26 @@ export function toMaterialOptions(
 
 export type MoneyBoardBody = MoneyBoard & { transfers: TransferView[] };
 
+export type ScreenPartnerRow = {
+  id: string;
+  code: string;
+  name: string;
+  paymentMode: string;
+  customer: { salespersonId: string | null } | null;
+  supplier: { kind: string } | null;
+};
+
+export type MoneyScreenBody = MoneyBoardBody & {
+  partners: ScreenPartnerRow[];
+  people: PersonOption[];
+};
+
+export type BlowingScreenBody = MoneyScreenBody & {
+  materials: MaterialRow[];
+  outputs: BlowingOutputView[];
+  purchases: FilmTradeView[];
+};
+
 export type PartyWire = {
   id: string;
   code: string;

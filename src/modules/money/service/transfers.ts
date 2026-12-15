@@ -78,9 +78,14 @@ export async function createTransfer(
   }
 }
 
-export async function listTransferRows(env: Env): Promise<TransferView[]> {
-  const rows = await listTransferRecords(env);
+export function transfersFromRows(
+  rows: readonly CashTransferRow[],
+): TransferView[] {
   return rows.map(toView);
+}
+
+export async function listTransferRows(env: Env): Promise<TransferView[]> {
+  return transfersFromRows(await listTransferRecords(env));
 }
 
 export async function listTransfers(

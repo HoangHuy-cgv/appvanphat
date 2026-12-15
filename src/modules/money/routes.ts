@@ -2,6 +2,7 @@ import { passwordGuard } from "../access/public.ts";
 import type { ApiGateEntry, ApiRoute } from "../platform/public.ts";
 import { routeParam } from "../platform/public.ts";
 import { moneyBoard } from "./service/board.ts";
+import { blowingScreen, moneyScreen } from "./service/screen.ts";
 import {
   closeBlowingMonth,
   readBlowingClose,
@@ -47,6 +48,18 @@ export const gates: ApiGateEntry[] = [
 ];
 
 export const routes: ApiRoute[] = [
+  {
+    method: "GET",
+    path: "/api/money/screen",
+    access: "employee",
+    handler: (c) => moneyScreen(c.env, c.req.raw),
+  },
+  {
+    method: "GET",
+    path: "/api/money/blowing-screen",
+    access: "employee",
+    handler: (c) => blowingScreen(c.env, c.req.raw),
+  },
   {
     method: "GET",
     path: "/api/money/board",

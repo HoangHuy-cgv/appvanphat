@@ -4,9 +4,7 @@ import {
   type LoaderFunctionArgs,
 } from "react-router";
 
-import { loadEmployees, readScreenMe } from "../../access/public.ts";
-import type { MaterialRow } from "../../catalog/public.ts";
-import type { BlowingOutputView } from "../../inventory/public.ts";
+import { readScreenMe } from "../../access/public.ts";
 import {
   apiFetch,
   isRecord,
@@ -14,7 +12,6 @@ import {
   tryReadJson,
 } from "../../platform/public.ts";
 import {
-  type FilmTradeView,
   type MoneyRole,
   type VoucherKind,
   type VoucherState,
@@ -23,9 +20,10 @@ import {
   toMaterialOptions,
   toPartyOptions,
   type BlowingDesk,
+  type BlowingScreenBody,
   type MoneyBoardBody,
   type MoneyDesk,
-  type PartyWire,
+  type MoneyScreenBody,
 } from "./types.ts";
 import { decodeLens, href } from "./lens.ts";
 import {
@@ -404,12 +402,25 @@ async function submitCommand(
   };
 }
 
-async function loadOk(path: string): Promise<Response> {
+async function loadScreen(path: string): Promise<Response> {
   const response = await apiFetch(path);
   if (response.status === 401) throw redirect("/sign-in");
   if (response.status === 409) throw redirect("/change-password");
-  if (!response.ok) throw new Response(null, { status: response.status });
   return response;
+}
+
+function boardOf(screen: MoneyScreenBody): MoneyBoardBody {
+  return {
+    receivables: screen.receivables,
+    payables: screen.payables,
+    blowingReceivables: screen.blowingReceivables,
+    blowingPayables: screen.blowingPayables,
+    blowingInternalDebts: screen.blowingInternalDebts,
+    accounts: screen.accounts,
+    vouchers: screen.vouchers,
+    transfers: screen.transfers,
+    blowing: screen.blowing,
+  };
 }
 
 function moneyRole(role: string): MoneyRole | null {
@@ -443,25 +454,26 @@ export async function moneyLoader({
     if (open !== null && open !== "") target.searchParams.set("open", open);
     return redirect(target.pathname + target.search);
   }
-  const me = await readScreenMe("money");
+  const [me, screenResponse] = await Promise.all([
+    readScreenMe("money"),
+    loadScreen("/api/money/screen"),
+  ]);
   if (me === null) return { screen: "refused" };
   const role = moneyRole(me.employee.role);
   if (role === null) return { screen: "refused" };
-  const [boardResponse, partnerResponse, people] = await Promise.all([
-    loadOk("/api/money/board"),
-    loadOk("/api/catalog/partners"),
-    loadEmployees(),
-  ]);
-  const board = await readJson<MoneyBoardBody>(boardResponse);
+  if (!screenResponse.ok) {
+    if (screenResponse.status === 403) return { screen: "refused" };
+    throw new Response(null, { status: screenResponse.status });
+  }
+  const screen = await readJson<MoneyScreenBody>(screenResponse);
+  const board = boardOf(screen);
   return {
     screen: "open",
     role,
     board,
     transfers: board.transfers,
-    parties: toPartyOptions(
-      (await readJson<{ partners: PartyWire[] }>(partnerResponse)).partners,
-    ),
-    people: people.map((person) => ({ id: person.id, name: person.name })),
+    parties: toPartyOptions(screen.partners),
+    people: screen.people,
   };
 }
 
@@ -525,52 +537,34 @@ export async function moneyAction({
 export async function blowingLoader({
   request,
 }: LoaderFunctionArgs): Promise<BlowingDesk> {
-  const me = await readScreenMe("blowing");
+  const month = new URL(request.url).searchParams.get("month");
+  const screenPath =
+    month !== null && month !== ""
+      ? `/api/money/blowing-screen?month=${encodeURIComponent(month)}`
+      : "/api/money/blowing-screen";
+  const [me, screenResponse] = await Promise.all([
+    readScreenMe("blowing"),
+    loadScreen(screenPath),
+  ]);
   if (me === null) return { screen: "refused" };
   const role = moneyRole(me.employee.role);
   if (role === null) return { screen: "refused" };
-  const month = new URL(request.url).searchParams.get("month");
-  const boardPath =
-    month !== null && month !== ""
-      ? `/api/money/board?month=${encodeURIComponent(month)}`
-      : "/api/money/board";
-  const [
-    boardResponse,
-    partnerResponse,
-    people,
-    materialResponse,
-    outputResponse,
-    purchaseResponse,
-  ] = await Promise.all([
-    loadOk(boardPath),
-    loadOk("/api/catalog/partners"),
-    loadEmployees(),
-    loadOk("/api/catalog/materials?active=true"),
-    loadOk("/api/inventory/blowing-output"),
-    loadOk("/api/money/blowing/purchases"),
-  ]);
-  const board = await readJson<MoneyBoardBody>(boardResponse);
-  const materials = await readJson<{ materials: MaterialRow[] }>(
-    materialResponse,
-  );
-  const outputs = await readJson<{ outputs: BlowingOutputView[] }>(
-    outputResponse,
-  );
-  const purchases = await readJson<{ purchases: FilmTradeView[] }>(
-    purchaseResponse,
-  );
+  if (!screenResponse.ok) {
+    if (screenResponse.status === 403) return { screen: "refused" };
+    throw new Response(null, { status: screenResponse.status });
+  }
+  const screen = await readJson<BlowingScreenBody>(screenResponse);
+  const board = boardOf(screen);
   return {
     screen: "open",
     role,
     board,
     transfers: board.transfers,
-    parties: toPartyOptions(
-      (await readJson<{ partners: PartyWire[] }>(partnerResponse)).partners,
-    ),
-    people: people.map((person) => ({ id: person.id, name: person.name })),
-    materials: toMaterialOptions(materials.materials),
-    outputs: outputs.outputs,
-    trades: [...purchases.purchases].sort((left, right) =>
+    parties: toPartyOptions(screen.partners),
+    people: screen.people,
+    materials: toMaterialOptions(screen.materials),
+    outputs: screen.outputs,
+    trades: [...screen.purchases].sort((left, right) =>
       right.createdAt.localeCompare(left.createdAt),
     ),
   };

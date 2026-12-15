@@ -31,6 +31,7 @@ import {
   listPartners,
   partnerLegalName,
   readPartner,
+  type CatalogPartner,
 } from "../../catalog/public.ts";
 import { isInputError, listChanges, type Env } from "../../platform/public.ts";
 import { readOrderCodes } from "../../sales/public.ts";
@@ -233,15 +234,19 @@ export async function listVouchersRoute(
 
 type VoucherRow = LedgerRow;
 
-export async function listCashVouchers(env: Env): Promise<VoucherRow[]> {
-  const rows = await listAllVoucherRows(env);
+type VoucherLineAmount = {
+  cashVoucherId: string;
+  allocatedAmount: number;
+};
+
+export function cashVouchersFromRows(
+  rows: readonly CashVoucherRow[],
+  lines: readonly VoucherLineAmount[],
+  refundedBy: ReadonlyMap<string, number>,
+  partnerList: readonly CatalogPartner[],
+  peopleList: readonly { id: string; name: string }[],
+): VoucherRow[] {
   if (rows.length === 0) return [];
-  const [lines, refundedBy, partnerList, peopleList] = await Promise.all([
-    listAllVoucherLines(env),
-    refundedByVoucherMap(env),
-    listPartners(env),
-    listEmployeeNames(env),
-  ]);
   const partners = new Map(partnerList.map((partner) => [partner.id, partner]));
   const people = new Map(peopleList.map((person) => [person.id, person.name]));
 
@@ -291,4 +296,16 @@ export async function listCashVouchers(env: Env): Promise<VoucherRow[]> {
         updatedAt: row.updatedAt.toISOString(),
       };
     });
+}
+
+export async function listCashVouchers(env: Env): Promise<VoucherRow[]> {
+  const rows = await listAllVoucherRows(env);
+  if (rows.length === 0) return [];
+  const [lines, refundedBy, partnerList, peopleList] = await Promise.all([
+    listAllVoucherLines(env),
+    refundedByVoucherMap(env),
+    listPartners(env),
+    listEmployeeNames(env),
+  ]);
+  return cashVouchersFromRows(rows, lines, refundedBy, partnerList, peopleList);
 }
