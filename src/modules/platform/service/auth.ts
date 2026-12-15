@@ -1,7 +1,7 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";
 import { phoneNumber } from "better-auth/plugins/phone-number";
-import { and, eq } from "drizzle-orm";
+import { and, eq, relations } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import type { Actor } from "../model/actor.ts";
@@ -26,8 +26,22 @@ function assertPasswordLength(password: string): void {
   }
 }
 
+// Relations let the Drizzle adapter resolve session + user in one SQL query
+// instead of two sequential selects, so a cookie-cache miss costs one auth
+// query. No table or column changes.
+const userRelations = relations(schema.user, ({ many }) => ({
+  sessions: many(schema.session),
+}));
+const sessionRelations = relations(schema.session, ({ one }) => ({
+  user: one(schema.user, {
+    fields: [schema.session.userId],
+    references: [schema.user.id],
+  }),
+}));
+const authSchema = { ...schema, userRelations, sessionRelations };
+
 function dbFor(env: Env) {
-  return drizzle(env.DB, { schema });
+  return drizzle(env.DB, { schema: authSchema });
 }
 
 export function sessionCookieAttributes(env: Pick<Env, "BETTER_AUTH_URL">) {
@@ -47,8 +61,20 @@ function createAuth(
   return betterAuth({
     baseURL: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,
-    advanced: { defaultCookieAttributes: sessionCookieAttributes(env) },
-    database: drizzleAdapter(dbFor(env), { provider: "sqlite", schema }),
+    advanced: {
+      defaultCookieAttributes: sessionCookieAttributes(env),
+      database: { joins: true },
+    },
+    database: drizzleAdapter(dbFor(env), {
+      provider: "sqlite",
+      schema: authSchema,
+    }),
+    // A 5-minute signed cookie cache keeps ordinary API reads off D1 auth;
+    // Better Auth's sensitive session middleware still re-checks the database
+    // for change-password and other sensitive flows.
+    session: {
+      cookieCache: { enabled: true, maxAge: 300, strategy: "compact" },
+    },
     emailAndPassword: {
       enabled: true,
       password: {

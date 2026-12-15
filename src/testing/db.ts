@@ -68,12 +68,22 @@ export function removeTemporaryDatabases(): void {
 export function envFor(db: DatabaseSync): Env {
   return {
     DB: {
-      async batch(statements: { run(): Promise<unknown> }[]) {
+      async batch(
+        statements: {
+          __batchExecute?: () => Promise<unknown>;
+          run(): Promise<unknown>;
+        }[],
+      ) {
         db.exec("begin");
         try {
           const results: unknown[] = [];
-          for (const statement of statements)
-            results.push(await statement.run());
+          for (const statement of statements) {
+            results.push(
+              statement.__batchExecute
+                ? await statement.__batchExecute()
+                : await statement.run(),
+            );
+          }
           db.exec("commit");
           return results;
         } catch (error) {
@@ -84,6 +94,7 @@ export function envFor(db: DatabaseSync): Env {
       prepare(sql: string) {
         const statement = db.prepare(sql);
         const columns = statement.columns().map((column) => column.name);
+        const isRead = /^\s*(select|with|pragma|explain)\b/i.test(sql);
         const bound = (...values: never[]) => ({
           async first<T>(): Promise<T | null> {
             return (statement.get(...values) as T | undefined) ?? null;
@@ -105,6 +116,23 @@ export function envFor(db: DatabaseSync): Env {
             const rows = statement.all(...values) as Record<string, unknown>[];
             return rows.map((row) => columns.map((name) => row[name]));
           },
+          async __batchExecute() {
+            if (isRead) {
+              return {
+                success: true,
+                results: statement.all(...values) as unknown[],
+              };
+            }
+            const info = statement.run(...values);
+            return {
+              success: true,
+              results: [],
+              meta: {
+                last_row_id: Number(info.lastInsertRowid),
+                changes: Number(info.changes),
+              },
+            };
+          },
         });
         const unbound = bound();
         return {
@@ -112,6 +140,7 @@ export function envFor(db: DatabaseSync): Env {
           first: unbound.first,
           all: unbound.all,
           run: unbound.run,
+          __batchExecute: unbound.__batchExecute,
         };
       },
     },

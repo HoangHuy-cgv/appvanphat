@@ -3,7 +3,9 @@ import { drizzle } from "drizzle-orm/d1";
 
 import {
   allocateCode,
+  chunked,
   recordChange,
+  resultRows,
   runBatchChanges,
   runChanges,
   type Actor,
@@ -649,39 +651,50 @@ export async function refundedByVoucherMap(
   );
 }
 
+const PAID_AMOUNTS_SQL =
+  "select cvl.reference_id as orderId, coalesce(sum(case " +
+  "when cv.kind = 'receive' and cv.state = 'posted' then cvl.allocated_amount " +
+  "when cv.kind = 'pay' and cv.category = 'customer_refund' and cv.state = 'posted' then -cvl.allocated_amount " +
+  "else 0 end), 0) as total " +
+  "from cash_voucher_line cvl join cash_voucher cv on cv.id = cvl.cash_voucher_id " +
+  "where cvl.reference_type = 'sales_order' " +
+  "and ((cv.kind = 'receive' and cv.state = 'posted') or (cv.kind = 'pay' and cv.category = 'customer_refund' and cv.state = 'posted')) ";
+
+export function paidAmountsForAllOrdersStatement(
+  env: Env,
+): D1PreparedStatement {
+  return env.DB.prepare(`${PAID_AMOUNTS_SQL}group by cvl.reference_id`);
+}
+
+export function parsePaidAmountsForOrders(
+  result: unknown,
+): Map<string, number> {
+  const paid = new Map<string, number>();
+  for (const row of resultRows<{ orderId: string; total: number }>(result)) {
+    paid.set(row.orderId, Number(row.total ?? 0));
+  }
+  return paid;
+}
+
 export async function readPaidAmountsForOrders(
   env: Env,
   orderIds: string[],
 ): Promise<Map<string, number>> {
   const paid = new Map<string, number>();
-  if (orderIds.length === 0) return paid;
-  const marks = orderIds.map(() => "?").join(",");
-  const rows = await env.DB.prepare(
-    `select cvl.reference_id as orderId, coalesce(sum(cvl.allocated_amount), 0) as total ` +
-      `from cash_voucher_line cvl join cash_voucher cv on cv.id = cvl.cash_voucher_id ` +
-      `where cv.kind = 'receive' and cv.state = 'posted' ` +
-      `and cvl.reference_type = 'sales_order' and cvl.reference_id in (${marks}) ` +
-      `group by cvl.reference_id`,
-  )
-    .bind(...orderIds)
-    .all<{ orderId: string; total: number }>();
-  for (const row of rows.results ?? []) {
-    paid.set(row.orderId, Number(row.total ?? 0));
-  }
-  const refunds = await env.DB.prepare(
-    `select cvl.reference_id as orderId, coalesce(sum(cvl.allocated_amount), 0) as total ` +
-      `from cash_voucher_line cvl join cash_voucher cv on cv.id = cvl.cash_voucher_id ` +
-      `where cv.kind = 'pay' and cv.category = 'customer_refund' and cv.state = 'posted' ` +
-      `and cvl.reference_type = 'sales_order' and cvl.reference_id in (${marks}) ` +
-      `group by cvl.reference_id`,
-  )
-    .bind(...orderIds)
-    .all<{ orderId: string; total: number }>();
-  for (const row of refunds.results ?? []) {
-    paid.set(
-      row.orderId,
-      (paid.get(row.orderId) ?? 0) - Number(row.total ?? 0),
-    );
+  const unique = [...new Set(orderIds.filter((id) => id !== ""))];
+  if (unique.length === 0) return paid;
+  const queries = chunked(unique).map((chunk) => {
+    const marks = chunk.map(() => "?").join(",");
+    return env.DB.prepare(
+      `${PAID_AMOUNTS_SQL}and cvl.reference_id in (${marks}) group by cvl.reference_id`,
+    )
+      .bind(...chunk)
+      .all<{ orderId: string; total: number }>();
+  });
+  for (const result of await Promise.all(queries)) {
+    for (const [orderId, total] of parsePaidAmountsForOrders(result)) {
+      paid.set(orderId, total);
+    }
   }
   return paid;
 }
@@ -754,16 +767,15 @@ export async function listUnallocatedCustomerReceipts(
       row.state === "posted",
   );
   if (candidates.length === 0) return [];
-  const allLines = await db
-    .select()
-    .from(cashVoucherLine)
-    .where(
-      inArray(
-        cashVoucherLine.cashVoucherId,
-        candidates.map((row) => row.id),
-      ),
-    )
-    .all();
+  const allLines: CashVoucherLineRow[] = [];
+  for (const chunk of chunked(candidates.map((row) => row.id))) {
+    const lines = await db
+      .select()
+      .from(cashVoucherLine)
+      .where(inArray(cashVoucherLine.cashVoucherId, chunk))
+      .all();
+    allLines.push(...lines);
+  }
   const out: UnallocatedReceiptSummary[] = [];
   for (const row of candidates) {
     const allocated = allLines

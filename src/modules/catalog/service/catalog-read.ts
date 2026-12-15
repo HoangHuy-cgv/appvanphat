@@ -1,5 +1,5 @@
 import type { Env } from "../../platform/public.ts";
-import { isOneOf } from "../../platform/public.ts";
+import { chunked, isOneOf, resultRows } from "../../platform/public.ts";
 
 import { externalName, shortName } from "../model/naming.ts";
 import type { MaterialGroup, MaterialUnit } from "../model/material.ts";
@@ -210,17 +210,71 @@ async function productsWithBom(
   productIds: string[],
 ): Promise<Set<string>> {
   const withBom = new Set<string>();
-  if (productIds.length === 0) return withBom;
-  const marks = productIds.map(() => "?").join(",");
-  const result = await env.DB.prepare(
-    `select product_id from product_component where product_id in (${marks}) group by product_id`,
-  )
-    .bind(...productIds)
-    .all<{ product_id: string }>();
-  for (const row of result.results ?? []) {
-    if (typeof row.product_id === "string") withBom.add(row.product_id);
+  const unique = [...new Set(productIds.filter((id) => id !== ""))];
+  if (unique.length === 0) return withBom;
+  for (const chunk of chunked(unique)) {
+    const marks = chunk.map(() => "?").join(",");
+    const result = await env.DB.prepare(
+      `select product_id from product_component where product_id in (${marks}) group by product_id`,
+    )
+      .bind(...chunk)
+      .all<{ product_id: string }>();
+    for (const row of result.results ?? []) {
+      if (typeof row.product_id === "string") withBom.add(row.product_id);
+    }
   }
   return withBom;
+}
+
+export type CatalogReadStatements = {
+  customers: D1PreparedStatement;
+  products: D1PreparedStatement;
+  boms: D1PreparedStatement;
+};
+
+export function catalogReadStatements(env: Env): CatalogReadStatements {
+  return {
+    customers: env.DB.prepare(
+      `select ${PARTNER_COLUMNS} from partner where is_customer = 1 order by code`,
+    ),
+    products: env.DB.prepare(
+      `select ${PRODUCT_COLUMNS} from product order by code`,
+    ),
+    boms: env.DB.prepare("select distinct product_id from product_component"),
+  };
+}
+
+export function catalogSnapshotFromStatements(input: {
+  customers: unknown;
+  products: unknown;
+  boms: unknown;
+}): { customers: CatalogPartner[]; products: CatalogProduct[] } {
+  const withBom = new Set<string>();
+  for (const row of resultRows<{ product_id?: unknown }>(input.boms)) {
+    if (typeof row.product_id === "string") withBom.add(row.product_id);
+  }
+  return {
+    customers: resultRows<PartnerRow>(input.customers).map(toPartner),
+    products: resultRows<ProductRow>(input.products).map((row) =>
+      toProduct(row, withBom),
+    ),
+  };
+}
+
+export async function readCatalogSnapshot(
+  env: Env,
+): Promise<{ customers: CatalogPartner[]; products: CatalogProduct[] }> {
+  const statements = catalogReadStatements(env);
+  const results = await env.DB.batch([
+    statements.customers,
+    statements.products,
+    statements.boms,
+  ]);
+  return catalogSnapshotFromStatements({
+    customers: results[0],
+    products: results[1],
+    boms: results[2],
+  });
 }
 
 export async function readCustomer(
@@ -269,14 +323,18 @@ export async function readProducts(
   productIds: string[],
 ): Promise<Map<string, CatalogProduct>> {
   const found = new Map<string, CatalogProduct>();
-  if (productIds.length === 0) return found;
-  const marks = productIds.map(() => "?").join(",");
-  const result = await env.DB.prepare(
-    `select ${PRODUCT_COLUMNS} from product where id in (${marks})`,
-  )
-    .bind(...productIds)
-    .all<ProductRow>();
-  const rows = result.results ?? [];
+  const unique = [...new Set(productIds.filter((id) => id !== ""))];
+  if (unique.length === 0) return found;
+  const rows: ProductRow[] = [];
+  for (const chunk of chunked(unique)) {
+    const marks = chunk.map(() => "?").join(",");
+    const result = await env.DB.prepare(
+      `select ${PRODUCT_COLUMNS} from product where id in (${marks})`,
+    )
+      .bind(...chunk)
+      .all<ProductRow>();
+    rows.push(...(result.results ?? []));
+  }
   const withBom = await productsWithBom(
     env,
     rows.map((row) => row.id),
@@ -360,20 +418,22 @@ export async function readPrintToolsByIds(
   const found = new Map<string, CatalogPrintTool>();
   const unique = [...new Set(printToolIds.filter((id) => id !== ""))];
   if (unique.length === 0) return found;
-  const marks = unique.map(() => "?").join(",");
-  const result = await env.DB.prepare(
-    `select id, code, product, partner_id, location from print_tool where id in (${marks})`,
-  )
-    .bind(...unique)
-    .all<PrintToolReadRow>();
-  for (const row of result.results ?? []) {
-    found.set(row.id, {
-      id: row.id,
-      code: row.code,
-      product: row.product,
-      partnerId: row.partner_id,
-      location: row.location,
-    });
+  for (const chunk of chunked(unique)) {
+    const marks = chunk.map(() => "?").join(",");
+    const result = await env.DB.prepare(
+      `select id, code, product, partner_id, location from print_tool where id in (${marks})`,
+    )
+      .bind(...chunk)
+      .all<PrintToolReadRow>();
+    for (const row of result.results ?? []) {
+      found.set(row.id, {
+        id: row.id,
+        code: row.code,
+        product: row.product,
+        partnerId: row.partner_id,
+        location: row.location,
+      });
+    }
   }
   return found;
 }
@@ -399,24 +459,27 @@ export async function readBomLines(
     string,
     { materialId: string; quantityMicros: number }[]
   >();
-  if (productIds.length === 0) return lines;
-  const marks = productIds.map(() => "?").join(",");
-  const result = await env.DB.prepare(
-    `select product_id, material_id, quantity_micros from product_component where product_id in (${marks}) order by created_at, id`,
-  )
-    .bind(...productIds)
-    .all<{
-      product_id: string;
-      material_id: string;
-      quantity_micros: number;
-    }>();
-  for (const row of result.results ?? []) {
-    const list = lines.get(row.product_id) ?? [];
-    list.push({
-      materialId: row.material_id,
-      quantityMicros: Number(row.quantity_micros),
-    });
-    lines.set(row.product_id, list);
+  const unique = [...new Set(productIds.filter((id) => id !== ""))];
+  if (unique.length === 0) return lines;
+  for (const chunk of chunked(unique)) {
+    const marks = chunk.map(() => "?").join(",");
+    const result = await env.DB.prepare(
+      `select product_id, material_id, quantity_micros from product_component where product_id in (${marks}) order by created_at, id`,
+    )
+      .bind(...chunk)
+      .all<{
+        product_id: string;
+        material_id: string;
+        quantity_micros: number;
+      }>();
+    for (const row of result.results ?? []) {
+      const list = lines.get(row.product_id) ?? [];
+      list.push({
+        materialId: row.material_id,
+        quantityMicros: Number(row.quantity_micros),
+      });
+      lines.set(row.product_id, list);
+    }
   }
   return lines;
 }

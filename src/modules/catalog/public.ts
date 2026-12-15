@@ -26,17 +26,21 @@ export type {
   CatalogPartner,
   CatalogPrintTool,
   CatalogProduct,
+  CatalogReadStatements,
 } from "./service/catalog-read.ts";
 export {
+  catalogReadStatements,
+  catalogSnapshotFromStatements,
   listCustomers,
   listMaterials,
   listPartners,
   listPrintTools,
   listProducts,
-  readCustomer,
-  readPrintToolsByIds,
   readBomLines,
+  readCatalogSnapshot,
+  readCustomer,
   readPartner,
+  readPrintToolsByIds,
   readProducts,
 } from "./service/catalog-read.ts";
 export { seedPrintToolBaseline } from "./service/reset.ts";

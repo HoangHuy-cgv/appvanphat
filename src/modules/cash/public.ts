@@ -183,6 +183,8 @@ export {
   postedSupplierPaid,
   listUnallocatedCustomerReceipts,
   listVoucherLines,
+  paidAmountsForAllOrdersStatement,
+  parsePaidAmountsForOrders,
   readPaidAmountsForOrders,
   readScrapSaleById,
   readScrapSaleByVoucher,

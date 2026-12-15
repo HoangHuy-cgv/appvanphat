@@ -1,5 +1,8 @@
-import type { Env } from "../../platform/public.ts";
-import { liveSupplyChildren } from "../../supply/public.ts";
+import { resultRows, type Env } from "../../platform/public.ts";
+import {
+  liveSupplyChildStatements,
+  liveSupplyChildrenFromStatements,
+} from "../../supply/public.ts";
 import type { LiveChild } from "../model/order.ts";
 
 type ChildRow = {
@@ -9,55 +12,69 @@ type ChildRow = {
   at: number;
 };
 
-async function liveWorkOrdersForSalesOrders(
-  env: Env,
-  salesOrderIds: readonly string[],
-): Promise<Map<string, LiveChild[]>> {
-  const children = new Map<string, LiveChild[]>();
-  if (salesOrderIds.length === 0) return children;
-  const marks = salesOrderIds.map(() => "?").join(",");
-  const result = await env.DB.prepare(
-    "select sales_order_id as salesOrderId, id, code, created_at * 1000 as at from work_order " +
-      `where sales_order_id in (${marks}) and state in ('draft', 'ready', 'in_progress')`,
-  )
-    .bind(...salesOrderIds)
-    .all<ChildRow>();
-  for (const row of result.results ?? []) {
-    const list = children.get(row.salesOrderId) ?? [];
-    list.push({
-      kind: "work_order",
-      id: row.id,
-      code: row.code,
-      at: Number(row.at),
-    });
-    children.set(row.salesOrderId, list);
-  }
-  return children;
+export type LiveChildrenStatements = {
+  purchaseOrders: D1PreparedStatement;
+  printJobLines: D1PreparedStatement;
+  workOrders: D1PreparedStatement;
+  deliveries: D1PreparedStatement;
+};
+
+export function liveChildrenStatements(env: Env): LiveChildrenStatements {
+  const supply = liveSupplyChildStatements(env);
+  return {
+    purchaseOrders: supply.purchaseOrders,
+    printJobLines: supply.printJobLines,
+    workOrders: env.DB.prepare(
+      "select sales_order_id as salesOrderId, id, code, created_at * 1000 as at " +
+        "from work_order where sales_order_id is not null and state in ('draft', 'ready', 'in_progress')",
+    ),
+    deliveries: env.DB.prepare(
+      "select sales_order_id as salesOrderId, id, code, created_at * 1000 as at " +
+        "from delivery where state in ('delivery_draft', 'delivery_done')",
+    ),
+  };
 }
 
-async function liveDeliveriesForSalesOrders(
-  env: Env,
-  salesOrderIds: readonly string[],
-): Promise<Map<string, LiveChild[]>> {
+export function liveChildrenFromStatements(input: {
+  purchaseOrders: unknown;
+  printJobLines: unknown;
+  workOrders: unknown;
+  deliveries: unknown;
+}): Map<string, LiveChild[]> {
   const children = new Map<string, LiveChild[]>();
-  if (salesOrderIds.length === 0) return children;
-  const marks = salesOrderIds.map(() => "?").join(",");
-  const result = await env.DB.prepare(
-    "select sales_order_id as salesOrderId, id, code, created_at * 1000 as at from delivery " +
-      `where sales_order_id in (${marks}) and state in ('delivery_draft', 'delivery_done')`,
-  )
-    .bind(...salesOrderIds)
-    .all<ChildRow>();
-  for (const row of result.results ?? []) {
-    const list = children.get(row.salesOrderId) ?? [];
-    list.push({
-      kind: "delivery",
-      id: row.id,
-      code: row.code,
-      at: Number(row.at),
-    });
-    children.set(row.salesOrderId, list);
+  const push = (salesOrderId: string, list: readonly LiveChild[]) => {
+    const merged = children.get(salesOrderId) ?? [];
+    merged.push(...list);
+    children.set(salesOrderId, merged);
+  };
+  for (const [salesOrderId, list] of liveSupplyChildrenFromStatements({
+    purchaseOrders: input.purchaseOrders,
+    printJobLines: input.printJobLines,
+  })) {
+    push(salesOrderId, list);
   }
+  for (const row of resultRows<ChildRow>(input.workOrders)) {
+    push(row.salesOrderId, [
+      {
+        kind: "work_order",
+        id: row.id,
+        code: row.code,
+        at: Number(row.at),
+      },
+    ]);
+  }
+  for (const row of resultRows<ChildRow>(input.deliveries)) {
+    push(row.salesOrderId, [
+      {
+        kind: "delivery",
+        id: row.id,
+        code: row.code,
+        at: Number(row.at),
+      },
+    ]);
+  }
+  for (const list of children.values())
+    list.sort((left, right) => right.at - left.at);
   return children;
 }
 
@@ -71,22 +88,24 @@ export async function liveChildrenForSalesOrders(
   env: Env,
   salesOrderIds: readonly string[],
 ): Promise<Map<string, LiveChild[]>> {
-  const children = new Map<string, LiveChild[]>();
-  if (salesOrderIds.length === 0) return children;
-  const [supply, workOrders, deliveries] = await Promise.all([
-    liveSupplyChildren(env, salesOrderIds),
-    liveWorkOrdersForSalesOrders(env, salesOrderIds),
-    liveDeliveriesForSalesOrders(env, salesOrderIds),
+  const allowed = new Set(salesOrderIds.filter((id) => id !== ""));
+  if (allowed.size === 0) return new Map();
+  const statements = liveChildrenStatements(env);
+  const results = await env.DB.batch([
+    statements.purchaseOrders,
+    statements.printJobLines,
+    statements.workOrders,
+    statements.deliveries,
   ]);
-  const push = (salesOrderId: string, list: readonly LiveChild[]) => {
-    const merged = children.get(salesOrderId) ?? [];
-    merged.push(...list);
-    children.set(salesOrderId, merged);
-  };
-  for (const [salesOrderId, list] of supply) push(salesOrderId, list);
-  for (const [salesOrderId, list] of workOrders) push(salesOrderId, list);
-  for (const [salesOrderId, list] of deliveries) push(salesOrderId, list);
-  for (const list of children.values())
-    list.sort((left, right) => right.at - left.at);
+  const all = liveChildrenFromStatements({
+    purchaseOrders: results[0],
+    printJobLines: results[1],
+    workOrders: results[2],
+    deliveries: results[3],
+  });
+  const children = new Map<string, LiveChild[]>();
+  for (const [salesOrderId, list] of all) {
+    if (allowed.has(salesOrderId)) children.set(salesOrderId, list);
+  }
   return children;
 }

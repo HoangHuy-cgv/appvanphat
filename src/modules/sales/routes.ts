@@ -8,6 +8,7 @@ import {
   getOrderWorkspace,
   orderHistory,
   salesOptions,
+  salesScreen,
   selectOrderRoute,
   toggleOrderInvoiced,
 } from "./service/extras.ts";
@@ -37,6 +38,12 @@ export const gates: ApiGateEntry[] = [
 ];
 
 export const routes: ApiRoute[] = [
+  {
+    method: "GET",
+    path: "/api/sales/screen",
+    access: "employee",
+    handler: (c) => salesScreen(c.env, c.req.raw),
+  },
   {
     method: "GET",
     path: "/api/sales/options",
