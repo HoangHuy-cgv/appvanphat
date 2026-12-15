@@ -51,6 +51,7 @@ function ProductNameField({
             aria-label={TERM.product_name}
             defaultValue={product?.name ?? ""}
             placeholder={`${TERM.product_name}...`}
+            required
             maxLength={200}
             data-testid={`${scope}-name`}
           />
@@ -66,6 +67,7 @@ function ProductNameField({
             aria-label={TERM.product_full_name}
             defaultValue={product?.fullName ?? ""}
             placeholder={`${TERM.product_full_name}...`}
+            required
             maxLength={200}
             data-testid={`${scope}-full-name`}
           />

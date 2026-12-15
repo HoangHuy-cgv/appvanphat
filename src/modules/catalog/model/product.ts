@@ -556,7 +556,11 @@ export function parseProductInput(raw: unknown): ProductInput {
   const record = raw;
   const rawFullName = optionalText(record.fullName);
   const fullName = rawFullName === null ? null : displayName(rawFullName);
-  if (fullName !== null && fullName.length > NAME_LIMIT) {
+  if (
+    fullName === null ||
+    fullName.length === 0 ||
+    fullName.length > NAME_LIMIT
+  ) {
     throw new ProductError(
       "invalid_name",
       `a product full name is 1 to ${NAME_LIMIT} characters`,
@@ -570,7 +574,7 @@ export function parseProductInput(raw: unknown): ProductInput {
     throw new ProductError("invalid_name", "a product name is text");
   }
   const rawName = typeof record.name === "string" ? record.name.trim() : "";
-  const name = displayName(rawName === "" ? (fullName ?? "") : rawName);
+  const name = displayName(rawName);
   if (name === "" || name.length > NAME_LIMIT) {
     throw new ProductError(
       "invalid_name",

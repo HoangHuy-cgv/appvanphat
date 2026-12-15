@@ -151,6 +151,11 @@ describe("design file R2 upload and read", () => {
     db.exec(
       `insert into product_component (id, product_id, material_id, quantity_micros, created_at) values ('bom-1', 'product-1', 'material-1', 1000000, 1)`,
     );
+    db.exec(
+      "update partner set full_name = name where full_name is null or trim(full_name) = ''; " +
+        "update product set full_name = name where full_name is null or trim(full_name) = ''; " +
+        "update material set full_name = name where full_name is null or trim(full_name) = '';",
+    );
     signIn("accountant");
   });
 

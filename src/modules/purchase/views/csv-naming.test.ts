@@ -90,8 +90,8 @@ const PO: PurchaseOrderView = {
   },
 };
 
-describe("purchase CSV exports use full names", () => {
-  it("prints customer, product, and supplier full names on mua-theo-don.csv", () => {
+describe("purchase CSV exports use short names", () => {
+  it("prints customer, product, and supplier short names on mua-theo-don.csv", () => {
     const need: OrderQueueItem = {
       kind: "need",
       createdAt: "2026-12-01T00:00:00.000Z",
@@ -111,9 +111,10 @@ describe("purchase CSV exports use full names", () => {
       ],
     };
     const needCsv = toCsv(orderPurchaseCsvColumns, [need]);
-    expect(needCsv).toContain("CÔNG TY TNHH KHÁCH ĐẦY ĐỦ");
-    expect(needCsv).toContain("Túi Nước Giặt Minh Râu Tím 3.2kg");
-    expect(needCsv).not.toContain("Khách Ngắn");
+    expect(needCsv).toContain("Khách Ngắn");
+    expect(needCsv).toContain("Minh Râu Tím 3.2kg");
+    expect(needCsv).not.toContain("CÔNG TY TNHH KHÁCH ĐẦY ĐỦ");
+    expect(needCsv).not.toContain("Túi Nước Giặt Minh Râu Tím 3.2kg");
 
     const poCsv = toCsv(orderPurchaseCsvColumns, [
       {
@@ -122,11 +123,11 @@ describe("purchase CSV exports use full names", () => {
         order: PO,
       },
     ]);
-    expect(poCsv).toContain("CÔNG TY TNHH NCC ĐẦY ĐỦ");
-    expect(poCsv).not.toContain("NCC Ngắn");
+    expect(poCsv).toContain("NCC Ngắn");
+    expect(poCsv).not.toContain("CÔNG TY TNHH NCC ĐẦY ĐỦ");
   });
 
-  it("prints supplier and material full names on mua-vat-tu-kho.csv", () => {
+  it("prints supplier and material short names on mua-vat-tu-kho.csv", () => {
     const csv = toCsv(stockPurchaseCsvColumns, [
       {
         ...PO,
@@ -147,13 +148,12 @@ describe("purchase CSV exports use full names", () => {
         ],
       },
     ]);
-    expect(csv).toContain("CÔNG TY TNHH NCC ĐẦY ĐỦ");
-    expect(csv).toContain("Keo Đầy Đủ");
-    expect(csv).not.toContain("NCC Ngắn");
-    expect(csv).not.toContain("Keo Ngắn");
+    expect(csv).toContain("Keo Ngắn");
+    expect(csv).not.toContain("CÔNG TY TNHH NCC ĐẦY ĐỦ");
+    expect(csv).not.toContain("Keo Đầy Đủ");
   });
 
-  it("prints customer and product full names on gia-cong-in-lua.csv", () => {
+  it("prints customer and product short names on gia-cong-in-lua.csv", () => {
     const item: SilkQueueItem = {
       kind: "order_line",
       createdAt: "2026-12-01T00:00:00.000Z",
@@ -169,8 +169,9 @@ describe("purchase CSV exports use full names", () => {
       lineAmount: 100,
     };
     const csv = toCsv(silkPurchaseCsvColumns, [item]);
-    expect(csv).toContain("CÔNG TY TNHH KHÁCH ĐẦY ĐỦ");
-    expect(csv).toContain("Túi Nước Giặt Minh Râu Tím 3.2kg");
-    expect(csv).not.toContain("Khách Ngắn");
+    expect(csv).toContain("Khách Ngắn");
+    expect(csv).toContain("Minh Râu Tím 3.2kg");
+    expect(csv).not.toContain("CÔNG TY TNHH KHÁCH ĐẦY ĐỦ");
+    expect(csv).not.toContain("Túi Nước Giặt Minh Râu Tím 3.2kg");
   });
 });

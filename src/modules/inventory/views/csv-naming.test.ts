@@ -14,8 +14,8 @@ import type {
   StockBalanceRow,
 } from "./shapes.ts";
 
-describe("inventory and delivery CSV exports use full names", () => {
-  it("exports partner and product full names for delivery candidates and notes", () => {
+describe("inventory and delivery CSV exports use short names", () => {
+  it("exports partner and product short names for delivery candidates and notes", () => {
     const candidate: DeliveryCandidate = {
       orderId: "o1",
       orderCode: "DH-1",
@@ -40,9 +40,10 @@ describe("inventory and delivery CSV exports use full names", () => {
       ],
     };
     const candidateCsv = toCsv(deliveryCandidatesCsvColumns, [candidate]);
-    expect(candidateCsv).toContain("CÔNG TY TNHH KHÁCH ĐẦY ĐỦ");
-    expect(candidateCsv).toContain("Túi Nước Giặt Minh Râu Tím 3.2kg");
-    expect(candidateCsv).not.toContain("Khách Ngắn");
+    expect(candidateCsv).toContain("Khách Ngắn");
+    expect(candidateCsv).toContain("Minh Râu Tím 3.2kg");
+    expect(candidateCsv).not.toContain("CÔNG TY TNHH KHÁCH ĐẦY ĐỦ");
+    expect(candidateCsv).not.toContain("Túi Nước Giặt Minh Râu Tím 3.2kg");
 
     const note: DeliveryNoteView = {
       id: "n1",
@@ -67,12 +68,13 @@ describe("inventory and delivery CSV exports use full names", () => {
       ],
     };
     const noteCsv = toCsv(deliveryNotesCsvColumns, [note]);
-    expect(noteCsv).toContain("CÔNG TY TNHH KHÁCH ĐẦY ĐỦ");
-    expect(noteCsv).toContain("Túi Nước Giặt Minh Râu Tím 3.2kg");
-    expect(noteCsv).not.toContain("Khách Ngắn");
+    expect(noteCsv).toContain("Khách Ngắn");
+    expect(noteCsv).toContain("Minh Râu Tím 3.2kg");
+    expect(noteCsv).not.toContain("CÔNG TY TNHH KHÁCH ĐẦY ĐỦ");
+    expect(noteCsv).not.toContain("Túi Nước Giặt Minh Râu Tím 3.2kg");
   });
 
-  it("exports material full names for scrap sales and product/material full names for stock", () => {
+  it("exports material short names for scrap sales and stock", () => {
     const scrap: ScrapSaleView = {
       id: "s1",
       materialId: "m1",
@@ -90,8 +92,8 @@ describe("inventory and delivery CSV exports use full names", () => {
       cancelReason: null,
     };
     const scrapCsv = toCsv(scrapSaleCsvColumns, [scrap]);
-    expect(scrapCsv).toContain("Phế liệu màng đầy đủ");
-    expect(scrapCsv).not.toContain("Phế liệu ngắn");
+    expect(scrapCsv).toContain("Phế liệu ngắn");
+    expect(scrapCsv).not.toContain("Phế liệu màng đầy đủ");
 
     const stock: StockBalanceRow = {
       id: "m1|p1",
@@ -111,7 +113,7 @@ describe("inventory and delivery CSV exports use full names", () => {
       minStock: null,
     };
     const stockCsv = toCsv(stockBalanceCsvColumns, [stock]);
-    expect(stockCsv).toContain("Sản phẩm đầy đủ · Vật tư đầy đủ");
-    expect(stockCsv).not.toContain("Sản phẩm ngắn");
+    expect(stockCsv).toContain("Sản phẩm ngắn · Vật tư ngắn");
+    expect(stockCsv).not.toContain("Sản phẩm đầy đủ · Vật tư đầy đủ");
   });
 });

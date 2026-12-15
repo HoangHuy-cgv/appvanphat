@@ -22,6 +22,9 @@ test(
 
     const materialName = `Vật tư thử ${Date.now()}`;
     await accountant.locator("#create-material-name").fill(materialName);
+    await accountant
+      .locator("#create-material-full-name")
+      .fill(`Tên đầy đủ ${materialName}`);
     await accountant.locator("#create-material-group").selectOption("film");
     const [createdMaterial] = await Promise.all([
       accountant.waitForResponse(

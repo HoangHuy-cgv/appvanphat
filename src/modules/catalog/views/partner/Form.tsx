@@ -40,6 +40,7 @@ function PartnerIdentityFields({
             aria-label={labelFor("field", "partner_name")}
             defaultValue={partner?.name ?? ""}
             placeholder="Tên đối tác ngắn gọn (vd: An Nhiên)..."
+            required
             maxLength={200}
             data-testid={`${scope}-name`}
           />
@@ -56,6 +57,7 @@ function PartnerIdentityFields({
             aria-label="Tên pháp lý"
             defaultValue={partner?.fullName ?? ""}
             placeholder="Tên pháp lý (xuất hóa đơn)..."
+            required
             maxLength={200}
             data-testid={`${scope}-full-name`}
           />

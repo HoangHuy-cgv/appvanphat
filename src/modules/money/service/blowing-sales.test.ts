@@ -1009,8 +1009,8 @@ describe("blowing film sale invoice tracking", () => {
   });
 });
 
-describe("blowing document names: short on UI fields, full on CSV", () => {
-  it("returns short partner/material UI names alongside full export names", async () => {
+describe("blowing document names: short on UI and CSV", () => {
+  it("returns short partner/material names and keeps CSV short even when full names exist", async () => {
     const { db, env } = freshDatabase("v3-blowing-names-");
     closeRace.db = db;
     closeRace.armed = false;
@@ -1074,7 +1074,9 @@ describe("blowing document names: short on UI fields, full on CSV", () => {
         },
       },
     ]);
-    expect(csv).toContain("CÔNG TY TNHH TUỆ NHI");
-    expect(csv).toContain("Màng Thổi PE Đầy Đủ 40mic");
+    expect(csv).toContain("Tuệ Nhi");
+    expect(csv).toContain("Màng Thổi PE");
+    expect(csv).not.toContain("CÔNG TY TNHH TUỆ NHI");
+    expect(csv).not.toContain("Màng Thổi PE Đầy Đủ 40mic");
   });
 });

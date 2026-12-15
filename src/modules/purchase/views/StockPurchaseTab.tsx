@@ -1,5 +1,4 @@
 import { labelFor } from "../../../labels/index.ts";
-import { externalName } from "../../catalog/public.ts";
 import {
   CatalogTable,
   ExportCsvButton,
@@ -43,8 +42,7 @@ export const stockPurchaseCsvColumns: CsvColumn<PurchaseOrderView>[] = [
   },
   {
     header: labelFor("entity", "material"),
-    value: (order) =>
-      order.lines.map((line) => line.fullName ?? line.name).join(", "),
+    value: (order) => order.lines.map((line) => line.name).join(", "),
   },
   {
     header: labelFor("field", "quantity"),
@@ -52,8 +50,7 @@ export const stockPurchaseCsvColumns: CsvColumn<PurchaseOrderView>[] = [
   },
   {
     header: labelFor("entity", "supplier"),
-    value: (order) =>
-      externalName(order.supplier.fullName, order.supplier.name),
+    value: (order) => order.supplier.name,
   },
   {
     header: labelFor("field", "amount"),

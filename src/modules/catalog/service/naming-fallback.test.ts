@@ -46,6 +46,11 @@ function post(url: string, body: unknown): Request {
   });
 }
 
+async function readError(response: Response): Promise<string> {
+  const payload = (await response.json()) as { error?: string };
+  return payload.error ?? "";
+}
+
 const PRODUCT_PAYLOAD = {
   productGroup: "tui_ngcs",
   printType: "silk_screen",
@@ -65,7 +70,7 @@ const PRODUCT_PAYLOAD = {
   colour: "red",
 };
 
-describe("catalog short-name fallback from fullName", () => {
+describe("catalog naming rule: both names mandatory, read fallback defensive", () => {
   let db: DatabaseSync;
   let env: Env;
 
@@ -75,13 +80,13 @@ describe("catalog short-name fallback from fullName", () => {
     db.exec("pragma foreign_keys = on");
   });
 
-  it("creates partner, product, and material with blank name from fullName", async () => {
+  it("creates partner, product, and material only when both name and fullName are provided", async () => {
     signIn("director");
 
     const partnerRes = await createPartnerMaster(
       env,
       post("http://local/api/catalog/partners", {
-        name: "",
+        name: "An",
         fullName: "Công ty TNHH Bao Bì ABC",
         roles: ["customer"],
       }),
@@ -90,22 +95,22 @@ describe("catalog short-name fallback from fullName", () => {
     const partnerBody = (await partnerRes.json()) as {
       partner: { name: string; fullName: string | null };
     };
-    expect(partnerBody.partner.name).toBe("CÔNG TY TNHH BAO BÌ ABC");
+    expect(partnerBody.partner.name).toBe("An");
     expect(partnerBody.partner.fullName).toBe("CÔNG TY TNHH BAO BÌ ABC");
 
     const productRes = await createProductMaster(
       env,
       post("http://local/api/catalog/products", {
         ...PRODUCT_PAYLOAD,
-        name: "",
+        name: "Minh Râu Tím 3.2kg",
         fullName: "Túi Nước Giặt Minh Râu Tím 3.2kg",
       }),
     );
     expect(productRes.status).toBe(201);
     const productBody = (await productRes.json()) as {
-      product: { id: string; name: string; fullName: string | null };
+      product: { name: string; fullName: string | null };
     };
-    expect(productBody.product.name).toBe("Túi Nước Giặt Minh Râu Tím 3.2kg");
+    expect(productBody.product.name).toBe("Minh Râu Tím 3.2kg");
     expect(productBody.product.fullName).toBe(
       "Túi Nước Giặt Minh Râu Tím 3.2kg",
     );
@@ -113,8 +118,8 @@ describe("catalog short-name fallback from fullName", () => {
     const materialRes = await createMaterialMaster(
       env,
       post("http://local/api/catalog/materials", {
-        name: "",
-        fullName: "Màng PET Đầy Đủ",
+        name: "Màng PET 12",
+        fullName: "Màng PET Đầy Đủ 12mic",
         group: "film",
       }),
     );
@@ -122,11 +127,69 @@ describe("catalog short-name fallback from fullName", () => {
     const materialBody = (await materialRes.json()) as {
       material: { name: string; fullName: string | null };
     };
-    expect(materialBody.material.name).toBe("Màng PET Đầy Đủ");
-    expect(materialBody.material.fullName).toBe("Màng PET Đầy Đủ");
+    expect(materialBody.material.name).toBe("Màng PET 12");
+    expect(materialBody.material.fullName).toBe("Màng PET Đầy Đủ 12mic");
   });
 
-  it("normalizes blank stored names from full_name and blank full_name to null on read", async () => {
+  it("rejects blank name and blank fullName on partner, product, and material create", async () => {
+    signIn("director");
+
+    for (const [body, error] of [
+      [
+        { name: "  ", fullName: "Công ty ABC", roles: ["customer"] },
+        "invalid_name",
+      ],
+      [{ name: "An", fullName: "", roles: ["customer"] }, "invalid_full_name"],
+      [
+        { name: "An", fullName: "   ", roles: ["customer"] },
+        "invalid_full_name",
+      ],
+      [{ name: "An", roles: ["customer"] }, "invalid_full_name"],
+    ] as const) {
+      const refused = await createPartnerMaster(
+        env,
+        post("http://local/api/catalog/partners", body),
+      );
+      expect(refused.status).toBe(400);
+      expect(await readError(refused)).toBe(error);
+    }
+
+    for (const [extra, error] of [
+      [{ name: "  ", fullName: "Sản phẩm đầy đủ" }, "invalid_name"],
+      [{ name: "Sản phẩm", fullName: "" }, "invalid_name"],
+      [{ name: "Sản phẩm", fullName: "   " }, "invalid_name"],
+      [{ name: "Sản phẩm" }, "invalid_name"],
+    ] as const) {
+      const refused = await createProductMaster(
+        env,
+        post("http://local/api/catalog/products", {
+          ...PRODUCT_PAYLOAD,
+          ...extra,
+        }),
+      );
+      expect(refused.status).toBe(400);
+      expect(await readError(refused)).toBe(error);
+    }
+
+    for (const [extra, error] of [
+      [{ name: "  ", fullName: "Vật tư đầy đủ" }, "invalid_name"],
+      [{ name: "Vật tư", fullName: "" }, "invalid_name"],
+      [{ name: "Vật tư", fullName: "   " }, "invalid_name"],
+      [{ name: "Vật tư" }, "invalid_name"],
+    ] as const) {
+      const refused = await createMaterialMaster(
+        env,
+        post("http://local/api/catalog/materials", {
+          ...extra,
+          group: "film",
+        }),
+      );
+      expect(refused.status).toBe(400);
+      expect(await readError(refused)).toBe(error);
+    }
+  });
+
+  it("keeps defensive shortName fallback and blank full_name normalization on read", async () => {
     const now = Math.floor(Date.now() / 1000);
     db.prepare(
       "insert into partner (id, code, name, name_key, full_name, is_customer, payment_mode, is_supplier, status, created_at, updated_at) values (?, 'DT-00001', '', 'dt-00001', ?, 1, 'prepaid', 0, 'active', ?, ?)",

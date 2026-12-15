@@ -1,7 +1,6 @@
 import { useState } from "react";
 
 import { labelFor } from "../../../labels/index.ts";
-import { externalName } from "../../catalog/public.ts";
 import {
   apiFetch,
   CatalogTable,
@@ -46,7 +45,7 @@ export const scrapSaleCsvColumns: CsvColumn<ScrapSaleView>[] = [
   },
   {
     header: labelFor("field", "stock_item"),
-    value: (row) => externalName(row.materialFullName, row.materialName),
+    value: (row) => row.materialName,
   },
   {
     header: labelFor("field", "quantity"),

@@ -1,5 +1,5 @@
 import { labelFor } from "../../../labels/index.ts";
-import { externalName, hasBrandInName } from "../../catalog/public.ts";
+import { hasBrandInName } from "../../catalog/public.ts";
 import {
   CatalogTable,
   ExportCsvButton,
@@ -44,29 +44,17 @@ export const silkPurchaseCsvColumns: CsvColumn<SilkQueueItem>[] = [
   {
     header: labelFor("entity", "customer"),
     value: (item) => {
-      if (item.kind === "order_line") {
-        return externalName(
-          item.salesOrder.customer.fullName,
-          item.salesOrder.customer.name,
-        );
-      }
+      if (item.kind === "order_line") return item.salesOrder.customer.name;
       const first = item.printJob.lines[0];
-      return first?.customer
-        ? externalName(first.customer.fullName, first.customer.name)
-        : externalName(
-            item.printJob.supplier.fullName,
-            item.printJob.supplier.name,
-          );
+      return first?.customer?.name ?? item.printJob.supplier.name;
     },
   },
   {
     header: labelFor("entity", "product"),
     value: (item) =>
       item.kind === "order_line"
-        ? externalName(item.productFullName, item.productName)
-        : item.printJob.lines
-            .map((line) => line.fullName ?? line.name)
-            .join(", "),
+        ? item.productName
+        : item.printJob.lines.map((line) => line.name).join(", "),
   },
   {
     header: labelFor("field", "quantity"),

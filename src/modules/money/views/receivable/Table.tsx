@@ -14,7 +14,6 @@ import type {
   TimeSpan,
 } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
-import { externalName } from "../../../catalog/public.ts";
 import { InvoiceNumberCell } from "../InvoiceNumberCell.tsx";
 import { paymentModeLabel } from "../labels.ts";
 
@@ -59,7 +58,7 @@ export type ReceivableExportRow = {
 export const receivableCsvColumns: CsvColumn<ReceivableExportRow>[] = [
   {
     header: "Đối tác",
-    value: (row) => externalName(row.partner.fullName, row.partner.name),
+    value: (row) => row.partner.name,
   },
   {
     header: "Chính sách",

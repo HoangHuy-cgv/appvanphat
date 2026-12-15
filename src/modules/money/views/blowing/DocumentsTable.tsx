@@ -12,7 +12,6 @@ import {
 import type { FilmSaleView, FilmTradeView } from "../../../cash/public.ts";
 import type { BlowingOutputView } from "../../../inventory/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
-import { externalName } from "../../../catalog/public.ts";
 import { InvoiceNumberCell } from "../InvoiceNumberCell.tsx";
 
 export type BlowingDocumentRow =
@@ -83,20 +82,14 @@ export const blowingDocumentsCsvColumns: CsvColumn<BlowingDocumentRow>[] = [
     header: "Nội dung",
     value: (entry) => {
       if (entry.kind === "output") {
-        return `${externalName(entry.row.materialFullName, entry.row.materialName)}${entry.row.note === null ? "" : ` · ${entry.row.note}`}`;
+        return `${entry.row.materialName}${entry.row.note === null ? "" : ` · ${entry.row.note}`}`;
       }
       if (entry.kind === "trade") {
         const partner =
-          entry.row.partnerName === null
-            ? ""
-            : ` · ${externalName(entry.row.partnerFullName, entry.row.partnerName)}`;
-        return `${labelFor("film_purchase_seller", entry.row.seller)}${partner} · ${externalName(entry.row.materialFullName, entry.row.materialName)}`;
+          entry.row.partnerName === null ? "" : ` · ${entry.row.partnerName}`;
+        return `${labelFor("film_purchase_seller", entry.row.seller)}${partner} · ${entry.row.materialName}`;
       }
-      const customer = externalName(
-        entry.row.partnerFullName,
-        entry.row.customerName ?? entry.row.partnerName,
-      );
-      return `${labelFor("field", "film_seller")}: ${labelFor("film_sale_buyer", entry.row.seller ?? entry.row.buyer)} · ${externalName(entry.row.materialFullName, entry.row.materialName)} · Khách hàng: ${customer === "" ? "Vạn Phát (nội bộ)" : customer}`;
+      return `${labelFor("field", "film_seller")}: ${labelFor("film_sale_buyer", entry.row.seller ?? entry.row.buyer)} · ${entry.row.materialName} · Khách hàng: ${entry.row.customerName ?? entry.row.partnerName ?? "Vạn Phát (nội bộ)"}`;
     },
   },
   {

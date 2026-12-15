@@ -173,6 +173,7 @@ describe("catalog route data functions", () => {
     const form = new FormData();
     form.set("intent", "create_partner");
     form.set("name", "An Phát");
+    form.set("fullName", "An Phát");
     form.set("taxCode", "0312345678");
     form.append("roles", "customer");
     form.set("paymentMode", "prepaid");
@@ -189,6 +190,7 @@ describe("catalog route data functions", () => {
     } as never);
     expect(await calls[0]?.clone().json()).toEqual({
       name: "An Phát",
+      fullName: "An Phát",
       taxCode: "0312345678",
       roles: ["customer"],
       paymentMode: "prepaid",

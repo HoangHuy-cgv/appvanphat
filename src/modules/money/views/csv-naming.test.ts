@@ -59,20 +59,24 @@ const VOUCHER: LedgerRow = {
   updatedAt: "2026-12-01T00:00:00.000Z",
 };
 
-describe("money CSV exports use partner full names", () => {
-  it("prints partner fullName on phai-thu.csv and phai-tra.csv", () => {
-    expect(
-      toCsv(receivableCsvColumns, [{ partner: RECEIVABLE, order: null }]),
-    ).toContain("CÔNG TY TNHH KHÁCH ĐẦY ĐỦ");
-    expect(
-      toCsv(payableCsvColumns, [{ partner: PAYABLE, document: null }]),
-    ).toContain("CÔNG TY TNHH NCC ĐẦY ĐỦ");
+describe("money CSV exports use partner short names", () => {
+  it("prints partner short name on phai-thu.csv and phai-tra.csv", () => {
+    const receivableCsv = toCsv(receivableCsvColumns, [
+      { partner: RECEIVABLE, order: null },
+    ]);
+    expect(receivableCsv).toContain("Khách Ngắn");
+    expect(receivableCsv).not.toContain("CÔNG TY TNHH KHÁCH ĐẦY ĐỦ");
+    const payableCsv = toCsv(payableCsvColumns, [
+      { partner: PAYABLE, document: null },
+    ]);
+    expect(payableCsv).toContain("NCC Ngắn");
+    expect(payableCsv).not.toContain("CÔNG TY TNHH NCC ĐẦY ĐỦ");
   });
 
-  it("prints partner fullName on so-quy.csv and tai-khoan.csv", () => {
-    expect(toCsv(ledgerCsvColumns, [VOUCHER])).toContain(
-      "CÔNG TY TNHH KHÁCH ĐẦY ĐỦ",
-    );
+  it("prints partner short name on so-quy.csv and tai-khoan.csv", () => {
+    const ledgerCsv = toCsv(ledgerCsvColumns, [VOUCHER]);
+    expect(ledgerCsv).toContain("Khách Ngắn");
+    expect(ledgerCsv).not.toContain("CÔNG TY TNHH KHÁCH ĐẦY ĐỦ");
     const accountsRows = accountExportRows(
       [
         {
@@ -86,9 +90,8 @@ describe("money CSV exports use partner full names", () => {
       [VOUCHER],
       [],
     );
-    expect(toCsv(accountsCsvColumns, accountsRows)).toContain(
-      "CÔNG TY TNHH KHÁCH ĐẦY ĐỦ",
-    );
-    expect(toCsv(accountsCsvColumns, accountsRows)).not.toContain("Khách Ngắn");
+    const accountsCsv = toCsv(accountsCsvColumns, accountsRows);
+    expect(accountsCsv).toContain("Khách Ngắn");
+    expect(accountsCsv).not.toContain("CÔNG TY TNHH KHÁCH ĐẦY ĐỦ");
   });
 });

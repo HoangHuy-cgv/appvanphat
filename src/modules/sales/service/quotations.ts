@@ -8,6 +8,7 @@ import {
   mintOrPriceCatalogProductFromQuote,
   parseProductInput,
   readCustomer,
+  readProducts,
 } from "../../catalog/public.ts";
 import { listSalespeople } from "../../access/public.ts";
 import {
@@ -805,6 +806,13 @@ export async function convertQuotation(
     }
 
     const db = dbFor(env);
+    const linkedProductIds = bundle.lines
+      .map((line) => line.productId)
+      .filter((id): id is string => id !== null);
+    const linkedProducts =
+      linkedProductIds.length === 0
+        ? new Map<string, { fullName: string | null }>()
+        : await readProducts(env, linkedProductIds);
     const createdProducts: {
       line: (typeof bundle.lines)[number];
       productId: string;
@@ -812,9 +820,14 @@ export async function convertQuotation(
     for (let index = 0; index < bundle.lines.length; index += 1) {
       const line = bundle.lines[index]!;
       const rawSpec = parseJsonSpec(line.specJson);
+      const linked =
+        line.productId === null
+          ? undefined
+          : linkedProducts.get(line.productId);
       const specInput = parseProductInput({
         ...rawSpec,
         name: line.productName,
+        fullName: linked?.fullName?.trim() || line.productName,
         productGroup,
         printType,
         sellingPrice: line.unitPrice,

@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { labelFor } from "../../../labels/index.ts";
-import { externalName } from "../../catalog/public.ts";
 import {
   apiFetch,
   CatalogTable,
@@ -20,10 +19,7 @@ import {
   useTablePage,
   type CsvColumn,
 } from "../../platform/public.ts";
-import {
-  deliveryNotePdfSpec,
-  externalProductName,
-} from "../../sales/public.ts";
+import { deliveryNotePdfSpec } from "../../sales/public.ts";
 import type {
   DeliveryBoard,
   DeliveryCandidate,
@@ -116,26 +112,11 @@ function lineProducts(lines: readonly DeliveryCandidateLine[]): string {
   return [...new Set(lines.map((line) => line.productName))].join(" · ");
 }
 
-function lineProductsExternal(lines: readonly DeliveryCandidateLine[]): string {
-  return [...new Set(lines.map((line) => externalProductName(line)))].join(
-    " · ",
-  );
-}
-
 function noteProductsSummary(lines: readonly DeliveryNoteLine[]): string {
   return lines
     .map(
       (line) =>
         `${line.productName} (${formatGroupedInput(line.quantity, true)} ${labelFor("unit", line.unit)})`,
-    )
-    .join(" · ");
-}
-
-function noteProductsExternal(lines: readonly DeliveryNoteLine[]): string {
-  return lines
-    .map(
-      (line) =>
-        `${externalProductName(line)} (${formatGroupedInput(line.quantity, true)} ${labelFor("unit", line.unit)})`,
     )
     .join(" · ");
 }
@@ -369,7 +350,7 @@ export const deliveryCandidatesCsvColumns: CsvColumn<DeliveryCandidate>[] = [
   },
   {
     header: labelFor("entity", "customer"),
-    value: (entry) => externalName(entry.customerFullName, entry.customerName),
+    value: (entry) => entry.customerName,
   },
   {
     header: labelFor("field", "payment_mode"),
@@ -377,7 +358,7 @@ export const deliveryCandidatesCsvColumns: CsvColumn<DeliveryCandidate>[] = [
   },
   {
     header: labelFor("entity", "product"),
-    value: (entry) => lineProductsExternal(entry.lines),
+    value: (entry) => lineProducts(entry.lines),
   },
   {
     header: labelFor("field", "quantity"),
@@ -415,11 +396,11 @@ export const deliveryNotesCsvColumns: CsvColumn<DeliveryNoteView>[] = [
   },
   {
     header: labelFor("entity", "customer"),
-    value: (entry) => externalName(entry.customerFullName, entry.customerName),
+    value: (entry) => entry.customerName,
   },
   {
     header: labelFor("entity", "product"),
-    value: (entry) => noteProductsExternal(entry.lines),
+    value: (entry) => noteProductsSummary(entry.lines),
   },
   {
     header: labelFor("field", "status"),

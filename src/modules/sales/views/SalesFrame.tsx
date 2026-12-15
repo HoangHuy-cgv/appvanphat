@@ -2,7 +2,7 @@ import { Fragment, useRef, useState, type ReactNode } from "react";
 import { Form, useNavigation, useSearchParams } from "react-router";
 
 import type { Role } from "../../access/public.ts";
-import { externalName, hasBrandInName } from "../../catalog/public.ts";
+import { hasBrandInName } from "../../catalog/public.ts";
 import {
   CatalogTable,
   ChangeLog,
@@ -242,7 +242,7 @@ export const salesCsvColumns: CsvColumn<OrderRowView>[] = [
   { header: "Mã đơn", value: (row) => row.code },
   {
     header: labelFor("entity", "customer"),
-    value: (row) => externalName(row.customerFullName, row.customerName),
+    value: (row) => row.customerName,
   },
   {
     header: labelFor("entity", "product"),

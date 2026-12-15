@@ -44,6 +44,7 @@ async function createMaterial(page: Page, name: string): Promise<MaterialRow> {
   await page.getByTestId("open-create-material").click();
   await expect(drawer).toBeVisible();
   await drawer.locator('input[name="name"]').fill(name);
+  await drawer.locator('input[name="fullName"]').fill(name);
   await drawer.locator("#create-material-group").selectOption("film");
   const [response] = await Promise.all([
     page.waitForResponse(
@@ -74,6 +75,7 @@ async function createProduct(
   await expect(page.getByTestId("create-product")).toBeVisible();
   const form = page.getByTestId("create-product");
   await form.locator('input[name="name"]').fill(values.name);
+  await form.locator('input[name="fullName"]').fill(values.name);
   await form
     .locator('select[name="productGroup"]')
     .selectOption(values.productGroup);

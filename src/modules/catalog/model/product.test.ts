@@ -27,6 +27,7 @@ function refusal(run: () => unknown): string | null {
 
 const stockProduct = {
   name: "NGCS Đỏ Lớn",
+  fullName: "NGCS Đỏ Lớn",
   productGroup: "tui_ngcs",
   printType: "silk_screen",
   pouchStyle: "stand_up_pouch",
@@ -47,6 +48,7 @@ const stockProduct = {
 
 const roll = {
   name: "Cuộn ghép 350",
+  fullName: "Cuộn ghép 350",
   productGroup: "laminated_roll",
   printType: "rotogravure",
   pouchStyle: null,
@@ -75,30 +77,27 @@ describe("parseProductInput", () => {
     expect("hasTag" in parsed).toBe(false);
   });
 
-  it("keeps the short name with no full name unless one is typed", () => {
-    expect(parseProductInput(stockProduct).fullName).toBe(null);
-    expect(parseProductInput({ ...stockProduct, fullName: "" }).fullName).toBe(
-      null,
-    );
-    expect(
-      parseProductInput({ ...stockProduct, fullName: "   " }).fullName,
-    ).toBe(null);
+  it("refuses a blank or missing full name", () => {
+    const { fullName: _fullName, ...withoutFullName } = stockProduct;
+    for (const raw of [
+      withoutFullName,
+      { ...stockProduct, fullName: "" },
+      { ...stockProduct, fullName: "   " },
+      { ...stockProduct, fullName: null },
+    ]) {
+      expect(refusal(() => parseProductInput(raw))).toBe("invalid_name");
+    }
   });
 
-  it("defaults the short name from fullName when name is blank or omitted", () => {
+  it("refuses a blank or omitted short name even when fullName is present", () => {
     const { name: _name, ...withoutName } = stockProduct;
-    const omitted = parseProductInput({
-      ...withoutName,
-      fullName: "Công ty TNHH Bao Bì ABC",
-    });
-    expect(omitted.name).toBe("Công ty TNHH Bao Bì ABC");
-    expect(omitted.fullName).toBe("Công ty TNHH Bao Bì ABC");
-    const blank = parseProductInput({
-      ...stockProduct,
-      name: "   ",
-      fullName: "Túi Nước Giặt Minh Râu Tím 3.2kg",
-    });
-    expect(blank.name).toBe("Túi Nước Giặt Minh Râu Tím 3.2kg");
+    for (const raw of [
+      { ...withoutName, fullName: "Sản phẩm đầy đủ" },
+      { ...stockProduct, name: "", fullName: "Sản phẩm đầy đủ" },
+      { ...stockProduct, name: "   ", fullName: "Sản phẩm đầy đủ" },
+    ]) {
+      expect(refusal(() => parseProductInput(raw))).toBe("invalid_name");
+    }
   });
 
   it("stores a natural external full name distinct from the short name", () => {
@@ -147,6 +146,7 @@ describe("parseProductInput", () => {
       refusal(() =>
         parseProductInput({
           name: "Màng ghép lạc kiểu",
+          fullName: "Màng ghép lạc kiểu",
           productGroup: "laminated_pouch",
           printType: "rotogravure",
           pouchStyle: "t_shirt_bag",
@@ -163,6 +163,7 @@ describe("parseProductInput", () => {
       refusal(() =>
         parseProductInput({
           name: "Màng đơn lạc kiểu",
+          fullName: "Màng đơn lạc kiểu",
           productGroup: "single_film_pouch",
           printType: "no_print",
           pouchStyle: "pillow_bag",
@@ -180,6 +181,7 @@ describe("parseProductInput", () => {
   it("refuses a spout size outside a stand_up spout spec", () => {
     const spoutBase = {
       name: "Túi đứng có vòi",
+      fullName: "Túi đứng có vòi",
       productGroup: "laminated_pouch",
       printType: "rotogravure",
       pouchStyle: "stand_up_pouch",
@@ -438,6 +440,7 @@ describe("derivation", () => {
       refusal(() =>
         parseProductInput({
           name: "Màng đơn 200",
+          fullName: "Màng đơn 200",
           productGroup: "single_film_pouch",
           printType: "no_print",
           pouchStyle: "flat_open_bag",
@@ -499,6 +502,7 @@ describe("duplicate stocked products", () => {
 describe("pouch spec matrix (catalog.md §4)", () => {
   const pouchBase = {
     name: "Túi ghép",
+    fullName: "Túi ghép",
     productGroup: "laminated_pouch",
     printType: "rotogravure",
     sealType: "none",
@@ -557,6 +561,7 @@ describe("pouch spec matrix (catalog.md §4)", () => {
     expect(
       parseProductInput({
         name: "Túi màng đơn",
+        fullName: "Túi màng đơn",
         productGroup: "single_film_pouch",
         printType: "no_print",
         pouchStyle: "flat_open_bag",
@@ -654,6 +659,7 @@ describe("pouch spec matrix (catalog.md §4)", () => {
   it("lets single-film bags close only with their own mouth", () => {
     const singleBase = {
       name: "Túi màng đơn",
+      fullName: "Túi màng đơn",
       productGroup: "single_film_pouch",
       printType: "no_print",
       sealType: "none",
@@ -728,6 +734,7 @@ describe("pouch spec matrix (catalog.md §4)", () => {
       refusal(() =>
         parseProductInput({
           name: "Túi quai",
+          fullName: "Túi quai",
           productGroup: "single_film_pouch",
           printType: "no_print",
           pouchStyle: "t_shirt_bag",
@@ -828,7 +835,7 @@ describe("productChanges", () => {
     expect(productChanges(before, after)).toEqual([
       {
         field: "full_name",
-        before: null,
+        before: "NGCS Đỏ Lớn",
         after: "Túi Nước Giặt Minh Râu Tím 3.2kg",
       },
     ]);

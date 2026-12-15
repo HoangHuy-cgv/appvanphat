@@ -14,7 +14,6 @@ import {
   accountLabel,
   categoryLabel,
   ledgerSubject,
-  ledgerSubjectExternal,
   stateLabel,
 } from "../labels.ts";
 
@@ -25,7 +24,7 @@ export const ledgerCsvColumns: CsvColumn<LedgerRow>[] = [
   },
   {
     header: "Đối tượng / Nội dung",
-    value: (row) => ledgerSubjectExternal(row),
+    value: (row) => ledgerSubject(row),
   },
   {
     header: labelFor("field", "cash_category"),

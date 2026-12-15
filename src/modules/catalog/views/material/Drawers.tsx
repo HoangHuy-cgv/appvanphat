@@ -429,6 +429,7 @@ export function MaterialForm({
                 aria-label={labelFor("field", "material_name")}
                 defaultValue={creating ? "" : material.name}
                 placeholder={`${labelFor("field", "material_name")}...`}
+                required
                 maxLength={NAME_LIMIT}
                 data-testid={`${scope}-name`}
               />
@@ -445,6 +446,7 @@ export function MaterialForm({
                 aria-label={TERM.material_full_name}
                 defaultValue={creating ? "" : (material.fullName ?? "")}
                 placeholder={`${TERM.material_full_name}...`}
+                required
                 maxLength={NAME_LIMIT}
                 data-testid={`${scope}-full-name`}
               />

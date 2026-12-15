@@ -24,7 +24,6 @@ import {
   accountLabel,
   categoryLabel,
   ledgerSubject,
-  ledgerSubjectExternal,
   moneyErrorLabel,
 } from "../labels.ts";
 
@@ -128,7 +127,7 @@ export function accountExportRows(
         rows.push({
           account: item.account,
           date: voucher.createdAt.slice(0, 10),
-          subject: ledgerSubjectExternal(voucher) || "—",
+          subject: ledgerSubject(voucher) || "—",
           category: categoryLabel(voucher.category, voucher.kind),
           inbound: voucher.kind === "receive" ? voucher.amount : null,
           outbound: voucher.kind === "pay" ? voucher.amount : null,

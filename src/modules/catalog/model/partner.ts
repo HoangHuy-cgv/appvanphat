@@ -241,9 +241,13 @@ export function parsePartnerInput(raw: unknown): PartnerInput {
   }
   const record = raw;
   const fullName = parseFullName(record.fullName);
-  const typedName =
-    typeof record.name === "string" ? displayName(record.name) : "";
-  const name = typedName === "" ? (fullName ?? "") : typedName;
+  if (fullName === null) {
+    throw new PartnerError(
+      "invalid_full_name",
+      `a partner full name is 1 to ${NAME_LIMIT} characters`,
+    );
+  }
+  const name = typeof record.name === "string" ? displayName(record.name) : "";
   if (name === "" || name.length > NAME_LIMIT) {
     throw new PartnerError(
       "invalid_name",

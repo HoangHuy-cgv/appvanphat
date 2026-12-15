@@ -109,7 +109,7 @@ function makeOrder(overrides: Partial<OrderView> = {}): OrderView {
 }
 
 describe("sales frame live names and export fields", () => {
-  it("projects the live short product name on UI and full names for CSV", () => {
+  it("projects the live short names on UI and CSV fields", () => {
     const order = makeOrder({
       customer: {
         id: "c1",
@@ -130,9 +130,8 @@ describe("sales frame live names and export fields", () => {
     });
     const [row] = projectOrders([order], "");
     expect(row?.customerName).toBe("An Phát");
-    expect(row?.customerFullName).toBe("CÔNG TY TNHH BAO BÌ AN PHÁT");
     expect(row?.lines[0]?.name).toBe("Minh Râu Tím 3.2kg");
-    expect(row?.productNames).toBe("Túi Nước Giặt Minh Râu Tím 3.2kg");
+    expect(row?.productNames).toBe("Minh Râu Tím 3.2kg");
   });
 });
 
@@ -493,7 +492,7 @@ describe("sales frame projection and role gates", () => {
 });
 
 describe("don-hang.csv export columns", () => {
-  it("exports partner and product full names with a Sản phẩm column", async () => {
+  it("exports partner and product short names with a Sản phẩm column", async () => {
     const { toCsv } = await import("../../platform/public.ts");
     const { salesCsvColumns } = await import("./SalesFrame.tsx");
     const order = makeOrder({
@@ -517,8 +516,10 @@ describe("don-hang.csv export columns", () => {
     const [row] = projectOrders([order], "");
     if (row === undefined) throw new Error("missing row");
     const csv = toCsv(salesCsvColumns, [row]);
-    expect(csv).toContain("CÔNG TY TNHH BAO BÌ AN PHÁT");
+    expect(csv).toContain("An Phát");
     expect(csv).toContain("Sản phẩm");
-    expect(csv).toContain("Túi Nước Giặt Minh Râu Tím 3.2kg");
+    expect(csv).toContain("Minh Râu Tím 3.2kg");
+    expect(csv).not.toContain("CÔNG TY TNHH BAO BÌ AN PHÁT");
+    expect(csv).not.toContain("Túi Nước Giặt Minh Râu Tím 3.2kg");
   });
 });

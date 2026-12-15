@@ -1,5 +1,4 @@
 import { labelFor } from "../../../labels/index.ts";
-import { externalName } from "../../catalog/public.ts";
 import {
   CatalogTable,
   ExportCsvButton,
@@ -49,23 +48,15 @@ export const orderPurchaseCsvColumns: CsvColumn<OrderQueueItem>[] = [
     header: labelFor("entity", "customer"),
     value: (item) =>
       item.kind === "need"
-        ? externalName(
-            item.salesOrder.customer.fullName,
-            item.salesOrder.customer.name,
-          )
-        : item.order.customer === null
-          ? null
-          : externalName(
-              item.order.customer.fullName,
-              item.order.customer.name,
-            ),
+        ? item.salesOrder.customer.name
+        : (item.order.customer?.name ?? null),
   },
   {
     header: labelFor("entity", "product"),
     value: (item) =>
       item.kind === "need"
-        ? item.lines.map((line) => line.fullName ?? line.name).join(", ")
-        : item.order.lines.map((line) => line.fullName ?? line.name).join(", "),
+        ? item.lines.map((line) => line.name).join(", ")
+        : item.order.lines.map((line) => line.name).join(", "),
   },
   {
     header: labelFor("field", "quantity"),
@@ -76,10 +67,7 @@ export const orderPurchaseCsvColumns: CsvColumn<OrderQueueItem>[] = [
   },
   {
     header: labelFor("entity", "supplier"),
-    value: (item) =>
-      item.kind === "need"
-        ? null
-        : externalName(item.order.supplier.fullName, item.order.supplier.name),
+    value: (item) => (item.kind === "need" ? null : item.order.supplier.name),
   },
   {
     header: labelFor("field", "amount"),

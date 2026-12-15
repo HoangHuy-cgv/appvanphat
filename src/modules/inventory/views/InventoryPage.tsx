@@ -403,7 +403,7 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
 export const stockBalanceCsvColumns: CsvColumn<StockBalanceRow>[] = [
   {
     header: labelFor("field", "stock_item"),
-    value: (row) => row.fullName ?? row.name,
+    value: (row) => row.name,
   },
   {
     header: labelFor("field", "unit"),

@@ -1,6 +1,5 @@
 import { hasBrandInName } from "../../catalog/public.ts";
 import {
-  externalProductName,
   formatMicrosQuantity,
   lineGoodsFromMicros,
   microsToQuantity,
@@ -94,7 +93,6 @@ export type OrderRowView = {
   faceLabel: string;
   createdAt: string;
   customerName: string;
-  customerFullName: string | null;
   productNames: string;
   salespersonName: string;
   brandDisplay: string;
@@ -309,9 +307,8 @@ export function projectOrders(
       faceLabel: FACE_LABEL[placed.face],
       createdAt: order.createdAt,
       customerName: order.customer.name,
-      customerFullName: order.customer.fullName ?? null,
       productNames: [
-        ...new Set(order.lines.map((line) => externalProductName(line))),
+        ...new Set(order.lines.map((line) => line.productName)),
       ].join(", "),
       salespersonName: order.salesperson?.trim() || "—",
       brandDisplay: orderSummary(order),

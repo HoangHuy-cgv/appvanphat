@@ -9,7 +9,6 @@ import {
 } from "../../../platform/public.ts";
 import type { PayableDocument, PayablePartner } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
-import { externalName } from "../../../catalog/public.ts";
 import { InvoiceNumberCell } from "../InvoiceNumberCell.tsx";
 import { supplierKindLabel } from "../labels.ts";
 
@@ -38,7 +37,7 @@ export type PayableExportRow = {
 export const payableCsvColumns: CsvColumn<PayableExportRow>[] = [
   {
     header: "Đối tác",
-    value: (row) => externalName(row.partner.fullName, row.partner.name),
+    value: (row) => row.partner.name,
   },
   {
     header: "Loại NCC",
