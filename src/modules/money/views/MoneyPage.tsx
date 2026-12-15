@@ -14,6 +14,7 @@ import {
   PdfPreviewModal,
   SearchField,
   apiFetch,
+  useIsMobile,
   usePdfPreview,
 } from "../../platform/public.ts";
 import type { FinancialAccount, TimeSpan } from "../../cash/public.ts";
@@ -49,6 +50,7 @@ export default function MoneyPage() {
   const actionData = useActionData<typeof moneyAction>();
   const [params] = useSearchParams();
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
   const navigation = useNavigation();
   const invoiceFetcher = useFetcher();
 
@@ -307,30 +309,32 @@ export default function MoneyPage() {
             query={query}
             onQuery={setQuery}
           />
-          {resolved.surface === "cashbook" ? (
+          {!isMobile && resolved.surface === "cashbook" ? (
             <LedgerExport rows={cashbookRows} />
           ) : null}
-          {resolved.surface === "receivable" ? (
+          {!isMobile && resolved.surface === "receivable" ? (
             <ReceivableExport lines={resolved.lines} />
           ) : null}
-          {resolved.surface === "payable" ? (
+          {!isMobile && resolved.surface === "payable" ? (
             <PayableExport partners={resolved.partners} />
           ) : null}
-          {resolved.surface === "accounts" ? (
+          {!isMobile && resolved.surface === "accounts" ? (
             <AccountsExport
               accounts={resolved.accounts}
               vouchers={resolved.vouchers}
               transfers={resolved.transfers}
             />
           ) : null}
-          <button
-            type="button"
-            className="button button--primary"
-            data-testid="money-open-compose"
-            onClick={handleOpenCompose}
-          >
-            {labelFor("action", "create_voucher")}
-          </button>
+          {!isMobile ? (
+            <button
+              type="button"
+              className="button button--primary"
+              data-testid="money-open-compose"
+              onClick={handleOpenCompose}
+            >
+              {labelFor("action", "create_voucher")}
+            </button>
+          ) : null}
         </div>
       </div>
       <div
@@ -431,7 +435,7 @@ export default function MoneyPage() {
           onClose={() => go({ ...route, focus: { mode: "shut" } })}
         />
       ) : null}
-      {resolved.focus.mode === "compose" ? (
+      {!isMobile && resolved.focus.mode === "compose" ? (
         <ComposeForm
           document={resolved.focus.document}
           kind={resolved.surface === "cashbook" ? resolved.kind : "receive"}

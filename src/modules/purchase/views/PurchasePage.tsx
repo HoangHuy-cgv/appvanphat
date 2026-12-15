@@ -11,6 +11,7 @@ import {
   readJson,
   SearchField,
   tryReadJson,
+  useIsMobile,
 } from "../../platform/public.ts";
 import { readScreenMe, ScreenRefusal, type Role } from "../../access/public.ts";
 import { OrderPurchaseExport, OrderPurchaseTab } from "./OrderPurchaseTab.tsx";
@@ -108,6 +109,7 @@ export default function PurchasePage() {
   const data = useLoaderData<typeof purchaseLoader>();
   const revalidator = useRevalidator();
   const navigation = useNavigation();
+  const isMobile = useIsMobile();
   const [params, setParams] = useSearchParams();
   const [unitFilter, setUnitFilter] = useState<StockUnitFilter>("all");
   const [drawer, setDrawer] = useState<DrawerState>({ kind: "none" });
@@ -524,7 +526,7 @@ export default function PurchasePage() {
             </div>
           ) : null}
 
-          {tab === "silk" ? (
+          {tab === "silk" && !isMobile ? (
             <button
               type="button"
               className="button button--primary"
@@ -536,7 +538,7 @@ export default function PurchasePage() {
             </button>
           ) : null}
 
-          {tab === "stock" ? (
+          {tab === "stock" && !isMobile ? (
             <button
               type="button"
               className="button button--primary"
@@ -549,13 +551,13 @@ export default function PurchasePage() {
             </button>
           ) : null}
 
-          {tab === "order" ? (
+          {!isMobile && tab === "order" ? (
             <OrderPurchaseExport items={board.orderQueue} query={query} />
           ) : null}
-          {tab === "silk" ? (
+          {!isMobile && tab === "silk" ? (
             <SilkPurchaseExport items={board.silkOrders} query={query} />
           ) : null}
-          {tab === "stock" ? (
+          {!isMobile && tab === "stock" ? (
             <StockPurchaseExport
               orders={board.stockOrders}
               query={query}
@@ -599,7 +601,7 @@ export default function PurchasePage() {
         />
       ) : null}
 
-      {drawer.kind === "create_order" ? (
+      {!isMobile && drawer.kind === "create_order" ? (
         <PurchaseOrderCreateDrawer
           isOpen={true}
           origin={drawer.origin}
@@ -631,7 +633,7 @@ export default function PurchasePage() {
         />
       ) : null}
 
-      {drawer.kind === "return_order" && activePo !== null ? (
+      {!isMobile && drawer.kind === "return_order" && activePo !== null ? (
         <PurchaseReturnDrawer
           isOpen={true}
           order={activePo}
@@ -645,7 +647,7 @@ export default function PurchasePage() {
         />
       ) : null}
 
-      {drawer.kind === "create_silk" ? (
+      {!isMobile && drawer.kind === "create_silk" ? (
         <SilkDispatchDrawer
           isOpen={true}
           selectedLines={drawer.selectedLines}

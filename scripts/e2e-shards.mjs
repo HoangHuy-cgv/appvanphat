@@ -60,6 +60,7 @@ export const E2E_SHARDS = [
     SPEC("tool-charge", 5.4),
     SPEC("money-opening-balances", 2.7),
     SPEC("mobile-smoke", 2.5),
+    SPEC("mobile-director-redesign", 36.0),
   ],
   [
     // Shard 4: measured 126.3s.

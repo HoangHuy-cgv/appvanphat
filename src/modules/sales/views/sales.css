@@ -1927,3 +1927,109 @@
     align-items: stretch;
   }
 }
+
+.mobile-order-detail {
+  gap: 12px;
+}
+
+.mobile-order-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  color: var(--text-muted);
+  font-size: var(--text-compact);
+}
+
+.mobile-order-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mobile-order-section__title {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-compact);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.mobile-order-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mobile-order-line {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+}
+
+.mobile-order-line__name {
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.mobile-order-line__details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  color: var(--text-muted);
+  font-size: var(--text-compact);
+}
+
+.mobile-order-line__details .num-tabular {
+  color: var(--text);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.mobile-order-line__details .is-strong {
+  font-weight: var(--weight-semibold);
+}
+
+.mobile-order-pay {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--section);
+}
+
+.mobile-order-pay__label {
+  color: var(--text-muted);
+  font-size: var(--text-compact);
+}
+
+.mobile-order-pay__value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.mobile-order-pay__label.is-strong,
+.mobile-order-pay__value.is-strong {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+
+.mobile-order-design .design-upload,
+.mobile-order-design .design-frame {
+  width: 100%;
+  max-width: 100%;
+}
+
+.mobile-order-design .design-frame__preview img {
+  max-height: 220px;
+  object-fit: contain;
+}

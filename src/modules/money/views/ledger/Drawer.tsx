@@ -6,6 +6,7 @@ import {
   SmartDate,
   formatSmartDate,
   pillClassName,
+  useIsMobile,
 } from "../../../platform/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import type {
@@ -34,6 +35,7 @@ export function LedgerDrawer({
 }) {
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [editing, setEditing] = useState(false);
+  const isMobile = useIsMobile();
   const postAction = focus.actions.find((action) => action.type === "post");
   const cancelAction = focus.actions.find((action) => action.type === "cancel");
   const editAction = focus.actions.find((action) => action.type === "edit");
@@ -110,7 +112,7 @@ export function LedgerDrawer({
               {moneyErrorLabel(error)}
             </p>
           )}
-          {allocateAction === undefined ? null : (
+          {allocateAction === undefined || isMobile ? null : (
             <div className="money-section">
               <AllocateStrip
                 key={`${allocateAction.voucherId}:${allocateAction.remaining}`}
@@ -119,7 +121,7 @@ export function LedgerDrawer({
               />
             </div>
           )}
-          {editing && editAction !== undefined ? (
+          {editing && editAction !== undefined && !isMobile ? (
             <div className="money-section">
               <EditVoucherForm
                 key={editAction.voucherId}
@@ -130,9 +132,10 @@ export function LedgerDrawer({
             </div>
           ) : null}
         </div>
-        {cancelAction !== undefined ||
-        postAction !== undefined ||
-        editAction !== undefined ? (
+        {!isMobile &&
+        (cancelAction !== undefined ||
+          postAction !== undefined ||
+          editAction !== undefined) ? (
           <div className="drawer-footer">
             {confirmingCancel && cancelAction !== undefined ? (
               <CancelBar

@@ -5,6 +5,7 @@ import {
   formatTableMoney,
   Pagination,
   SmartDate,
+  useIsMobile,
   useTablePage,
 } from "../../platform/public.ts";
 import { formatNumber, purchaseOrderTone } from "./format.ts";
@@ -67,6 +68,7 @@ export function OrderPurchaseTab({
   onSelectOrder: (orderId: string) => void;
   onCreateFromNeed: (need: OrderQueueNeed) => void;
 }) {
+  const isMobile = useIsMobile();
   const filtered = filterOrderQueue(items, query);
 
   const {
@@ -138,7 +140,9 @@ export function OrderPurchaseTab({
                 className={isMissingRoute ? undefined : "catalog-table__row"}
                 data-testid={`need-row-${item.salesOrder.id}`}
                 onClick={
-                  isMissingRoute ? undefined : () => onCreateFromNeed(item)
+                  isMissingRoute || isMobile
+                    ? undefined
+                    : () => onCreateFromNeed(item)
                 }
               >
                 <td className="cell-muted">
@@ -166,6 +170,8 @@ export function OrderPurchaseTab({
                     <span className="pill pill--warning">
                       {labelFor("error", "missing_route")}
                     </span>
+                  ) : isMobile ? (
+                    <span className="cell-faint">—</span>
                   ) : (
                     <button
                       type="button"

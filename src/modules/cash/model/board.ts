@@ -362,6 +362,13 @@ export function postedAmount(
   );
 }
 
+export function cashbookNetFlow(rows: readonly LedgerRow[]): number {
+  return rows.reduce((sum, row) => {
+    if (row.state !== "posted") return sum;
+    return sum + (row.kind === "receive" ? row.amount : -row.amount);
+  }, 0);
+}
+
 export function receivableLines(
   partners: readonly ReceivablePartner[],
   openPartnerId: string | null,
@@ -387,6 +394,12 @@ export function receivableLines(
     }
   }
   return lines;
+}
+
+export function pendingPaymentVouchers(
+  rows: readonly LedgerRow[],
+): LedgerRow[] {
+  return rows.filter((row) => row.kind === "pay" && row.state === "unapproved");
 }
 
 export function filterLedger(

@@ -95,10 +95,12 @@ Desktop screens (`8` nav hubs): `Danh mục` (`/catalog`: `director`, `workshop_
 - The accountant drafts a receipt, a supplier return, or a delivery note on Desktop, as rows §2 grant; the draft-and-post rules do not change. A direct stock adjustment is one of them: the accountant or the director records it on `/inventory` ([supply.md §2](supply.md)).
 - Network behavior: Live network connection is required for mutations; offline saves fail explicitly with `"Mất kết nối. Cần có mạng để lưu."` (no silent background write queue; photo uploads retry up to 3 times keeping drafts open on failure, and an interrupted upload starts again rather than resuming).
 
-### 3.3 Mobile scope
+### 3.3 Mobile scope (`<= 768px`)
 
-- Desktop first: every screen is built for Desktop. All current pre-launch operations run on Desktop: the accountant (or director) performs receipt & dispatch on Desktop, and enters production stage claims, output reports, pauses, and completions on Desktop on behalf of factory workers, who do not log in themselves.
-- Mobile technician self-service (job claiming & output reporting defaulting to the technician's stage column) is a future phase only: no mobile work is needed right now. `technician`/`worker` exist only as display-only factory employee codes (future-mobile scaffolding): they cannot sign in, hold no screens, and are tracked in `docs/BACKLOG.md`.
+- Desktop remains the default primary workspace for every role; desktop screens and controls are unchanged.
+- On mobile the shell offers role-appropriate read-only monitoring plus exactly two write flows on the current auth roles: Director one-by-one expense voucher approval (`Duyệt chi`, `PC` `unapproved -> posted` or cancel with mandatory reason; never batch, never `draft`/`PT`), and the streamlined production floor (`Sản xuất`: claim/continue, report output, pause/resume) on the roles that may run production. Every other screen is strictly read-only on mobile.
+- The mobile Overview (`Tổng quan`) shows only permitted KPIs and alerts for the signed-in role; a Director also sees the pending `PC` count/total. `Xem thêm` is the read-only directory of the role's permitted screens.
+- Mobile technician self-service with dedicated technician sign-in and defaulting to the technician's stage column remains a future phase only. `technician`/`worker` stay display-only factory employee codes: they cannot sign in, hold no screens, and are tracked in `docs/BACKLOG.md`.
 
 ---
 

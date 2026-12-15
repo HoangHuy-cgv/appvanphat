@@ -19,6 +19,7 @@ import {
   readJson,
   SearchField,
   tryReadJson,
+  useIsMobile,
   useTablePage,
 } from "../../platform/public.ts";
 import {
@@ -150,6 +151,7 @@ export function BlowingInventoryPage() {
 function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
   const data = useLoaderData<typeof inventoryLoader>();
   const revalidator = useRevalidator();
+  const isMobile = useIsMobile();
   const navigation = useNavigation();
   const [params, setParams] = useSearchParams();
   const [card, setCard] = useState<StockCardView | null>(
@@ -299,7 +301,7 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
         )}
         {showsTable || (view === "scrap" && data.canSellScrap) ? (
           <div className="catalog-toolbar__actions">
-            {view === "scrap" && data.canSellScrap ? (
+            {!isMobile && view === "scrap" && data.canSellScrap ? (
               <button
                 type="button"
                 className="button button--primary"
@@ -338,8 +340,10 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
                 />
               </>
             ) : null}
-            {showsTable ? <StockBalanceExport rows={rows} /> : null}
-            {view === "scrap" && data.canSellScrap ? (
+            {!isMobile && showsTable ? (
+              <StockBalanceExport rows={rows} />
+            ) : null}
+            {!isMobile && view === "scrap" && data.canSellScrap ? (
               <ScrapSaleExport sales={scopedScrapSales} />
             ) : null}
           </div>
@@ -388,7 +392,7 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
             card.rows[0]?.runningBalance ??
             0
           }
-          canAdjust={data.canAdjust}
+          canAdjust={data.canAdjust && !isMobile}
           onClose={() => {
             setCard(null);
             setCardError(null);

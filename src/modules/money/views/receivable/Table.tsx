@@ -4,6 +4,7 @@ import {
   Pagination,
   SmartDate,
   formatTableMoney,
+  useIsMobile,
   useTablePage,
 } from "../../../platform/public.ts";
 import type {
@@ -107,6 +108,7 @@ export function ReceivableTable({
   ) => void;
   onPrintStatement: (partnerId: string) => void;
 }) {
+  const isMobile = useIsMobile();
   const groups = groupsOf(lines);
   const page = useTablePage(groups.length, `${span}:${query}`);
   const visible = groups.slice(page.start, page.start + page.pageSize);
@@ -174,20 +176,22 @@ export function ReceivableTable({
                   {open ? "▾" : "▸"}
                 </span>
                 {partner.name}{" "}
-                <button
-                  type="button"
-                  className="button button--ghost"
-                  data-testid={`partner-statement-print-${partner.partnerId}`}
-                  title={labelFor("action", "print_preview")}
-                  aria-label={`${labelFor("action", "print")}: ${partner.name}`}
-                  disabled={printingPartnerId === partner.partnerId}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onPrintStatement(partner.partnerId);
-                  }}
-                >
-                  {labelFor("action", "print")}
-                </button>
+                {isMobile ? null : (
+                  <button
+                    type="button"
+                    className="button button--ghost"
+                    data-testid={`partner-statement-print-${partner.partnerId}`}
+                    title={labelFor("action", "print_preview")}
+                    aria-label={`${labelFor("action", "print")}: ${partner.name}`}
+                    disabled={printingPartnerId === partner.partnerId}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onPrintStatement(partner.partnerId);
+                    }}
+                  >
+                    {labelFor("action", "print")}
+                  </button>
+                )}
               </td>
               <td>{paymentModeLabel(partner.paymentMode)}</td>
               <td className="num">

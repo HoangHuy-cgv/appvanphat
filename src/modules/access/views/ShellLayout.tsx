@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import {
   Form,
   Link,
@@ -9,28 +9,123 @@ import {
   useLocation,
 } from "react-router";
 
-import { apiFetch } from "../../platform/public.ts";
+import {
+  apiFetch,
+  isMobileViewport,
+  readJson,
+  useIsMobile,
+} from "../../platform/public.ts";
 import { labelFor } from "../../../labels/index.ts";
 
 import { ScreenIcon, SignOutIcon } from "./icons.tsx";
 import { LABEL, SCREEN_LABEL } from "./labels.ts";
 import { clearMeCache, readMe } from "./me-cache.ts";
 import { SCREEN_PATH } from "./screens.ts";
+import type { Me } from "./me.ts";
+import { mobileTabsFor } from "../model/mobile-tabs.ts";
+
+export type { Me } from "./me.ts";
 
 function topbarTitle(pathname: string): string {
+  if (pathname === "/overview") return labelFor("mobile", "overview");
+  if (pathname === "/money/approve")
+    return labelFor("mobile", "approve_expense");
+  if (pathname === "/more") return labelFor("mobile", "more");
   if (pathname.startsWith("/blowing-documents")) return "Chứng từ";
   if (pathname.startsWith("/blowing-inventory")) return "Kho máy thổi";
   return labelFor("accounting_unit", "van_phat");
 }
 
-export type { Me } from "./me.ts";
+export type ShellLoaderData = Me & { pendingApprovalCount?: number };
 
-export async function shellLoader() {
-  return readMe();
+const MOBILE_MEDIA_QUERY = "(max-width: 768px)";
+let loaderLoadedApprovalCount = false;
+let resizedApprovalCount: number | undefined;
+let approvalCountInFlight = false;
+const approvalListeners = new Set<() => void>();
+
+function notifyApprovalListeners(): void {
+  for (const listener of approvalListeners) listener();
+}
+
+function resetApprovalState(): void {
+  loaderLoadedApprovalCount = false;
+  resizedApprovalCount = undefined;
+  approvalCountInFlight = false;
+}
+
+function subscribeNoop(): () => void {
+  return () => undefined;
+}
+
+function subscribeDirectorResize(onChange: () => void): () => void {
+  approvalListeners.add(onChange);
+  const query =
+    typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia(MOBILE_MEDIA_QUERY)
+      : null;
+  const onMediaChange = (event: MediaQueryListEvent) => {
+    if (
+      !event.matches ||
+      loaderLoadedApprovalCount ||
+      resizedApprovalCount !== undefined ||
+      approvalCountInFlight
+    ) {
+      return;
+    }
+    approvalCountInFlight = true;
+    void readPendingApprovalCount()
+      .then((count) => {
+        if (count !== undefined) {
+          resizedApprovalCount = count;
+          notifyApprovalListeners();
+        }
+      })
+      .finally(() => {
+        approvalCountInFlight = false;
+      });
+  };
+  query?.addEventListener("change", onMediaChange);
+  return () => {
+    approvalListeners.delete(onChange);
+    query?.removeEventListener("change", onMediaChange);
+  };
+}
+
+function approvalSnapshot(): number | undefined {
+  return resizedApprovalCount;
+}
+
+function serverApprovalSnapshot(): number | undefined {
+  return undefined;
+}
+
+async function readPendingApprovalCount(): Promise<number | undefined> {
+  const response = await apiFetch("/api/money/approval-queue");
+  if (!response.ok) return undefined;
+  const body = await readJson<{ count?: number }>(response);
+  return typeof body.count === "number" ? body.count : 0;
+}
+
+export async function shellLoader(): Promise<ShellLoaderData> {
+  const me = await readMe();
+  if (me.employee.role !== "director" || !isMobileViewport()) {
+    resetApprovalState();
+    return me;
+  }
+  const count = await readPendingApprovalCount();
+  if (count === undefined) {
+    resetApprovalState();
+    return me;
+  }
+  loaderLoadedApprovalCount = true;
+  resizedApprovalCount = undefined;
+  return { ...me, pendingApprovalCount: count };
 }
 
 export async function signOutAction() {
   clearMeCache();
+  resetApprovalState();
   await apiFetch("/api/auth/sign-out", {
     method: "POST",
     json: {},
@@ -39,7 +134,17 @@ export async function signOutAction() {
 }
 
 export default function ShellLayout() {
-  const me = useLoaderData<typeof shellLoader>();
+  const shellData = useLoaderData<typeof shellLoader>();
+  const me: Me = shellData;
+  const isMobile = useIsMobile();
+  const isDirector = me.employee.role === "director";
+  const resizedPendingCount = useSyncExternalStore(
+    isDirector ? subscribeDirectorResize : subscribeNoop,
+    approvalSnapshot,
+    serverApprovalSnapshot,
+  );
+  const pendingApprovalCount =
+    shellData.pendingApprovalCount ?? resizedPendingCount ?? 0;
   const { pathname } = useLocation();
   const [navOpen, setNavOpen] = useState(false);
   const currentScreen = me.screens.find((screen) => {
@@ -50,9 +155,15 @@ export default function ShellLayout() {
     );
   });
   const title =
-    currentScreen === undefined
-      ? topbarTitle(pathname)
-      : SCREEN_LABEL[currentScreen];
+    pathname === "/overview"
+      ? labelFor("mobile", "overview")
+      : pathname === "/money/approve"
+        ? labelFor("mobile", "approve_expense")
+        : pathname === "/more"
+          ? labelFor("mobile", "more")
+          : currentScreen === undefined
+            ? topbarTitle(pathname)
+            : SCREEN_LABEL[currentScreen];
   return (
     <div
       className="shell"
@@ -212,6 +323,89 @@ export default function ShellLayout() {
       <main id="main-content" tabIndex={-1} className="shell__main">
         <Outlet context={me} />
       </main>
+      {isMobile ? (
+        <MobileBottomNav me={me} pendingApprovalCount={pendingApprovalCount} />
+      ) : null}
     </div>
+  );
+}
+
+function MobileBottomNav({
+  me,
+  pendingApprovalCount,
+}: {
+  me: Me;
+  pendingApprovalCount: number;
+}) {
+  const tabs = mobileTabsFor(me.employee.role, me.screens);
+  const linkClass = ({ isActive }: { isActive: boolean }) =>
+    isActive ? "mobile-bottom-nav__link is-active" : "mobile-bottom-nav__link";
+  return (
+    <nav
+      className="mobile-bottom-nav"
+      aria-label={labelFor("mobile", "nav_label")}
+      data-testid="mobile-bottom-nav"
+    >
+      {tabs.map((tab) => {
+        if (tab === "overview") {
+          return (
+            <NavLink
+              key={tab}
+              to="/overview"
+              end
+              className={linkClass}
+              data-testid="mobile-nav-overview"
+            >
+              <span>{labelFor("mobile", "overview")}</span>
+            </NavLink>
+          );
+        }
+        if (tab === "approve") {
+          return (
+            <NavLink
+              key={tab}
+              to="/money/approve"
+              end
+              className={linkClass}
+              data-testid="mobile-nav-approve"
+            >
+              <span>{labelFor("mobile", "approve_expense")}</span>
+              {pendingApprovalCount > 0 ? (
+                <span
+                  className="mobile-bottom-nav__badge"
+                  data-testid="mobile-nav-approve-count"
+                >
+                  {pendingApprovalCount}
+                </span>
+              ) : null}
+            </NavLink>
+          );
+        }
+        if (tab === "production") {
+          return (
+            <NavLink
+              key={tab}
+              to="/production"
+              end
+              className={linkClass}
+              data-testid="mobile-nav-production"
+            >
+              <span>{labelFor("screen", "production")}</span>
+            </NavLink>
+          );
+        }
+        return (
+          <NavLink
+            key={tab}
+            to="/more"
+            end
+            className={linkClass}
+            data-testid="mobile-nav-more"
+          >
+            <span>{labelFor("mobile", "more")}</span>
+          </NavLink>
+        );
+      })}
+    </nav>
   );
 }

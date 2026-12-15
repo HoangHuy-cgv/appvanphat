@@ -848,3 +848,151 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.mobile-approve-page {
+  gap: 14px;
+}
+
+.mobile-approve-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--section);
+  font-size: var(--text-compact);
+  font-weight: var(--weight-medium);
+}
+
+.mobile-approve-empty {
+  margin: 0;
+  padding: 16px 12px;
+  border: 1px solid var(--success-border);
+  border-radius: var(--radius-md);
+  background: var(--success-wash);
+  color: var(--success);
+}
+
+.mobile-approve-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mobile-approve-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  width: 100%;
+  min-height: 44px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  color: var(--text);
+  font-family: var(--font);
+  text-align: left;
+  cursor: pointer;
+}
+
+.mobile-approve-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mobile-approve-card__code {
+  font-weight: var(--weight-semibold);
+}
+
+.mobile-approve-card__date,
+.mobile-approve-card__meta,
+.mobile-approve-card__note {
+  color: var(--text-muted);
+  font-size: var(--text-compact);
+}
+
+.mobile-approve-card__amount {
+  font-size: 18px;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.mobile-approve-card__subject {
+  font-size: var(--text-compact);
+}
+
+.mobile-approve-card__note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-approve-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mobile-approve-detail__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mobile-approve-detail__code {
+  font-size: 18px;
+  font-weight: var(--weight-semibold);
+}
+
+.mobile-approve-detail__amount {
+  font-size: 18px;
+  font-weight: var(--weight-semibold);
+}
+
+.mobile-approve-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.mobile-approve-actions .button {
+  min-height: 48px;
+  height: auto;
+}
+
+.mobile-approve-reject {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mobile-approve-reject__label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--text-compact);
+  font-weight: var(--weight-medium);
+}
+
+.mobile-approve-reject__input {
+  width: 100%;
+  min-height: 72px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+  resize: vertical;
+}

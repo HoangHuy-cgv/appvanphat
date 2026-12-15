@@ -1,6 +1,7 @@
 import { passwordGuard } from "../access/public.ts";
 import type { ApiGateEntry, ApiRoute } from "../platform/public.ts";
 import { routeParam } from "../platform/public.ts";
+import { approvalQueue } from "./service/approval-queue.ts";
 import { moneyBoard } from "./service/board.ts";
 import { blowingScreen, moneyScreen } from "./service/screen.ts";
 import {
@@ -100,6 +101,12 @@ export const routes: ApiRoute[] = [
     path: "/api/money/refund-targets",
     access: "employee",
     handler: (c) => listRefundTargetsRoute(c.env, c.req.raw),
+  },
+  {
+    method: "GET",
+    path: "/api/money/approval-queue",
+    access: "employee",
+    handler: (c) => approvalQueue(c.env, c.req.raw),
   },
   {
     method: "GET",

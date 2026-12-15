@@ -147,6 +147,10 @@ export type WorkOrderView = {
 };
 
 export type ProductionBoardData = { columns: BoardColumn[] };
+export type ProductionScreenBody = {
+  board: ProductionBoardData;
+  options: ProductionOptionsData;
+};
 export type ProductionOptionsData = {
   salesOrders: SalesOrderOption[];
   stockProducts: StockProductOption[];

@@ -6,6 +6,7 @@ import {
   InlineField,
   parseGroupedInput,
   PdfPreviewModal,
+  useIsMobile,
   SmartDate,
   usePdfPreview,
 } from "../../platform/public.ts";
@@ -61,6 +62,7 @@ export function PurchaseOrderViewDrawer({
     setEditingInvoice(false);
   }
   const pdfPreview = usePdfPreview();
+  const isMobile = useIsMobile();
 
   function commitInvoice() {
     if (!order || !onToggleInvoiced || invoiceClosedRef.current) return;
@@ -256,9 +258,13 @@ export function PurchaseOrderViewDrawer({
             )}
           </div>
         }
-        onPrint={() => {
-          void pdfPreview.open(purchaseOrderPdfSpec(order));
-        }}
+        onPrint={
+          isMobile
+            ? undefined
+            : () => {
+                void pdfPreview.open(purchaseOrderPdfSpec(order));
+              }
+        }
         onClose={onClose}
       >
         <div className="purchase-drawer-body">
@@ -429,7 +435,9 @@ export function PurchaseOrderViewDrawer({
                           Xem ảnh
                         </a>
                       ) : null}
-                      {!rcpt.isReturn && rcpt.state === "receipt_done" ? (
+                      {!isMobile &&
+                      !rcpt.isReturn &&
+                      rcpt.state === "receipt_done" ? (
                         <button
                           type="button"
                           className="button button--secondary table-action-btn"
@@ -443,7 +451,9 @@ export function PurchaseOrderViewDrawer({
                           In phiếu nhập
                         </button>
                       ) : null}
-                      {!rcpt.isReturn && rcpt.state === "receipt_done" ? (
+                      {!isMobile &&
+                      !rcpt.isReturn &&
+                      rcpt.state === "receipt_done" ? (
                         <button
                           type="button"
                           className="button button--secondary table-action-btn"
@@ -490,7 +500,7 @@ export function PurchaseOrderViewDrawer({
                   data-testid="po-invoiced-row"
                 >
                   <span>Hóa đơn</span>
-                  {editingInvoice && onToggleInvoiced ? (
+                  {editingInvoice && onToggleInvoiced && !isMobile ? (
                     <form
                       className="po-invoice-edit inline-field"
                       onSubmit={(event) => {
@@ -522,7 +532,7 @@ export function PurchaseOrderViewDrawer({
                         onFocus={(event) => event.currentTarget.select()}
                       />
                     </form>
-                  ) : onToggleInvoiced ? (
+                  ) : onToggleInvoiced && !isMobile ? (
                     <button
                       type="button"
                       className={
@@ -560,7 +570,7 @@ export function PurchaseOrderViewDrawer({
             </div>
           ) : null}
 
-          {cancelling ? (
+          {cancelling && !isMobile ? (
             <div className="purchase-cancel-box">
               <label className="inline-row">
                 <span className="inline-row__label">Lý do hủy</span>
@@ -599,7 +609,7 @@ export function PurchaseOrderViewDrawer({
           ) : null}
         </div>
 
-        {receiving ? (
+        {isMobile ? null : receiving ? (
           <div className="drawer-footer">
             <button
               type="button"

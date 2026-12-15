@@ -47,12 +47,15 @@ test(
 
     await page.goto("/sales");
     await expect(page.getByTestId("sales-title")).toBeAttached();
-    await expect(page.getByTestId("sales-create-open")).toBeVisible();
+    await expect(page.getByTestId("sales-create-open")).toHaveCount(0);
+    await expect(page.getByTestId("export-sales-csv")).toHaveCount(0);
     await expectNoHorizontalOverflow(page);
 
     await page.goto("/production");
     await expect(page.getByTestId("production-stage-tabs")).toBeVisible();
     await expect(page.getByTestId("production-board")).toBeVisible();
+    await expect(page.getByTestId("production-create-open")).toHaveCount(0);
+    await expect(page.getByTestId("production-mobile-filters")).toBeVisible();
     await expectNoHorizontalOverflow(page);
     await page.getByTestId("production-stage-tab-cut").click();
     await expect(page.getByTestId("production-stage-tab-cut")).toHaveAttribute(
@@ -69,10 +72,12 @@ test(
     for (const kpi of await page.locator(".money-kpi").all()) {
       await expect(kpi).toBeVisible();
     }
+    await expect(page.getByTestId("money-open-compose")).toHaveCount(0);
     await expectNoHorizontalOverflow(page);
 
     await page.goto("/quotations");
-    await expect(page.getByTestId("quote-create-open")).toBeVisible();
+    await expect(page.getByTestId("quote-create-open")).toHaveCount(0);
+    await expect(page.getByTestId("quote-search")).toBeVisible();
     await expectNoHorizontalOverflow(page);
 
     await page.goto("/purchase");

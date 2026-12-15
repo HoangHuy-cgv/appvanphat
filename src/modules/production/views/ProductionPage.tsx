@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLoaderData, useRevalidator } from "react-router";
+import { useLoaderData, useRevalidator, useSearchParams } from "react-router";
 import { labelFor } from "../../../labels/index.ts";
 import {
   apiFetch,
@@ -10,6 +10,7 @@ import {
   readJson,
   SearchField,
   tryReadJson,
+  useIsMobile,
 } from "../../platform/public.ts";
 import {
   can,
@@ -99,6 +100,41 @@ const FILTERS: { key: FilterKey; text: string }[] = [
   { key: "stock", text: labelFor("production_filter", "stock") },
 ];
 
+const MOBILE_FILTERS: { key: FilterKey; text: string }[] = [
+  { key: "all", text: labelFor("production_filter", "all") },
+  { key: "priority", text: labelFor("production_badge", "priority") },
+  { key: "paused", text: labelFor("job_card_state", "paused") },
+];
+
+function mobileStageUnit(column: BoardColumn): string {
+  if (column.column === "laminate") return labelFor("unit", "meter");
+  if (column.column === "cut" || column.column === "accessories")
+    return labelFor("product_group_unit", "laminated_pouch");
+  return "";
+}
+
+function floorNumber(value: number): string {
+  return new Intl.NumberFormat("vi-VN", {
+    maximumFractionDigits: 6,
+  }).format(value);
+}
+
+function floorQuantity(value: number, column: BoardColumn): string {
+  const unit = mobileStageUnit(column);
+  const number = floorNumber(value);
+  return unit === "" ? number : `${number} ${unit}`;
+}
+
+function floorProgress(
+  output: number,
+  target: number,
+  column: BoardColumn,
+): string {
+  const unit = mobileStageUnit(column);
+  const base = `${floorNumber(output)} / ${floorNumber(target)}`;
+  return unit === "" ? base : `${base} ${unit}`;
+}
+
 type ReportModal = {
   order: WorkOrderView;
   quantity: string;
@@ -121,13 +157,19 @@ function columnTitle(column: BoardColumn): string {
 export default function ProductionPage() {
   const data = useLoaderData<typeof productionLoader>();
   const revalidator = useRevalidator();
+  const isMobile = useIsMobile();
+  const [searchParams] = useSearchParams();
   const [drawer, setDrawer] = useState<DrawerState>({ kind: "none" });
   const [selected, setSelected] = useState<WorkOrderView | null>(null);
   const [rework, setRework] = useState<ReworkTarget | null>(null);
   const [createKey, setCreateKey] = useState(0);
-  const [filter, setFilter] = useState<FilterKey>("all");
+  const [filter, setFilter] = useState<FilterKey>(() => {
+    const raw = searchParams.get("filter");
+    return raw === "priority" || raw === "paused" ? raw : "all";
+  });
   const [query, setQuery] = useState("");
   const [mobileStage, setMobileStage] = useState("");
+  const [floorStage, setFloorStage] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [report, setReport] = useState<ReportModal | null>(null);
@@ -154,6 +196,9 @@ export default function ProductionPage() {
   )
     ? mobileStage
     : (board.columns[0]?.column ?? "");
+  const floorColumns = board.columns.filter(
+    (column) => column.column !== "draft",
+  );
   const needle = query.trim().toLocaleLowerCase("vi");
   const matches = (card: BoardCard): boolean => {
     if (filter === "priority" && !card.priority) return false;
@@ -165,6 +210,16 @@ export default function ProductionPage() {
       (value) => value.toLocaleLowerCase("vi").includes(needle),
     );
   };
+
+  const fallbackFloorStage = (() => {
+    const preferred = floorColumns.find((column) => column.cards.some(matches));
+    return preferred?.column ?? floorColumns[0]?.column ?? "";
+  })();
+  const activeFloorStage = floorColumns.some(
+    (column) => column.column === floorStage,
+  )
+    ? floorStage
+    : fallbackFloorStage;
 
   const refresh = () => {
     revalidator.revalidate();
@@ -243,10 +298,10 @@ export default function ProductionPage() {
       body.order.stages.find(
         (stage) => stage.stage === body.order.currentStage,
       ) ?? null;
-    const remaining =
-      current !== null && current.targetQuantity !== null
-        ? current.targetQuantity - current.outputQuantity
-        : 0;
+    const target =
+      current?.targetQuantity ?? (isMobile ? card.targetQuantity : null);
+    const output = current?.outputQuantity ?? 0;
+    const remaining = target !== null ? target - output : 0;
     setReport({
       order: body.order,
       quantity: remaining > 0 ? String(remaining) : "",
@@ -307,7 +362,7 @@ export default function ProductionPage() {
           updated,
         ),
       }));
-      if (updated.allStagesDone && updated.state === "done") {
+      if (!isMobile && updated.allStagesDone && updated.state === "done") {
         setSelected(updated);
         setDrawer({ kind: "order" });
       } else if (selected?.id === order.id) {
@@ -350,155 +405,291 @@ export default function ProductionPage() {
   };
 
   return (
-    <div className="page page--production">
-      <div className="catalog-toolbar">
-        <h1 className="page__title sr-only">
-          {labelFor("screen", "production")}
-        </h1>
-        <div
-          className="tabs"
-          role="tablist"
-          aria-label={labelFor("screen", "production")}
-        >
-          {FILTERS.map((entry) => (
-            <button
-              key={entry.key}
-              type="button"
-              role="tab"
-              aria-selected={filter === entry.key}
-              className="tabs__tab"
-              data-testid={`production-filter-${entry.key}`}
-              onClick={() => setFilter(entry.key)}
-            >
-              {entry.text}
-            </button>
-          ))}
-        </div>
-        <div className="catalog-toolbar__actions">
-          <SearchField
-            testId="production-search"
-            searchLabel={labelFor("field", "work_order_search")}
-            placeholder={labelFor("field", "work_order_search")}
-            query={query}
-            onQuery={setQuery}
-          />
-          {rights.create ? (
-            <button
-              type="button"
-              className="button button--primary"
-              data-testid="production-create-open"
-              onClick={() => {
-                setError("");
-                setRework(null);
-                setCreateKey((value) => value + 1);
-                setDrawer({ kind: "create" });
-              }}
-            >
-              {labelFor("action", "create_work_order")}
-            </button>
-          ) : null}
-        </div>
-      </div>
-      <div
-        className="production-stage-tabs"
-        role="tablist"
-        aria-label={labelFor("screen", "production")}
-        data-testid="production-stage-tabs"
-      >
-        {board.columns.map((column) => {
-          const count = column.cards.filter(matches).length;
-          const selected = column.column === activeMobileStage;
-          return (
-            <button
-              key={column.column}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              className={
-                selected
-                  ? "production-stage-tab production-stage-tab--active"
-                  : "production-stage-tab"
-              }
-              data-testid={`production-stage-tab-${column.column}`}
-              onClick={() => setMobileStage(column.column)}
-            >
-              <span className="production-stage-tab__label">
-                {columnTitle(column)}
-              </span>
-              <span className="production-stage-tab__count">{count}</span>
-            </button>
-          );
-        })}
-      </div>
-      <section className="production-board" data-testid="production-board">
-        {board.columns.map((column) => {
-          const cards = column.cards.filter(matches);
-          const active = column.column === activeMobileStage;
-          return (
+    <div
+      className={
+        isMobile
+          ? "page page--production page--production-mobile"
+          : "page page--production"
+      }
+    >
+      {isMobile ? (
+        <>
+          <h1 className="page__title sr-only">
+            {labelFor("screen", "production")}
+          </h1>
+          <div
+            className="production-mobile-filters"
+            role="tablist"
+            aria-label={labelFor("screen", "production")}
+            data-testid="production-mobile-filters"
+          >
+            {MOBILE_FILTERS.map((entry) => (
+              <button
+                key={entry.key}
+                type="button"
+                role="tab"
+                aria-selected={filter === entry.key}
+                className={
+                  filter === entry.key
+                    ? "production-mobile-filter is-active"
+                    : "production-mobile-filter"
+                }
+                data-testid={`production-mobile-filter-${entry.key}`}
+                onClick={() => setFilter(entry.key)}
+              >
+                {entry.text}
+              </button>
+            ))}
+          </div>
+          <div
+            className="production-stage-tabs production-mobile-stage-tabs"
+            role="tablist"
+            aria-label={labelFor("screen", "production")}
+            data-testid="production-stage-tabs"
+          >
+            {floorColumns.map((column) => {
+              const count = column.cards.filter(matches).length;
+              const selected = column.column === activeFloorStage;
+              return (
+                <button
+                  key={column.column}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  className={
+                    selected
+                      ? "production-stage-tab production-stage-tab--active"
+                      : "production-stage-tab"
+                  }
+                  data-testid={`production-stage-tab-${column.column}`}
+                  onClick={() => setFloorStage(column.column)}
+                >
+                  <span className="production-stage-tab__label">
+                    {columnTitle(column)}
+                  </span>
+                  <span className="production-stage-tab__count">{count}</span>
+                </button>
+              );
+            })}
+          </div>
+          <section
+            className="production-board production-mobile-board"
+            data-testid="production-board"
+          >
+            {floorColumns.map((column) => {
+              const cards = column.cards.filter(matches);
+              const active = column.column === activeFloorStage;
+              return (
+                <div
+                  className={
+                    active
+                      ? "production-column production-column--active"
+                      : "production-column"
+                  }
+                  key={column.column}
+                  data-testid={`production-column-${column.column}`}
+                >
+                  <h2 className="production-column__title">
+                    {columnTitle(column)}
+                  </h2>
+                  <div className="production-column__cards">
+                    {cards.length === 0 ? (
+                      <p className="production-column__empty">
+                        {labelFor("empty", "work_orders")}
+                      </p>
+                    ) : (
+                      cards.map((card) => (
+                        <MobileFloorCard
+                          key={card.id}
+                          card={card}
+                          column={column}
+                          rights={rights}
+                          onClaim={(id) =>
+                            actOnCard(() =>
+                              apiFetch(`/api/production/orders/${id}/claim`, {
+                                method: "POST",
+                                json: {},
+                              }),
+                            )
+                          }
+                          onReport={(target) => void openReport(target)}
+                          onPause={(id) =>
+                            setPause({
+                              id,
+                              code:
+                                cards.find((entry) => entry.id === id)
+                                  ?.orderCode ?? id,
+                              reason: "",
+                              pending: false,
+                            })
+                          }
+                        />
+                      ))
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+          <p
+            className="production-mobile-note"
+            data-testid="production-mobile-admin-note"
+          >
+            {labelFor("mobile", "admin_on_desktop")}
+          </p>
+        </>
+      ) : (
+        <>
+          <div className="catalog-toolbar">
+            <h1 className="page__title sr-only">
+              {labelFor("screen", "production")}
+            </h1>
             <div
-              className={
-                active
-                  ? "production-column production-column--active"
-                  : "production-column"
-              }
-              key={column.column}
-              data-testid={`production-column-${column.column}`}
+              className="tabs"
+              role="tablist"
+              aria-label={labelFor("screen", "production")}
             >
-              <h2 className="production-column__title">
-                {columnTitle(column)}
-              </h2>
-              <div className="production-column__cards">
-                {cards.length === 0 ? (
-                  <p className="production-column__empty">
-                    {labelFor("empty", "work_orders")}
-                  </p>
-                ) : (
-                  cards.map((card) => (
-                    <BoardCardButton
-                      key={card.id}
-                      card={card}
-                      rights={{
-                        claim: rights.claim,
-                        report: rights.report,
-                        pause: rights.pause,
-                        create: rights.create,
-                      }}
-                      onOpen={openOrder}
-                      onApprove={(id) =>
-                        actOnCard(() =>
-                          apiFetch(`/api/production/orders/${id}/approve`, {
-                            method: "POST",
-                            json: {},
-                          }),
-                        )
-                      }
-                      onClaim={(id) =>
-                        actOnCard(() =>
-                          apiFetch(`/api/production/orders/${id}/claim`, {
-                            method: "POST",
-                            json: {},
-                          }),
-                        )
-                      }
-                      onReport={openReport}
-                      onPause={(id) =>
-                        setPause({
-                          id,
-                          code:
-                            cards.find((entry) => entry.id === id)?.orderCode ??
-                            id,
-                          reason: "",
-                          pending: false,
-                        })
-                      }
-                    />
-                  ))
-                )}
-              </div>
+              {FILTERS.map((entry) => (
+                <button
+                  key={entry.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={filter === entry.key}
+                  className="tabs__tab"
+                  data-testid={`production-filter-${entry.key}`}
+                  onClick={() => setFilter(entry.key)}
+                >
+                  {entry.text}
+                </button>
+              ))}
             </div>
-          );
-        })}
-      </section>
+            <div className="catalog-toolbar__actions">
+              <SearchField
+                testId="production-search"
+                searchLabel={labelFor("field", "work_order_search")}
+                placeholder={labelFor("field", "work_order_search")}
+                query={query}
+                onQuery={setQuery}
+              />
+              {rights.create ? (
+                <button
+                  type="button"
+                  className="button button--primary"
+                  data-testid="production-create-open"
+                  onClick={() => {
+                    setError("");
+                    setRework(null);
+                    setCreateKey((value) => value + 1);
+                    setDrawer({ kind: "create" });
+                  }}
+                >
+                  {labelFor("action", "create_work_order")}
+                </button>
+              ) : null}
+            </div>
+          </div>
+          <div
+            className="production-stage-tabs"
+            role="tablist"
+            aria-label={labelFor("screen", "production")}
+            data-testid="production-stage-tabs"
+          >
+            {board.columns.map((column) => {
+              const count = column.cards.filter(matches).length;
+              const selected = column.column === activeMobileStage;
+              return (
+                <button
+                  key={column.column}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  className={
+                    selected
+                      ? "production-stage-tab production-stage-tab--active"
+                      : "production-stage-tab"
+                  }
+                  data-testid={`production-stage-tab-${column.column}`}
+                  onClick={() => setMobileStage(column.column)}
+                >
+                  <span className="production-stage-tab__label">
+                    {columnTitle(column)}
+                  </span>
+                  <span className="production-stage-tab__count">{count}</span>
+                </button>
+              );
+            })}
+          </div>
+          <section className="production-board" data-testid="production-board">
+            {board.columns.map((column) => {
+              const cards = column.cards.filter(matches);
+              const active = column.column === activeMobileStage;
+              return (
+                <div
+                  className={
+                    active
+                      ? "production-column production-column--active"
+                      : "production-column"
+                  }
+                  key={column.column}
+                  data-testid={`production-column-${column.column}`}
+                >
+                  <h2 className="production-column__title">
+                    {columnTitle(column)}
+                  </h2>
+                  <div className="production-column__cards">
+                    {cards.length === 0 ? (
+                      <p className="production-column__empty">
+                        {labelFor("empty", "work_orders")}
+                      </p>
+                    ) : (
+                      cards.map((card) => (
+                        <BoardCardButton
+                          key={card.id}
+                          card={card}
+                          rights={{
+                            claim: rights.claim,
+                            report: rights.report,
+                            pause: rights.pause,
+                            create: rights.create,
+                          }}
+                          onOpen={openOrder}
+                          onApprove={(id) =>
+                            actOnCard(() =>
+                              apiFetch(`/api/production/orders/${id}/approve`, {
+                                method: "POST",
+                                json: {},
+                              }),
+                            )
+                          }
+                          onClaim={(id) =>
+                            actOnCard(() =>
+                              apiFetch(`/api/production/orders/${id}/claim`, {
+                                method: "POST",
+                                json: {},
+                              }),
+                            )
+                          }
+                          onReport={openReport}
+                          onPause={(id) =>
+                            setPause({
+                              id,
+                              code:
+                                cards.find((entry) => entry.id === id)
+                                  ?.orderCode ?? id,
+                              reason: "",
+                              pending: false,
+                            })
+                          }
+                        />
+                      ))
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+        </>
+      )}
       {error === "" ? null : (
         <p
           role="alert"
@@ -510,7 +701,7 @@ export default function ProductionPage() {
       )}
       {report === null ? null : (
         <Modal
-          title={`${labelFor("action", "report_stage_output")} — ${report.order.code}`}
+          title={`${isMobile ? labelFor("mobile", "report_output") : labelFor("action", "report_stage_output")} — ${report.order.code}`}
           onClose={() => setReport(null)}
           dismissOnBackdrop={false}
           actions={
@@ -540,10 +731,12 @@ export default function ProductionPage() {
                   data-testid="production-report-complete"
                   disabled={report.pending}
                 >
-                  {report.order.stages.filter((stage) => !stage.done).length <=
-                  1
-                    ? labelFor("action", "complete_and_close")
-                    : labelFor("action", "complete_stage_output")}
+                  {isMobile
+                    ? labelFor("action", "complete_stage_output")
+                    : report.order.stages.filter((stage) => !stage.done)
+                          .length <= 1
+                      ? labelFor("action", "complete_and_close")
+                      : labelFor("action", "complete_stage_output")}
                 </button>
               ) : null}
             </>
@@ -604,7 +797,9 @@ export default function ProductionPage() {
               </label>
               <label className="inline-row">
                 <span className="inline-row__label">
-                  {labelFor("scrap_kind", "laminated_film")}
+                  {isMobile
+                    ? labelFor("field", "scrap_kind")
+                    : labelFor("scrap_kind", "laminated_film")}
                 </span>
                 <InlineField>
                   <select
@@ -640,7 +835,7 @@ export default function ProductionPage() {
       )}
       {pause === null ? null : (
         <Modal
-          title={`${labelFor("action", "pause_stage")} ${pause.code}`}
+          title={`${isMobile ? labelFor("job_card_state", "paused") : labelFor("action", "pause_stage")} ${pause.code}`}
           onClose={() => setPause(null)}
           dismissOnBackdrop={false}
           actions={
@@ -660,7 +855,9 @@ export default function ProductionPage() {
                 data-testid="production-pause-confirm"
                 disabled={pause.pending || pause.reason.trim() === ""}
               >
-                {labelFor("action", "pause_stage")}
+                {isMobile
+                  ? labelFor("job_card_state", "paused")
+                  : labelFor("action", "pause_stage")}
               </button>
             </>
           }
@@ -691,117 +888,121 @@ export default function ProductionPage() {
           </form>
         </Modal>
       )}
-      <CreateWorkOrderDrawer
-        key={createKey}
-        isOpen={drawer.kind === "create"}
-        options={options}
-        rework={rework}
-        onClose={() => setDrawer({ kind: "none" })}
-        onCreate={create}
-      />
-      {selected !== null && drawer.kind === "order" ? (
-        <WorkOrderDrawer
-          order={selected}
-          materials={options.materials}
-          rights={rights}
-          onClose={() => setDrawer({ kind: "none" })}
-          error={error}
-          pending={pending}
-          onApprove={() =>
-            void run(() =>
-              apiFetch(`/api/production/orders/${selected.id}/approve`, {
-                method: "POST",
-                json: {},
-              }),
-            )
-          }
-          onSaveMaterials={(lines) =>
-            void run(() =>
-              apiFetch(`/api/production/orders/${selected.id}`, {
-                method: "PATCH",
-                json: {
-                  updatedAt: selected.updatedAt,
-                  lines: lines.map((line) => ({
-                    ...line,
-                    quantity: String(line.quantity),
-                  })),
-                },
-              }),
-            )
-          }
-          onSaveLaminateTarget={(target) =>
-            void run(() =>
-              apiFetch(`/api/production/orders/${selected.id}`, {
-                method: "PATCH",
-                json: {
-                  updatedAt: selected.updatedAt,
-                  laminateTarget: target === null ? null : String(target),
-                },
-              }),
-            )
-          }
-          onCorrectOutput={(stage, quantity) =>
-            void run(() =>
-              apiFetch(
-                `/api/production/orders/${selected.id}/stages/${stage}/correct`,
-                {
-                  method: "POST",
-                  json: { quantity },
-                },
-              ),
-            )
-          }
-          onIssue={(payload) =>
-            void run(() =>
-              apiFetch(`/api/production/orders/${selected.id}/issues`, {
-                method: "POST",
-                json: payload,
-              }),
-            )
-          }
-          onSetPriority={(priority) =>
-            void run(() =>
-              apiFetch(`/api/production/orders/${selected.id}/priority`, {
-                method: "POST",
-                json: { priority },
-              }),
-            )
-          }
-          onPause={(reason) =>
-            void run(() =>
-              apiFetch(`/api/production/orders/${selected.id}/pause`, {
-                method: "POST",
-                json: { reason },
-              }),
-            )
-          }
-          onResume={() =>
-            void run(() =>
-              apiFetch(`/api/production/orders/${selected.id}/resume`, {
-                method: "POST",
-                json: {},
-              }),
-            )
-          }
-          onCloseOrder={() =>
-            void run(() =>
-              apiFetch(`/api/production/orders/${selected.id}/close`, {
-                method: "POST",
-                json: {},
-              }),
-            )
-          }
-          onRework={() => startRework(selected)}
-          onCancelOrder={() =>
-            void run(() =>
-              apiFetch(`/api/production/orders/${selected.id}/cancel`, {
-                method: "POST",
-                json: {},
-              }),
-            )
-          }
-        />
-      ) : null}
+      {isMobile ? null : (
+        <>
+          <CreateWorkOrderDrawer
+            key={createKey}
+            isOpen={drawer.kind === "create"}
+            options={options}
+            rework={rework}
+            onClose={() => setDrawer({ kind: "none" })}
+            onCreate={create}
+          />
+          {selected !== null && drawer.kind === "order" ? (
+            <WorkOrderDrawer
+              order={selected}
+              materials={options.materials}
+              rights={rights}
+              onClose={() => setDrawer({ kind: "none" })}
+              error={error}
+              pending={pending}
+              onApprove={() =>
+                void run(() =>
+                  apiFetch(`/api/production/orders/${selected.id}/approve`, {
+                    method: "POST",
+                    json: {},
+                  }),
+                )
+              }
+              onSaveMaterials={(lines) =>
+                void run(() =>
+                  apiFetch(`/api/production/orders/${selected.id}`, {
+                    method: "PATCH",
+                    json: {
+                      updatedAt: selected.updatedAt,
+                      lines: lines.map((line) => ({
+                        ...line,
+                        quantity: String(line.quantity),
+                      })),
+                    },
+                  }),
+                )
+              }
+              onSaveLaminateTarget={(target) =>
+                void run(() =>
+                  apiFetch(`/api/production/orders/${selected.id}`, {
+                    method: "PATCH",
+                    json: {
+                      updatedAt: selected.updatedAt,
+                      laminateTarget: target === null ? null : String(target),
+                    },
+                  }),
+                )
+              }
+              onCorrectOutput={(stage, quantity) =>
+                void run(() =>
+                  apiFetch(
+                    `/api/production/orders/${selected.id}/stages/${stage}/correct`,
+                    {
+                      method: "POST",
+                      json: { quantity },
+                    },
+                  ),
+                )
+              }
+              onIssue={(payload) =>
+                void run(() =>
+                  apiFetch(`/api/production/orders/${selected.id}/issues`, {
+                    method: "POST",
+                    json: payload,
+                  }),
+                )
+              }
+              onSetPriority={(priority) =>
+                void run(() =>
+                  apiFetch(`/api/production/orders/${selected.id}/priority`, {
+                    method: "POST",
+                    json: { priority },
+                  }),
+                )
+              }
+              onPause={(reason) =>
+                void run(() =>
+                  apiFetch(`/api/production/orders/${selected.id}/pause`, {
+                    method: "POST",
+                    json: { reason },
+                  }),
+                )
+              }
+              onResume={() =>
+                void run(() =>
+                  apiFetch(`/api/production/orders/${selected.id}/resume`, {
+                    method: "POST",
+                    json: {},
+                  }),
+                )
+              }
+              onCloseOrder={() =>
+                void run(() =>
+                  apiFetch(`/api/production/orders/${selected.id}/close`, {
+                    method: "POST",
+                    json: {},
+                  }),
+                )
+              }
+              onRework={() => startRework(selected)}
+              onCancelOrder={() =>
+                void run(() =>
+                  apiFetch(`/api/production/orders/${selected.id}/cancel`, {
+                    method: "POST",
+                    json: {},
+                  }),
+                )
+              }
+            />
+          ) : null}
+        </>
+      )}
     </div>
   );
 }
@@ -811,6 +1012,133 @@ function progressOf(card: BoardCard): number | null {
   return Math.min(
     100,
     Math.round((card.outputQuantity / card.targetQuantity) * 100),
+  );
+}
+
+function MobileFloorCard({
+  card,
+  column,
+  rights,
+  onClaim,
+  onReport,
+  onPause,
+}: {
+  card: BoardCard;
+  column: BoardColumn;
+  rights: ProductionRights;
+  onClaim: (orderId: string) => void;
+  onReport: (card: BoardCard) => void;
+  onPause: (orderId: string) => void;
+}) {
+  const progress = progressOf(card);
+  const isComplete = progress !== null && progress >= 100;
+  const statusLabel = card.paused
+    ? labelFor("job_card_state", "paused")
+    : card.active
+      ? labelFor("job_card_state", "running")
+      : labelFor("job_card_state", "open");
+  const statusTone = card.paused
+    ? "pill--warning"
+    : card.active
+      ? "pill--success"
+      : "pill--muted";
+  return (
+    <article
+      className={
+        card.paused || card.priority
+          ? "production-mobile-card is-flagged"
+          : "production-mobile-card"
+      }
+      data-testid={`production-card-${card.id}`}
+    >
+      <div className="production-mobile-card__head">
+        <span className="production-mobile-card__code">{card.orderCode}</span>
+        <span className="production-mobile-card__pills">
+          {card.priority ? (
+            <span className="production-card__flag is-priority">
+              {labelFor("production_badge", "priority")}
+            </span>
+          ) : null}
+          <span className={`pill ${statusTone}`}>{statusLabel}</span>
+        </span>
+      </div>
+      <div className="production-mobile-card__name">{card.productName}</div>
+      <div className="production-mobile-card__customer">
+        {card.customerName ?? labelFor("production_filter", "stock")}
+      </div>
+      <div className="production-mobile-card__meter">
+        <span
+          className={`production-card__output${isComplete ? " is-complete" : ""}`}
+          data-testid={`production-card-output-${card.id}`}
+        >
+          {card.targetQuantity === null
+            ? floorQuantity(card.outputQuantity, column)
+            : floorProgress(card.outputQuantity, card.targetQuantity, column)}
+        </span>
+        {progress === null ? null : (
+          <span className="production-card__bar">
+            <span
+              className={`production-card__fill${isComplete ? " is-complete" : ""}`}
+              style={{ width: `${progress}%` }}
+            />
+          </span>
+        )}
+      </div>
+      {card.paused && card.pauseReason !== null ? (
+        <div
+          className="production-mobile-card__reason"
+          data-testid={`production-card-pause-reason-${card.id}`}
+        >
+          {card.pauseReason}
+        </div>
+      ) : null}
+      <div className="production-mobile-card__actions">
+        {card.awaitingSettlement ? (
+          <button
+            type="button"
+            className="button button--secondary"
+            data-testid={`production-card-locked-${card.id}`}
+            disabled
+          >
+            {labelFor("production_badge", "awaiting_settlement")}
+          </button>
+        ) : card.active ? (
+          <>
+            {rights.report ? (
+              <button
+                type="button"
+                className="button button--primary"
+                data-testid={`production-card-report-${card.id}`}
+                onClick={() => onReport(card)}
+              >
+                {labelFor("mobile", "report_output")}
+              </button>
+            ) : null}
+            {rights.pause ? (
+              <button
+                type="button"
+                className="button button--secondary"
+                data-testid={`production-card-pause-${card.id}`}
+                onClick={() => onPause(card.id)}
+              >
+                {labelFor("job_card_state", "paused")}
+              </button>
+            ) : null}
+          </>
+        ) : rights.claim ? (
+          <button
+            type="button"
+            className="button button--primary"
+            data-testid={`production-card-claim-${card.id}`}
+            onClick={() => onClaim(card.id)}
+          >
+            {card.paused
+              ? labelFor("action", "continue_stage")
+              : labelFor("mobile", "claim_job")}
+          </button>
+        ) : null}
+      </div>
+    </article>
   );
 }
 

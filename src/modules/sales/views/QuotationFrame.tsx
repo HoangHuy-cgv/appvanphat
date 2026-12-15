@@ -15,6 +15,7 @@ import {
   SearchField,
   readJson,
   SmartDate,
+  useIsMobile,
   usePdfPreview,
   useTablePage,
   type ChangeRecord,
@@ -80,6 +81,7 @@ export function QuotationFrame({
   const priceFormId = useId();
   const convertFormId = useId();
   const navigation = useNavigation();
+  const isMobile = useIsMobile();
   const pending = navigation.state !== "idle";
   const pdfPreview = usePdfPreview();
 
@@ -193,10 +195,12 @@ export function QuotationFrame({
     }
   }
 
-  const allowCreate = actions.includes("create_or_edit_quotation");
-  const allowPriceOrReject = actions.includes("price_or_reject_quotation");
-  const allowDeclineOrCancel = actions.includes("decline_or_cancel_quotation");
-  const allowConvert = actions.includes("convert_quotation");
+  const allowCreate = actions.includes("create_or_edit_quotation") && !isMobile;
+  const allowPriceOrReject =
+    actions.includes("price_or_reject_quotation") && !isMobile;
+  const allowDeclineOrCancel =
+    actions.includes("decline_or_cancel_quotation") && !isMobile;
+  const allowConvert = actions.includes("convert_quotation") && !isMobile;
 
   async function openView(quoteId: string) {
     const seq = ++seqRef.current;
@@ -393,7 +397,7 @@ export function QuotationFrame({
       </section>
 
       <Drawer
-        isOpen={drawer.kind === "create"}
+        isOpen={drawer.kind === "create" && !isMobile}
         title="Tạo xin giá"
         onClose={() => setDrawer({ kind: "closed" })}
       >
@@ -410,7 +414,7 @@ export function QuotationFrame({
       </Drawer>
 
       <Drawer
-        isOpen={drawer.kind === "edit" && activeQuote !== null}
+        isOpen={!isMobile && drawer.kind === "edit" && activeQuote !== null}
         title={
           activeQuote
             ? `Sửa · ${leadProductName || activeQuote.customer.name}`
@@ -450,6 +454,7 @@ export function QuotationFrame({
           ) : undefined
         }
         onPrint={
+          !isMobile &&
           activeQuote &&
           !convertOpen &&
           (activeQuote.effectiveState === "priced" ||
@@ -494,7 +499,9 @@ export function QuotationFrame({
                 </div>
               ) : null}
 
-              {convertOpen && activeQuote.effectiveState === "priced" ? (
+              {!isMobile &&
+              convertOpen &&
+              activeQuote.effectiveState === "priced" ? (
                 <Form
                   id={convertFormId}
                   method="post"
@@ -707,7 +714,9 @@ export function QuotationFrame({
               )}
             </div>
 
-            {convertOpen && activeQuote.effectiveState === "priced" ? (
+            {!isMobile &&
+            convertOpen &&
+            activeQuote.effectiveState === "priced" ? (
               <div className="drawer-footer drawer-footer--between">
                 <button
                   type="button"

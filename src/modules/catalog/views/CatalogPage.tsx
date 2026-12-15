@@ -10,7 +10,7 @@ import {
 import { labelFor } from "../../../labels/index.ts";
 
 import { readScreenMe, ScreenRefusal, type Me } from "../../access/public.ts";
-import { ChangeLog } from "../../platform/public.ts";
+import { ChangeLog, useIsMobile } from "../../platform/public.ts";
 import { ActionStrip } from "./ActionStrip.tsx";
 import { catalogAction } from "./catalog-action.ts";
 import {
@@ -70,6 +70,7 @@ export default function CatalogPage() {
   const [tabReset, setTabReset] = useState(0);
   const [queryDraft, setQueryDraft] = useState<string | null>(null);
   const draftRef = useRef<string | null>(null);
+  const isMobile = useIsMobile();
 
   function setDraft(next: string | null): void {
     draftRef.current = next;
@@ -185,7 +186,7 @@ export default function CatalogPage() {
               actionData={actionData}
               query={query}
               onQuery={onQueryDraft}
-              canCreate={canEditPartner}
+              canCreate={canEditPartner && !isMobile}
               canEditCustomer={canEditCustomer}
               canEditSupplier={canEditSupplier}
               isSales={isSales}
@@ -197,7 +198,7 @@ export default function CatalogPage() {
               actionData={actionData}
               query={query}
               onQuery={onQueryDraft}
-              canCreate={canEditMasters}
+              canCreate={canEditMasters && !isMobile}
             />
           ) : tab === "product" ? (
             <ProductToolbar
@@ -205,7 +206,7 @@ export default function CatalogPage() {
               actionData={actionData}
               query={query}
               onQuery={onQueryDraft}
-              canCreate={canEditProduct}
+              canCreate={canEditProduct && !isMobile}
               partners={data.partners}
             />
           ) : tab === "print-tool" ? (
@@ -214,7 +215,7 @@ export default function CatalogPage() {
               actionData={actionData}
               query={query}
               onQuery={onQueryDraft}
-              canCreate={canEditPrintTool}
+              canCreate={canEditPrintTool && !isMobile}
               partners={data.partners}
             />
           ) : (
@@ -223,7 +224,7 @@ export default function CatalogPage() {
               actionData={actionData}
               query={query}
               onQuery={onQueryDraft}
-              canCreate={actions.includes("create_employee")}
+              canCreate={actions.includes("create_employee") && !isMobile}
             />
           )}
         </div>
@@ -238,18 +239,18 @@ export default function CatalogPage() {
             partners={data.partners}
             salespeople={data.salespeople}
             query={query}
-            canEdit={canEditPartner}
+            canEdit={canEditPartner && !isMobile}
             canEditCustomer={canEditCustomer}
             canEditSupplier={canEditSupplier}
             isSales={isSales}
-            canDeactivate={canDeactivatePartner}
+            canDeactivate={canDeactivatePartner && !isMobile}
           />
         ) : tab === "material" ? (
           <MaterialPage
             key={tabReset}
             materials={data.materials}
             query={query}
-            canEdit={canEditMasters}
+            canEdit={canEditMasters && !isMobile}
           />
         ) : tab === "product" ? (
           <ProductPage
@@ -258,7 +259,7 @@ export default function CatalogPage() {
             materials={data.materials}
             partners={data.partners}
             query={query}
-            canEdit={canEditProduct}
+            canEdit={canEditProduct && !isMobile}
           />
         ) : tab === "print-tool" ? (
           <PrintToolPage
@@ -266,16 +267,18 @@ export default function CatalogPage() {
             printTools={data.printTools}
             partners={data.partners}
             query={query}
-            canEdit={canEditPrintTool}
+            canEdit={canEditPrintTool && !isMobile}
           />
         ) : (
           <EmployeePage
             key={tabReset}
             employees={data.employees}
             query={query}
-            canEdit={actions.includes("change_employee_role")}
-            canUnlock={canUnlock}
-            canResetPassword={actions.includes("reset_employee_password")}
+            canEdit={actions.includes("change_employee_role") && !isMobile}
+            canUnlock={canUnlock && !isMobile}
+            canResetPassword={
+              actions.includes("reset_employee_password") && !isMobile
+            }
           />
         )}
         <ChangeLog history={actionData?.history} />

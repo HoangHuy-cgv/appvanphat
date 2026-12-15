@@ -15,6 +15,7 @@ import {
   PdfPreviewModal,
   SmartDate,
   tryReadJson,
+  useIsMobile,
   usePdfPreview,
   useTablePage,
 } from "../../platform/public.ts";
@@ -204,6 +205,7 @@ export function DeliveryPanel({
   const [activeOrderId, setActiveOrderId] = useState<string | null>(null);
   const [lightbox, setLightbox] = useState<LightboxState>(null);
   const pdfPreview = usePdfPreview();
+  const isMobile = useIsMobile();
 
   const doneNotes = board.notes.filter(
     (entry) => entry.state === "delivery_done",
@@ -254,7 +256,7 @@ export function DeliveryPanel({
           </button>
         </div>
         <div className="catalog-toolbar__actions">
-          {tab === "candidates" ? (
+          {isMobile ? null : tab === "candidates" ? (
             <DeliveryCandidatesExport candidates={board.candidates} />
           ) : (
             <DeliveryNotesExport notes={doneNotes} />
@@ -361,6 +363,7 @@ function DeliveryCandidatesTable({
   notes: DeliveryNoteView[];
   onSelect: (orderId: string) => void;
 }) {
+  const isMobile = useIsMobile();
   const page = useTablePage(candidates.length, "delivery-candidates");
   const visible = candidates.slice(page.start, page.start + page.pageSize);
   const draftByOrder = new Map<string, DeliveryNoteView>();
@@ -478,7 +481,7 @@ function DeliveryCandidatesTable({
                 </span>
               </td>
               <td className="num">
-                {isBlocked ? (
+                {isBlocked || isMobile ? (
                   "—"
                 ) : (
                   <button
@@ -523,6 +526,7 @@ function DeliveredNotesTable({
   onViewPhoto: (note: DeliveryNoteView) => void;
   onPrint: (note: DeliveryNoteView) => void;
 }) {
+  const isMobile = useIsMobile();
   const page = useTablePage(notes.length, "delivery-notes");
   const visible = notes.slice(page.start, page.start + page.pageSize);
 
@@ -599,14 +603,18 @@ function DeliveredNotesTable({
                 )}
               </td>
               <td className="num">
-                <button
-                  type="button"
-                  className="button button--secondary table-action-btn"
-                  data-testid={`delivery-note-print-${entry.id}`}
-                  onClick={() => onPrint(entry)}
-                >
-                  {labelFor("action", "print")}
-                </button>
+                {isMobile ? (
+                  <span className="cell-faint">—</span>
+                ) : (
+                  <button
+                    type="button"
+                    className="button button--secondary table-action-btn"
+                    data-testid={`delivery-note-print-${entry.id}`}
+                    onClick={() => onPrint(entry)}
+                  >
+                    {labelFor("action", "print")}
+                  </button>
+                )}
               </td>
             </tr>
           );
@@ -649,6 +657,7 @@ function DeliveryOrderDrawer({
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const isMobile = useIsMobile();
 
   const selectDraftFile = (picked: File | null) => {
     setFile(picked);
@@ -877,7 +886,7 @@ function DeliveryOrderDrawer({
           {statusText}
         </span>
       }
-      onPrint={draft !== null ? () => onPrint(draft) : undefined}
+      onPrint={isMobile || draft === null ? undefined : () => onPrint(draft)}
       onClose={onClose}
     >
       <div className="drawer-view" data-testid="delivery-draft-drawer">
@@ -958,7 +967,7 @@ function DeliveryOrderDrawer({
                     <span className="inventory-delivery__line-name">
                       {line.productName}
                     </span>
-                    {line.source === "production" ? (
+                    {line.source === "production" && !isMobile ? (
                       <InlineField suffix={labelFor("unit", line.unit)}>
                         <input
                           type="text"
@@ -1017,45 +1026,49 @@ function DeliveryOrderDrawer({
                 />
               </button>
             )}
-            <div className="inventory-delivery__photo-actions">
-              <label className="inventory-delivery__photo-pick">
-                <span className="button button--secondary">
-                  {labelFor(
-                    "action",
-                    activePhotoSrc !== null ? "replace_photo" : "choose_photo",
-                  )}
-                </span>
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  data-testid="delivery-photo-input"
-                  disabled={pending}
-                  onChange={(event) => {
-                    const picked = event.target.files?.[0] ?? null;
-                    if (picked === null) return;
-                    if (draft !== null) {
-                      void uploadDraftPhotoNow(picked);
-                    } else {
-                      selectDraftFile(picked);
-                    }
-                  }}
-                />
-                {draft === null && file !== null ? (
-                  <span className="inventory-delivery__file-name">
-                    {file.name}
+            {isMobile ? null : (
+              <div className="inventory-delivery__photo-actions">
+                <label className="inventory-delivery__photo-pick">
+                  <span className="button button--secondary">
+                    {labelFor(
+                      "action",
+                      activePhotoSrc !== null
+                        ? "replace_photo"
+                        : "choose_photo",
+                    )}
                   </span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    data-testid="delivery-photo-input"
+                    disabled={pending}
+                    onChange={(event) => {
+                      const picked = event.target.files?.[0] ?? null;
+                      if (picked === null) return;
+                      if (draft !== null) {
+                        void uploadDraftPhotoNow(picked);
+                      } else {
+                        selectDraftFile(picked);
+                      }
+                    }}
+                  />
+                  {draft === null && file !== null ? (
+                    <span className="inventory-delivery__file-name">
+                      {file.name}
+                    </span>
+                  ) : null}
+                </label>
+                {draft === null && file !== null ? (
+                  <button
+                    type="button"
+                    className="button button--ghost"
+                    onClick={() => selectDraftFile(null)}
+                  >
+                    {labelFor("action", "cancel")}
+                  </button>
                 ) : null}
-              </label>
-              {draft === null && file !== null ? (
-                <button
-                  type="button"
-                  className="button button--ghost"
-                  onClick={() => selectDraftFile(null)}
-                >
-                  {labelFor("action", "cancel")}
-                </button>
-              ) : null}
-            </div>
+              </div>
+            )}
           </section>
 
           {doneNotes.length === 0 ? null : (
@@ -1106,13 +1119,15 @@ function DeliveryOrderDrawer({
                                 {labelFor("action", "view_photo")}
                               </button>
                             )}
-                            <button
-                              type="button"
-                              className="button button--secondary table-action-btn"
-                              onClick={() => onPrint(dn)}
-                            >
-                              {labelFor("action", "print")}
-                            </button>
+                            {isMobile ? null : (
+                              <button
+                                type="button"
+                                className="button button--secondary table-action-btn"
+                                onClick={() => onPrint(dn)}
+                              >
+                                {labelFor("action", "print")}
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -1124,76 +1139,78 @@ function DeliveryOrderDrawer({
           )}
         </div>
 
-        <div className="drawer-footer drawer-footer--between">
-          {draft !== null ? (
-            <>
-              <div className="drawer-footer__left">
-                <button
-                  type="button"
-                  className="button button--ghost"
-                  data-testid="delivery-cancel"
-                  disabled={pending}
-                  onClick={() => {
-                    void handleCancelDraft();
-                  }}
-                >
-                  {labelFor("action", "cancel_voucher")}
-                </button>
-              </div>
-              <div className="drawer-footer__actions">
-                <button
-                  type="button"
-                  className="button button--secondary"
-                  data-testid="delivery-print-before"
-                  disabled={pending}
-                  onClick={() => onPrint(draft)}
-                >
-                  {labelFor("action", "print")}
-                </button>
-                <button
-                  type="button"
-                  className="button button--primary"
-                  data-testid="delivery-confirm"
-                  disabled={pending}
-                  onClick={() => {
-                    void handleConfirm();
-                  }}
-                >
-                  {labelFor("action", "desktop_delivery_confirm")}
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="drawer-footer__left">
-                <button
-                  type="button"
-                  className="button button--secondary"
-                  data-testid="delivery-print-before"
-                  disabled={pending}
-                  onClick={() => {
-                    void handlePrintBefore();
-                  }}
-                >
-                  {labelFor("action", "print_delivery_before")}
-                </button>
-              </div>
-              <div className="drawer-footer__actions">
-                <button
-                  type="button"
-                  className="button button--primary"
-                  data-testid="delivery-confirm"
-                  disabled={pending}
-                  onClick={() => {
-                    void handleConfirm();
-                  }}
-                >
-                  {labelFor("action", "desktop_delivery_confirm")}
-                </button>
-              </div>
-            </>
-          )}
-        </div>
+        {isMobile ? null : (
+          <div className="drawer-footer drawer-footer--between">
+            {draft !== null ? (
+              <>
+                <div className="drawer-footer__left">
+                  <button
+                    type="button"
+                    className="button button--ghost"
+                    data-testid="delivery-cancel"
+                    disabled={pending}
+                    onClick={() => {
+                      void handleCancelDraft();
+                    }}
+                  >
+                    {labelFor("action", "cancel_voucher")}
+                  </button>
+                </div>
+                <div className="drawer-footer__actions">
+                  <button
+                    type="button"
+                    className="button button--secondary"
+                    data-testid="delivery-print-before"
+                    disabled={pending}
+                    onClick={() => onPrint(draft)}
+                  >
+                    {labelFor("action", "print")}
+                  </button>
+                  <button
+                    type="button"
+                    className="button button--primary"
+                    data-testid="delivery-confirm"
+                    disabled={pending}
+                    onClick={() => {
+                      void handleConfirm();
+                    }}
+                  >
+                    {labelFor("action", "desktop_delivery_confirm")}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="drawer-footer__left">
+                  <button
+                    type="button"
+                    className="button button--secondary"
+                    data-testid="delivery-print-before"
+                    disabled={pending}
+                    onClick={() => {
+                      void handlePrintBefore();
+                    }}
+                  >
+                    {labelFor("action", "print_delivery_before")}
+                  </button>
+                </div>
+                <div className="drawer-footer__actions">
+                  <button
+                    type="button"
+                    className="button button--primary"
+                    data-testid="delivery-confirm"
+                    disabled={pending}
+                    onClick={() => {
+                      void handleConfirm();
+                    }}
+                  >
+                    {labelFor("action", "desktop_delivery_confirm")}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
       </div>
     </Drawer>
   );
