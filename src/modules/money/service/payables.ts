@@ -36,6 +36,7 @@ function groupPayables(
       partnerId: document.supplierId,
       code: partner?.code ?? "",
       name: partner?.name ?? "",
+      fullName: partner?.fullName ?? null,
       supplierKind:
         partner?.supplierKind ??
         (document.referenceType === "print_job" ? "silk" : "material"),

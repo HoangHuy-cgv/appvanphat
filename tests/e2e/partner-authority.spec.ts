@@ -15,6 +15,7 @@ type Partner = {
   id: string;
   code: string;
   name: string;
+  fullName?: string | null;
   taxCode: string | null;
   status: string;
   paymentMode: string;
@@ -25,6 +26,7 @@ type Partner = {
 function inputOf(partner: Partner) {
   return {
     name: partner.name,
+    fullName: partner.fullName ?? partner.name,
     taxCode: partner.taxCode ?? "",
     roles: [
       ...(partner.customer === null ? [] : ["customer"]),
@@ -150,6 +152,7 @@ async function createThroughForm(
   const nameInput = page.locator("#create-partner-name");
   await expect(nameInput).toBeVisible();
   await nameInput.fill(name);
+  await page.locator("#create-partner-full-name").fill(name);
   const customerBox = page.getByTestId("create-partner-role-customer");
   const supplierBox = page.getByTestId("create-partner-role-supplier");
   await setChipChecked(customerBox, roles.customer);
@@ -459,6 +462,7 @@ test(
     expect(redactedView?.supplier).toBeNull();
     const partialPatch = await patchPartner(sales, bothOwnedRes.partner.id, {
       name: `${bothOwnedRes.partner.name} sua`,
+      fullName: `${bothOwnedRes.partner.name} sua`,
       brands: ["Nhan Rieng A", "Nhan Rieng B"],
       roles: ["customer"],
       paymentMode: "prepaid",

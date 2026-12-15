@@ -117,16 +117,17 @@ export async function buildQuotationView(
   ];
   const linkedProducts =
     linkedProductIds.length === 0
-      ? new Map<string, { fullName: string | null }>()
+      ? new Map<string, { name: string; fullName: string | null }>()
       : await readProducts(env, linkedProductIds);
   for (const line of lines) {
     const linked =
       line.productId === null ? undefined : linkedProducts.get(line.productId);
+    const linkedShort = linked?.name?.trim() ?? "";
     const linkedFull = linked?.fullName?.trim() ?? "";
     lineViews.push({
       id: line.id,
       productId: line.productId,
-      productName: line.productName,
+      productName: linkedShort === "" ? line.productName : linkedShort,
       productFullName: linkedFull === "" ? null : linkedFull,
       quantityMicros: line.quantityMicros,
       quantity: microsToQuantity(line.quantityMicros),
@@ -145,6 +146,7 @@ export async function buildQuotationView(
       id: row.customerId,
       code: customer?.code ?? "",
       name: customer?.name ?? "",
+      fullName: customer?.fullName ?? null,
       paymentMode: customer?.paymentMode ?? "prepaid",
     },
     salesperson,

@@ -398,3 +398,34 @@ describe("GET /api/money/partner-statement/:partnerId", () => {
     ]);
   });
 });
+
+describe("partner statement partner full name", () => {
+  it("uses fullName when present and falls back to name when fullName is blank", () => {
+    const openOrder = order({
+      id: "o-full",
+      orderReceivable: 100,
+      amountToCollect: 100,
+      settlementTotal: 100,
+    });
+    const withFull = buildPartnerStatement({
+      partner: customer({
+        name: "An Ngắn",
+        fullName: "CÔNG TY TNHH AN ĐẦY ĐỦ",
+      }),
+      orderViews: [openOrder],
+      installments,
+      unallocatedTotal: 0,
+      unallocatedCount: 0,
+    });
+    expect(withFull?.partner.name).toBe("CÔNG TY TNHH AN ĐẦY ĐỦ");
+
+    const blankFull = buildPartnerStatement({
+      partner: customer({ name: "An Ngắn", fullName: "   " }),
+      orderViews: [openOrder],
+      installments,
+      unallocatedTotal: 0,
+      unallocatedCount: 0,
+    });
+    expect(blankFull?.partner.name).toBe("An Ngắn");
+  });
+});

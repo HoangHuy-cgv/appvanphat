@@ -660,6 +660,7 @@ export type OrderView = {
     id: string;
     code: string;
     name: string;
+    fullName?: string | null;
     taxCode: string | null;
     contactPhone: string | null;
     shippingAddress: string | null;

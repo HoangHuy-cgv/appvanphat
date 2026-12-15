@@ -20,6 +20,7 @@ async function createSupplier(
   }
   await expect(page.getByTestId("create-partner")).toBeVisible();
   await page.locator("#create-partner-name").fill(name);
+  await page.locator("#create-partner-full-name").fill(name);
   await setChipChecked(page.getByTestId("create-partner-role-supplier"), true);
   await page
     .getByTestId("create-partner-supplier-kind")
@@ -67,6 +68,7 @@ test(
     let rivalName = rivalBase;
     const rivalBody = () => ({
       name: rivalName,
+      fullName: rivalName,
       roles: ["supplier"],
       supplierKind: "material",
       supplierPaymentMode: "postpaid",

@@ -82,6 +82,14 @@ async function read(response: Response): Promise<TestQuotationReply> {
   return { status: response.status, ...data };
 }
 
+function backfillNames(db: DatabaseSync): void {
+  db.exec(
+    "update partner set full_name = name where full_name is null or trim(full_name) = ''; " +
+      "update product set full_name = name where full_name is null or trim(full_name) = ''; " +
+      "update material set full_name = name where full_name is null or trim(full_name) = '';",
+  );
+}
+
 describe("Xin giá (quotation) service & make_sales_order conversion", () => {
   let db: DatabaseSync;
   let env: Env;
@@ -100,6 +108,7 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
         `('${PRICED_NGCS}', 'SP-00002', 'Tui NGCS do Lon', 'tui ngcs do lon', 'tui_ngcs', 'silk_screen', 'stand_up_pouch', 'back_center', 'spout', '[]', 'none', 200, 700, 350, 240, 160, 60, 40, 'large', 'red', 9400, 'active', 1, 1);` +
         `insert into code_allocation (series, request_id, value, allocated_at) values ('SP', 'seed:1', 1, 1), ('SP', 'seed:2', 2, 1);`,
     );
+    backfillNames(db);
   });
 
   const pouchSpec = (
@@ -828,6 +837,7 @@ describe("optimistic locking on quotation edits", () => {
         `('${UNPRICED_NGCS}', 'SP-00001', 'Tui NGCS tim Nho', 'tui ngcs tim nho', 'tui_ngcs', 'silk_screen', 'stand_up_pouch', 'back_center', 'spout', '[]', 'none', 200, 700, 350, 200, 140, 60, 40, 'small', 'purple', null, 'active', 1, 1), ` +
         `('${PRICED_NGCS}', 'SP-00002', 'Tui NGCS do Lon', 'tui ngcs do lon', 'tui_ngcs', 'silk_screen', 'stand_up_pouch', 'back_center', 'spout', '[]', 'none', 200, 700, 350, 240, 160, 60, 40, 'large', 'red', 9400, 'active', 1, 1)`,
     );
+    backfillNames(db);
   });
 
   it("accepts a fresh token, rejects a stale token with 409, and lets an omitted token through", async () => {

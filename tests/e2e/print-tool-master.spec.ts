@@ -92,6 +92,7 @@ test(
     await page.getByTestId("catalog-tab-partner").click();
     await page.getByTestId("open-create-partner").click();
     await page.locator("#create-partner-name").fill(customerName);
+    await page.locator("#create-partner-full-name").fill(customerName);
     await page.getByTestId("create-partner-btn-customer").click();
     await page.getByTestId("create-partner-submit").click();
     await expect(page.getByTestId("action-strip")).toContainText(/DT-\d{5}/);

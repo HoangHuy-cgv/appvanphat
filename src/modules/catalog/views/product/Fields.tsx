@@ -67,6 +67,7 @@ function ProductNameField({
             aria-label={TERM.product_full_name}
             defaultValue={product?.fullName ?? ""}
             placeholder={`${TERM.product_full_name}...`}
+            required
             maxLength={200}
             data-testid={`${scope}-full-name`}
           />

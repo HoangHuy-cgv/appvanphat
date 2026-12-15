@@ -10,7 +10,6 @@ import {
   formatTableMoney,
   parseGroupedInput,
   useTablePage,
-  type CsvColumn,
 } from "../../../platform/public.ts";
 import type {
   AccountBalance,
@@ -26,6 +25,7 @@ import {
   ledgerSubject,
   moneyErrorLabel,
 } from "../labels.ts";
+import { accountExportRows, accountsCsvColumns } from "../csv-columns.ts";
 
 type AccountTxn = {
   id: string;
@@ -74,67 +74,6 @@ function txnsForAccount(
   return result;
 }
 
-type AccountExportRow = {
-  account: FinancialAccount;
-  date: string;
-  subject: string;
-  category: string;
-  inbound: number | null;
-  outbound: number | null;
-};
-
-function accountExportRows(
-  accounts: readonly AccountBalance[],
-  vouchers: readonly LedgerRow[],
-  transfers: readonly TransferView[],
-): AccountExportRow[] {
-  const openingLabel = labelFor("field", "opening_balance");
-  return accounts
-    .flatMap((item) => {
-      const rows: AccountExportRow[] = [
-        {
-          account: item.account,
-          date: "",
-          subject: openingLabel,
-          category: "",
-          inbound: item.openingBalance,
-          outbound: null,
-        },
-      ];
-      for (const voucher of vouchers) {
-        if (voucher.account !== item.account) continue;
-        rows.push({
-          account: item.account,
-          date: voucher.createdAt.slice(0, 10),
-          subject: ledgerSubject(voucher) || "—",
-          category: categoryLabel(voucher.category, voucher.kind),
-          inbound: voucher.kind === "receive" ? voucher.amount : null,
-          outbound: voucher.kind === "pay" ? voucher.amount : null,
-        });
-      }
-      for (const transfer of transfers) {
-        if (
-          transfer.toAccount !== item.account &&
-          transfer.fromAccount !== item.account
-        )
-          continue;
-        const incoming = transfer.toAccount === item.account;
-        rows.push({
-          account: item.account,
-          date: transfer.createdAt.slice(0, 10),
-          subject: incoming
-            ? `Chuyển từ ${accountLabel(transfer.fromAccount)}`
-            : `Chuyển tới ${accountLabel(transfer.toAccount)}`,
-          category: labelFor("action", "transfer_voucher"),
-          inbound: incoming ? transfer.amount : null,
-          outbound: incoming ? null : transfer.amount,
-        });
-      }
-      return rows;
-    })
-    .sort((left, right) => right.date.localeCompare(left.date));
-}
-
 export function AccountsExport({
   accounts,
   vouchers,
@@ -149,28 +88,7 @@ export function AccountsExport({
       testId="export-accounts-csv"
       filename="tai-khoan.csv"
       rows={accountExportRows(accounts, vouchers, transfers)}
-      columns={
-        [
-          {
-            header: labelFor("field", "account"),
-            value: (row) => accountLabel(row.account),
-          },
-          { header: labelFor("field", "date"), value: (row) => row.date },
-          { header: "Nội dung", value: (row) => row.subject },
-          {
-            header: labelFor("field", "cash_category"),
-            value: (row) => row.category,
-          },
-          {
-            header: labelFor("cash_kind", "receive"),
-            value: (row) => row.inbound,
-          },
-          {
-            header: labelFor("cash_kind", "pay"),
-            value: (row) => row.outbound,
-          },
-        ] satisfies CsvColumn<AccountExportRow>[]
-      }
+      columns={accountsCsvColumns}
     />
   );
 }

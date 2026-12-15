@@ -15,31 +15,46 @@ function refusal(run: () => void): string | null {
   }
 }
 
+function parse(raw: Record<string, unknown>) {
+  return parseMaterialInput({
+    fullName: typeof raw.name === "string" ? raw.name : "",
+    ...raw,
+  });
+}
+
 describe("parseMaterialInput detail fields", () => {
   it("accepts empty detail fields as no value when the group is present", () => {
-    const omitted = parseMaterialInput({ name: "Màng PET 12", group: "film" });
-    expect(omitted).toEqual({ name: "Màng PET 12", group: "film" });
+    const omitted = parse({ name: "Màng PET 12", group: "film" });
+    expect(omitted).toEqual({
+      name: "Màng PET 12",
+      fullName: "Màng PET 12",
+      group: "film",
+    });
     expect(omitted.spec ?? null).toBeNull();
     expect(omitted.unit ?? null).toBeNull();
     expect(
-      parseMaterialInput({
+      parse({
         name: "Màng PET 12",
         group: "film",
         spec: "  ",
         unit: null,
       }),
-    ).toEqual({ name: "Màng PET 12", group: "film", spec: null, unit: null });
+    ).toEqual({
+      name: "Màng PET 12",
+      fullName: "Màng PET 12",
+      group: "film",
+      spec: null,
+      unit: null,
+    });
   });
 
   it("refuses a missing, empty, or whitespace-only group", () => {
     for (const group of [undefined, null, "", "   "]) {
-      expect(refusal(() => parseMaterialInput({ name: "X", group }))).toBe(
+      expect(refusal(() => parse({ name: "X", group }))).toBe(
         "invalid_material_group",
       );
     }
-    expect(refusal(() => parseMaterialInput({ name: "X" }))).toBe(
-      "invalid_material_group",
-    );
+    expect(refusal(() => parse({ name: "X" }))).toBe("invalid_material_group");
   });
 
   it("accepts every group and unit code", () => {
@@ -50,22 +65,19 @@ describe("parseMaterialInput detail fields", () => {
       "packaging",
       "scrap",
     ]) {
-      expect(parseMaterialInput({ name: "X", group }).group).toBe(group);
+      expect(parse({ name: "X", group }).group).toBe(group);
     }
     for (const unit of ["meter", "kg", "piece", "roll"]) {
-      expect(parseMaterialInput({ name: "X", group: "film", unit }).unit).toBe(
-        unit,
-      );
+      expect(parse({ name: "X", group: "film", unit }).unit).toBe(unit);
     }
   });
 
   it("trims the spec and keeps a 200-character spec", () => {
+    expect(parse({ name: "X", group: "film", spec: "  khổ 560  " }).spec).toBe(
+      "khổ 560",
+    );
     expect(
-      parseMaterialInput({ name: "X", group: "film", spec: "  khổ 560  " })
-        .spec,
-    ).toBe("khổ 560");
-    expect(
-      parseMaterialInput({
+      parse({
         name: "X",
         group: "film",
         spec: "s".repeat(200),
@@ -74,15 +86,15 @@ describe("parseMaterialInput detail fields", () => {
   });
 
   it("refuses a group outside the five codes", () => {
-    expect(
-      refusal(() => parseMaterialInput({ name: "X", group: "fabric" })),
-    ).toBe("invalid_material_group");
+    expect(refusal(() => parse({ name: "X", group: "fabric" }))).toBe(
+      "invalid_material_group",
+    );
   });
 
   it("refuses a spec longer than 200 characters", () => {
     expect(
       refusal(() =>
-        parseMaterialInput({
+        parse({
           name: "X",
           group: "film",
           spec: "s".repeat(201),
@@ -93,15 +105,13 @@ describe("parseMaterialInput detail fields", () => {
 
   it("refuses a unit outside the four codes", () => {
     expect(
-      refusal(() =>
-        parseMaterialInput({ name: "X", group: "film", unit: "box" }),
-      ),
+      refusal(() => parse({ name: "X", group: "film", unit: "box" })),
     ).toBe("invalid_material_unit");
   });
 
   it("accepts group-scoped structured attributes", () => {
     expect(
-      parseMaterialInput({
+      parse({
         name: "Màng PET",
         group: "film",
         widthMm: 560,
@@ -109,12 +119,13 @@ describe("parseMaterialInput detail fields", () => {
       }),
     ).toEqual({
       name: "Màng PET",
+      fullName: "Màng PET",
       group: "film",
       widthMm: 560,
       thicknessMic: 12,
     });
     expect(
-      parseMaterialInput({
+      parse({
         name: "Keo",
         group: "chemical",
         kind: "adhesive",
@@ -123,14 +134,14 @@ describe("parseMaterialInput detail fields", () => {
       }),
     ).toMatchObject({ kind: "adhesive", packKg: 20, mixNote: "1:1" });
     expect(
-      parseMaterialInput({
+      parse({
         name: "Phu gia",
         group: "chemical",
         kind: "additive",
       }),
     ).toMatchObject({ kind: "additive" });
     expect(
-      parseMaterialInput({
+      parse({
         name: "Vòi",
         group: "accessory",
         kind: "spout",
@@ -139,7 +150,7 @@ describe("parseMaterialInput detail fields", () => {
       }),
     ).toMatchObject({ kind: "spout", sizeMm: 10, colour: "đỏ" });
     expect(
-      parseMaterialInput({
+      parse({
         name: "Thùng",
         group: "packaging",
         kind: "carton",
@@ -150,23 +161,23 @@ describe("parseMaterialInput detail fields", () => {
       }),
     ).toMatchObject({ kind: "carton", ply: 5 });
     expect(
-      parseMaterialInput({ name: "Phế", group: "scrap", kind: "mono_film" }),
+      parse({ name: "Phế", group: "scrap", kind: "mono_film" }),
     ).toMatchObject({ kind: "mono_film" });
   });
 
   it("refuses a missing group before checking structured attributes", () => {
-    expect(refusal(() => parseMaterialInput({ name: "X", widthMm: 560 }))).toBe(
+    expect(refusal(() => parse({ name: "X", widthMm: 560 }))).toBe(
       "invalid_material_group",
     );
-    expect(
-      refusal(() => parseMaterialInput({ name: "X", kind: "adhesive" })),
-    ).toBe("invalid_material_group");
+    expect(refusal(() => parse({ name: "X", kind: "adhesive" }))).toBe(
+      "invalid_material_group",
+    );
   });
 
   it("refuses attributes that do not belong to the material group", () => {
     expect(
       refusal(() =>
-        parseMaterialInput({
+        parse({
           name: "X",
           group: "film",
           kind: "adhesive",
@@ -176,7 +187,7 @@ describe("parseMaterialInput detail fields", () => {
     ).toBe("invalid_material_attr");
     expect(
       refusal(() =>
-        parseMaterialInput({
+        parse({
           name: "X",
           group: "chemical",
           widthMm: 560,
@@ -186,7 +197,7 @@ describe("parseMaterialInput detail fields", () => {
     ).toBe("invalid_material_attr");
     expect(
       refusal(() =>
-        parseMaterialInput({
+        parse({
           name: "X",
           group: "scrap",
           packKg: 5,
@@ -197,14 +208,12 @@ describe("parseMaterialInput detail fields", () => {
   });
 
   it("refuses non-positive dimensions and invalid ply", () => {
+    expect(refusal(() => parse({ name: "X", group: "film", widthMm: 0 }))).toBe(
+      "invalid_material_attr",
+    );
     expect(
       refusal(() =>
-        parseMaterialInput({ name: "X", group: "film", widthMm: 0 }),
-      ),
-    ).toBe("invalid_material_attr");
-    expect(
-      refusal(() =>
-        parseMaterialInput({
+        parse({
           name: "X",
           group: "packaging",
           kind: "carton",

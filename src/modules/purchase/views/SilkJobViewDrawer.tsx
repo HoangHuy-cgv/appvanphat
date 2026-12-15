@@ -1,5 +1,6 @@
 import { Fragment, useState } from "react";
 import { labelFor } from "../../../labels/index.ts";
+import { hasBrandInName } from "../../catalog/public.ts";
 import {
   Drawer,
   formatGroupedInput,
@@ -181,7 +182,9 @@ export function SilkJobViewDrawer({
               {job.lines.map((line) => (
                 <tr key={line.id}>
                   <td>
-                    {line.brand ? `${line.name} · ${line.brand}` : line.name}
+                    {line.brand && !hasBrandInName(line.name, line.brand)
+                      ? `${line.name} · ${line.brand}`
+                      : line.name}
                   </td>
                   <td className="num">{formatNumber(line.sent)}</td>
                   <td className="num">{formatNumber(line.returned)}</td>
@@ -241,7 +244,7 @@ export function SilkJobViewDrawer({
                   {job.lines.map((line) => (
                     <tr key={line.id}>
                       <td>
-                        {line.brand
+                        {line.brand && !hasBrandInName(line.name, line.brand)
                           ? `${line.name} · ${line.brand}`
                           : line.name}
                       </td>

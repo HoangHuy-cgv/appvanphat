@@ -1,3 +1,4 @@
+import { hasBrandInName } from "../../catalog/public.ts";
 import {
   formatMicrosQuantity,
   lineGoodsFromMicros,
@@ -92,6 +93,7 @@ export type OrderRowView = {
   faceLabel: string;
   createdAt: string;
   customerName: string;
+  productNames: string;
   salespersonName: string;
   brandDisplay: string;
   quantityLabel: string;
@@ -269,9 +271,7 @@ function listLines(order: OrderView): ListLine[] {
     name: line.productName,
     quantityLabel: quantityLabel(line.quantity, line.productGroup),
     brandLabel:
-      showBrand && !line.productName.toLowerCase().includes(brand.toLowerCase())
-        ? brand
-        : null,
+      showBrand && !hasBrandInName(line.productName, brand) ? brand : null,
   }));
 }
 
@@ -307,6 +307,9 @@ export function projectOrders(
       faceLabel: FACE_LABEL[placed.face],
       createdAt: order.createdAt,
       customerName: order.customer.name,
+      productNames: [
+        ...new Set(order.lines.map((line) => line.productName)),
+      ].join(", "),
       salespersonName: order.salesperson?.trim() || "—",
       brandDisplay: orderSummary(order),
       quantityLabel: orderQuantityLabel(order),

@@ -16,6 +16,7 @@ const WORKSHOP_PHONE = "0901000005";
 
 type ProductValues = {
   name?: string;
+  fullName?: string;
   productGroup?: string;
   printType?: string;
   pouchStyle?: string;
@@ -90,6 +91,7 @@ async function fillCreateProduct(
   const form = page.getByTestId("create-product");
   const scope = "create-product";
   await setInput(form, "name", values.name);
+  await setInput(form, "fullName", values.fullName ?? values.name);
   await setSelect(form, "productGroup", values.productGroup ?? "");
   await setSelect(form, "printType", values.printType ?? "");
   await setSelect(form, "pouchStyle", values.pouchStyle ?? "");
@@ -238,6 +240,7 @@ function patchInjectedProduct(
 function injectedPayload(product: ProductRow): Record<string, unknown> {
   return {
     name: product.name,
+    fullName: product.fullName ?? product.name,
     productGroup: product.productGroup,
     printType: product.printType,
     pouchStyle: product.pouchStyle ?? "",

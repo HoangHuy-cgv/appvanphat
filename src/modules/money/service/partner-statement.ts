@@ -1,4 +1,8 @@
-import { listPartners, type CatalogPartner } from "../../catalog/public.ts";
+import {
+  externalName,
+  listPartners,
+  type CatalogPartner,
+} from "../../catalog/public.ts";
 import { listUnallocatedCustomerReceipts } from "../../cash/public.ts";
 import {
   externalProductName,
@@ -122,7 +126,7 @@ export function buildPartnerStatement(input: {
     partner: {
       id: input.partner.id,
       code: input.partner.code,
-      name: input.partner.fullName ?? input.partner.name,
+      name: externalName(input.partner.fullName, input.partner.name),
       fullName: input.partner.fullName,
       taxCode: input.partner.taxCode,
       contactPhone: input.partner.contactPhone,

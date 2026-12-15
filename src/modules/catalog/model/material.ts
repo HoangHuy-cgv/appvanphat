@@ -290,6 +290,13 @@ export function parseMaterialInput(raw: unknown): MaterialInput {
     throw new MaterialError("invalid_name", "a material is an object");
   }
   const record = raw;
+  const fullName = parseFullName(record.fullName);
+  if (fullName === null) {
+    throw new MaterialError(
+      "invalid_name",
+      `a material full name is 1 to ${NAME_LIMIT} characters`,
+    );
+  }
   const name = typeof record.name === "string" ? displayName(record.name) : "";
   if (name === "" || name.length > NAME_LIMIT) {
     throw new MaterialError(
@@ -300,11 +307,10 @@ export function parseMaterialInput(raw: unknown): MaterialInput {
 
   const group =
     "group" in record ? parseGroup(record.group) : parseGroup(undefined);
-  const parsed: MaterialInput = { name, group };
+  const parsed: MaterialInput = { name, fullName, group };
   const extra: Record<string, unknown> = parsed;
 
   const optional = [
-    parseField(record, "fullName", parseFullName),
     parseField(record, "spec", parseSpec),
     parseField(record, "unit", parseUnit),
     parseField(record, "widthMm", parsePositiveInt),

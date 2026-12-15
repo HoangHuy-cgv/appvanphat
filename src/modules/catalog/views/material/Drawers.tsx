@@ -446,6 +446,7 @@ export function MaterialForm({
                 aria-label={TERM.material_full_name}
                 defaultValue={creating ? "" : (material.fullName ?? "")}
                 placeholder={`${TERM.material_full_name}...`}
+                required
                 maxLength={NAME_LIMIT}
                 data-testid={`${scope}-full-name`}
               />

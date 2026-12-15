@@ -240,6 +240,13 @@ export function parsePartnerInput(raw: unknown): PartnerInput {
     throw new PartnerError("invalid_name", "a partner is an object");
   }
   const record = raw;
+  const fullName = parseFullName(record.fullName);
+  if (fullName === null) {
+    throw new PartnerError(
+      "invalid_full_name",
+      `a partner full name is 1 to ${NAME_LIMIT} characters`,
+    );
+  }
   const name = typeof record.name === "string" ? displayName(record.name) : "";
   if (name === "" || name.length > NAME_LIMIT) {
     throw new PartnerError(
@@ -247,7 +254,6 @@ export function parsePartnerInput(raw: unknown): PartnerInput {
       `a partner name is 1 to ${NAME_LIMIT} characters`,
     );
   }
-  const fullName = parseFullName(record.fullName);
   const taxCode = parseTaxCode(record.taxCode);
   const roles = parseRoles(record.roles);
   const brands = roles.includes("customer") ? parseBrands(record.brands) : [];
@@ -528,5 +534,5 @@ export function partnerLegalName(partner: {
   name: string;
   fullName: string | null;
 }): string {
-  return partner.fullName?.trim() || partner.name;
+  return partner.fullName?.trim() || partner.name.trim();
 }

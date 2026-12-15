@@ -1,7 +1,7 @@
 import {
+  externalName,
   listMaterials,
   listPartners,
-  partnerLegalName,
   readPartner,
 } from "../../catalog/public.ts";
 import {
@@ -49,7 +49,9 @@ import { syncFilmPurchaseForSale } from "./film-trades.ts";
 function saleView(
   row: FilmSaleRow,
   materialName: string,
+  materialFullName: string | null,
   partnerName: string | null,
+  partnerFullName: string | null,
 ): FilmSaleView {
   return {
     id: row.id,
@@ -59,9 +61,11 @@ function saleView(
     partnerId: row.partnerId,
     customerId: row.partnerId,
     partnerName,
+    partnerFullName,
     customerName: partnerName,
     materialId: row.materialId,
     materialName,
+    materialFullName,
     quantity: Number(row.quantityMicros) / 1_000_000,
     unitPrice: Number(row.unitPrice),
     subtotal: Number(row.subtotal),
@@ -85,21 +89,22 @@ export async function filmSaleViews(
   const rows = reads?.filmSaleRecords ?? (await listFilmSaleRecords(env));
   const materials = reads?.materials ?? (await listMaterials(env));
   const partners = reads?.partners ?? (await listPartners(env));
-  const materialNames = new Map(
-    materials.map((material) => [material.id, material.name]),
+  const materialById = new Map(
+    materials.map((material) => [material.id, material]),
   );
-  const partnerNames = new Map(
-    partners.map((partner) => [partner.id, partnerLegalName(partner)]),
-  );
-  return rows.map((row) =>
-    saleView(
+  const partnerById = new Map(partners.map((partner) => [partner.id, partner]));
+  return rows.map((row) => {
+    const material = materialById.get(row.materialId);
+    const partner =
+      row.partnerId === null ? undefined : partnerById.get(row.partnerId);
+    return saleView(
       row,
-      materialNames.get(row.materialId) ?? row.materialId,
-      row.partnerId === null
-        ? null
-        : (partnerNames.get(row.partnerId) ?? row.partnerId),
-    ),
-  );
+      material?.name ?? row.materialId,
+      material ? externalName(material.fullName, material.name) : null,
+      row.partnerId === null ? null : (partner?.name ?? row.partnerId),
+      row.partnerId === null ? null : (partner?.fullName ?? null),
+    );
+  });
 }
 
 async function parseSaleCreate(

@@ -5,7 +5,6 @@ import {
   SmartDate,
   formatTableMoney,
   useTablePage,
-  type CsvColumn,
 } from "../../../platform/public.ts";
 import type {
   ReceivableLine,
@@ -16,6 +15,10 @@ import type {
 import { labelFor } from "../../../../labels/index.ts";
 import { InvoiceNumberCell } from "../InvoiceNumberCell.tsx";
 import { paymentModeLabel } from "../labels.ts";
+import {
+  receivableCsvColumns,
+  type ReceivableExportRow,
+} from "../csv-columns.ts";
 
 type Group = { partner: ReceivablePartner; orders: ReceivableOrder[] };
 
@@ -50,11 +53,6 @@ function partnerInvoiceSummary(orders: readonly ReceivableOrder[]): {
   };
 }
 
-type ReceivableExportRow = {
-  partner: ReceivablePartner;
-  order: ReceivableOrder | null;
-};
-
 function receivableExportRows(
   lines: readonly ReceivableLine[],
 ): ReceivableExportRow[] {
@@ -79,42 +77,7 @@ export function ReceivableExport({
       testId="export-receivable-csv"
       filename="phai-thu.csv"
       rows={receivableExportRows(lines)}
-      columns={
-        [
-          { header: "Đối tác", value: (row) => row.partner.name },
-          {
-            header: "Chính sách",
-            value: (row) => paymentModeLabel(row.partner.paymentMode),
-          },
-          {
-            header: "Đơn hàng",
-            value: (row) => (row.order === null ? null : row.order.summary),
-          },
-          {
-            header: "Tổng phát sinh",
-            value: (row) =>
-              row.order === null
-                ? row.partner.totalBilled
-                : row.order.amountToCollect,
-          },
-          {
-            header: labelFor("money", "order_paid"),
-            value: (row) =>
-              row.order === null ? row.partner.totalPaid : row.order.paid,
-          },
-          {
-            header: labelFor("money", "order_receivable"),
-            value: (row) =>
-              row.order === null
-                ? row.partner.receivable
-                : row.order.receivable,
-          },
-          {
-            header: labelFor("invoice", "invoice_number"),
-            value: (row) => row.order?.invoiceNumber ?? null,
-          },
-        ] satisfies CsvColumn<ReceivableExportRow>[]
-      }
+      columns={receivableCsvColumns}
     />
   );
 }

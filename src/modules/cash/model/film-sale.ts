@@ -28,9 +28,11 @@ export type FilmSaleView = {
   partnerId: string | null;
   customerId: string | null;
   partnerName: string | null;
+  partnerFullName?: string | null;
   customerName: string | null;
   materialId: string;
   materialName: string;
+  materialFullName?: string | null;
   quantity: number;
   unitPrice: number;
   subtotal: number;

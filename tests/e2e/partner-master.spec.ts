@@ -34,6 +34,7 @@ async function createPartner(
     await expect(nameInput).toBeVisible();
   }
   await page.locator("#create-partner-name").fill(name);
+  await page.locator("#create-partner-full-name").fill(name);
   const customer = page.getByTestId("create-partner-role-customer");
   const supplierBox = page.getByTestId("create-partner-role-supplier");
   await setChipChecked(customer, roles.customer);
@@ -322,6 +323,7 @@ test(
       await expect(partnerName).toBeVisible();
     }
     await partnerName.fill(taxName);
+    await director.locator("#create-partner-full-name").fill(taxName);
     await director.getByTestId("create-partner-tax-code").fill(taxCode);
     await setChipChecked(
       director.getByTestId("create-partner-role-customer"),

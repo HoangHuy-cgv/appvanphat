@@ -111,9 +111,13 @@ chip ngoại lệ (`closure` chuyển sang `zipper`).
 
 ---
 
-## 5. Quy tắc tên sản phẩm (`name` ngắn nội bộ, `full_name` đầy đủ chứng từ)
+## 5. Quy tắc tên dùng chung (`name` ngắn nội bộ, `full_name` đầy đủ chứng từ)
 
-- Mỗi `Product` có **tên ngắn `name`** (hiển thị khắp UI nội bộ: danh sách, picker, bảng, tiêu đề drawer; panel chi tiết chỉ đọc của Sản phẩm/Vật tư/Đối tác **ẩn** `full_name`) và **tên đầy đủ `full_name`** (vẫn sửa được trong form tạo/sửa; in trên chứng từ ngoài: báo giá, đơn hàng, hợp đồng, phiếu xuất kho, PO và CSV bàn giao; trống thì dùng `name`). Không có cột `short_name` riêng (xem [glossary.md §26](glossary.md)).
-- **Nhóm đại trà (`tui_ngcs`, `single_film_pouch`)**: tên sản phẩm KHÔNG chứa thương hiệu; thương hiệu nằm ở cấp đơn hàng (`Thương hiệu` duy nhất mỗi đơn/báo giá). Ví dụ `tui_ngcs`: `NGCS Đỏ Lớn 3.5kg` có ngắn và đầy đủ như nhau (để trống `full_name`, không ép khác nhau).
+- Áp dụng cho **cả 3 danh mục**: Đối tác (khách hàng/nhà cung cấp), Sản phẩm và Nguyên vật liệu. Mỗi bản ghi có **tên ngắn `name`** và **tên đầy đủ `full_name`** là 2 cột/2 trường trong danh mục (sửa được trong form tạo/sửa; panel chỉ đọc **ẩn** `full_name`). Không có cột `short_name` riêng (xem [glossary.md §26](glossary.md)).
+- **Bắt buộc cả 2 trường:** người dùng phải điền cả `name` và `full_name` khi tạo/sửa; không được để trống trường nào. Parser từ chối `name` trống (`invalid_name`) và `full_name` trống (`invalid_full_name` với Đối tác; `invalid_name` với Sản phẩm/Nguyên vật liệu). Không tự điền `name` từ `full_name` khi tạo/sửa.
+- **Mọi màn hình UI** (bảng, drawer, picker, card, tiêu đề, chi tiết chỉ đọc) và **mọi file CSV xuất từ nút xuất CSV** (file nội bộ gọn) chỉ dùng **tên ngắn live** `name`; không hiển thị/ghi `full_name`. Đổi tên ngắn trong danh mục cập nhật ngay các màn hình nghiệp vụ (đơn hàng, báo giá, lệnh SX, mua hàng, in lụa, giao hàng, kho, tiền). Bản ghi cũ chưa migrate có `name` trống được đọc theo fallback phòng vệ `name || full_name` cho tới khi rà soát dữ liệu thật với Sếp.
+- **Mọi file PDF chứng từ ngoài** (báo giá, đơn đặt hàng, hợp đồng, thông báo thanh toán, phiếu xuất kho, đơn mua hàng, phiếu giao hàng gia công, phiếu nhập kho, biên bản đối chiếu công nợ) dùng **tên đầy đủ** `full_name` cho Đối tác, Sản phẩm và Nguyên vật liệu; nếu bản ghi cũ chưa có `full_name` thì tạm lấy `name`.
+- Lệnh sản xuất (`orderSheetPdfSpec("production", …)`) là phiếu nội bộ xưởng, không phải chứng từ ngoài (xem [print.md §2](print.md)).
+- **Nhóm đại trà (`tui_ngcs`, `single_film_pouch`)**: tên sản phẩm KHÔNG chứa thương hiệu; thương hiệu nằm ở cấp đơn hàng (`Thương hiệu` duy nhất mỗi đơn/báo giá). Ví dụ `tui_ngcs`: `NGCS Đỏ Lớn 3.5kg` có ngắn và đầy đủ giống nhau (người dùng điền cả 2 trường cùng giá trị, không được để trống).
 - **Nhóm đặt riêng (`laminated_pouch`, `laminated_roll`)**: thương hiệu nằm tự nhiên trong tên sản phẩm, không bao giờ ép dạng `Tên - Brand` (form/báo giá không tự nối hay tự cắt hậu tố). Ví dụ đầy đủ `Túi Nước Giặt Minh Râu Tím 3.2kg`, ngắn `Minh Râu Tím 3.2kg`. Báo giá đặt riêng vẫn bắt buộc `Thương hiệu` và tên phải chứa thương hiệu đó (`400 invalid_spec` / `missing_brand` nếu thiếu).
 - **Dụng cụ in**: chỉ 2 loại — **Trục in** (in trục `rotogravure`, tính theo số cây trục) và **Khuôn in** (in không trục `offset`, phí một lần `Phí khuôn in`).

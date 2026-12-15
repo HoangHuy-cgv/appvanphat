@@ -256,6 +256,7 @@ function cardOf(
   placement: BoardCardPlacement,
   stages: readonly StageRow[],
   sales: SalesIndex,
+  products: Map<string, CatalogProduct>,
 ): BoardCard {
   const { order, current, flag, salesOrder } = placement;
   const unit = cardUnitOf(placement);
@@ -271,7 +272,7 @@ function cardOf(
     orderCode: order.code,
     column: placement.column,
     stage: current?.stage ?? null,
-    productName: order.productName,
+    productName: products.get(order.productId)?.name ?? order.productName,
     customerName: salesOrder?.customer.name ?? null,
     origin: order.origin,
     quantity: unitOf(order.quantityMicros),
@@ -356,7 +357,12 @@ function boardColumnsOf(reads: ProductionScreenReads): BoardColumn[] {
     const cards = own
       .sort(orderPlacements)
       .map((placement) =>
-        cardOf(placement, stagesByOrder.get(placement.order.id) ?? [], sales),
+        cardOf(
+          placement,
+          stagesByOrder.get(placement.order.id) ?? [],
+          sales,
+          products,
+        ),
       );
     return { column, cards };
   });
@@ -407,7 +413,7 @@ function optionsDataOf(reads: ProductionScreenReads): {
         return {
           id: line.id,
           productId: line.productId,
-          productName: line.productName,
+          productName: product?.name ?? line.productName,
           productGroup: line.productGroup,
           quantity: line.quantity,
           unit: productUnit(line.productGroup),

@@ -47,7 +47,12 @@ export type OrderHead = {
   id: string;
   code: string;
   createdAt: string;
-  customer: { id: string; code: string; name: string };
+  customer: {
+    id: string;
+    code: string;
+    name: string;
+    fullName?: string | null;
+  };
   brand: string | null;
   orderType: "new_print" | "reprint" | "reprint_edit" | null;
   route: "in_house" | "combine" | "trading" | null;
@@ -119,8 +124,13 @@ export type PurchaseOrderView = {
   state: "ordered" | "partial_receipt" | "received" | "cancel";
   salesOrderId: string | null;
   salesOrderCode: string | null;
-  customer: { id: string; name: string } | null;
-  supplier: { id: string; code: string; name: string };
+  customer: { id: string; name: string; fullName?: string | null } | null;
+  supplier: {
+    id: string;
+    code: string;
+    name: string;
+    fullName?: string | null;
+  };
   unit: "van_phat" | "blowing_machine";
   invoiced: boolean;
   invoiceNumber: string | null;
@@ -146,11 +156,12 @@ export type PrintJobLineView = {
   id: string;
   salesOrderId: string;
   salesOrderCode: string | null;
-  customer: { id: string; name: string } | null;
+  customer: { id: string; name: string; fullName?: string | null } | null;
   salesOrderLineId: string;
   productId: string;
   designFileKey: string | null;
   name: string;
+  fullName?: string | null;
   brand: string | null;
   materialSpec: string | null;
   unit: "piece" | "kg";
@@ -172,7 +183,12 @@ export type PrintJobView = {
   id: string;
   code: string;
   state: "job_draft" | "sent" | "partial" | "closed" | "cancel";
-  supplier: { id: string; code: string; name: string };
+  supplier: {
+    id: string;
+    code: string;
+    name: string;
+    fullName?: string | null;
+  };
   invoiced: boolean;
   invoiceNumber: string | null;
   note: string | null;
@@ -208,6 +224,7 @@ export type SilkQueueOrderLine = {
   salesOrderLineId: string;
   productId: string;
   productName: string;
+  productFullName?: string | null;
   productGroup: string;
   unit: "piece" | "kg";
   quantity: number;

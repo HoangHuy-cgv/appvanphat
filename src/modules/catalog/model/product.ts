@@ -270,17 +270,6 @@ export function physicalSpecsEqual(
   );
 }
 
-function requiredText(
-  value: unknown,
-  code: ProductErrorCode,
-  label: string,
-): string {
-  if (typeof value !== "string") {
-    throw new ProductError(code, `${label} is text`);
-  }
-  return value.trim();
-}
-
 function optionalInt(
   value: unknown,
   code: ProductErrorCode,
@@ -565,21 +554,31 @@ export function parseProductInput(raw: unknown): ProductInput {
     throw new ProductError("invalid_name", "a product is an object");
   }
   const record = raw;
-  const name = displayName(
-    requiredText(record.name, "invalid_name", "a product name"),
-  );
+  const rawFullName = optionalText(record.fullName);
+  const fullName = rawFullName === null ? null : displayName(rawFullName);
+  if (
+    fullName === null ||
+    fullName.length === 0 ||
+    fullName.length > NAME_LIMIT
+  ) {
+    throw new ProductError(
+      "invalid_name",
+      `a product full name is 1 to ${NAME_LIMIT} characters`,
+    );
+  }
+  if (
+    record.name !== undefined &&
+    record.name !== null &&
+    typeof record.name !== "string"
+  ) {
+    throw new ProductError("invalid_name", "a product name is text");
+  }
+  const rawName = typeof record.name === "string" ? record.name.trim() : "";
+  const name = displayName(rawName);
   if (name === "" || name.length > NAME_LIMIT) {
     throw new ProductError(
       "invalid_name",
       `a product name is 1 to ${NAME_LIMIT} characters`,
-    );
-  }
-  const rawFullName = optionalText(record.fullName);
-  const fullName = rawFullName === null ? null : displayName(rawFullName);
-  if (fullName !== null && fullName.length > NAME_LIMIT) {
-    throw new ProductError(
-      "invalid_name",
-      `a product full name is 1 to ${NAME_LIMIT} characters`,
     );
   }
   if (!isOneOf(PRODUCT_GROUPS, record.productGroup)) {

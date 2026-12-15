@@ -63,6 +63,7 @@ type ScrapSaleView = {
   materialId: string;
   materialCode: string;
   materialName: string;
+  materialFullName: string | null;
   warehouse: StockWarehouse;
   quantity: number;
   amount: number;
@@ -131,6 +132,7 @@ export function scrapSaleViewsOf(
       materialId: row.materialId,
       materialCode: material?.code ?? row.materialId,
       materialName: material?.name ?? row.materialId,
+      materialFullName: material?.fullName ?? null,
       warehouse: parseWarehouse(row.warehouse),
       quantity: Number(row.quantityMicros) / MICROS,
       amount: row.amount,

@@ -1,6 +1,7 @@
 import type { Env } from "../../platform/public.ts";
 import { isOneOf } from "../../platform/public.ts";
 
+import { externalName, shortName } from "../model/naming.ts";
 import type { MaterialGroup, MaterialUnit } from "../model/material.ts";
 import type { PaymentMode, SupplierKind } from "../model/partner.ts";
 import type { PrintToolLocation } from "../model/print-tool.ts";
@@ -145,8 +146,8 @@ function toPartner(row: PartnerRow): CatalogPartner {
   return {
     id: row.id,
     code: row.code,
-    name: row.name,
-    fullName: row.full_name,
+    name: shortName(row.name, row.full_name),
+    fullName: externalName(row.full_name, "") || null,
     taxCode: row.tax_code,
     contactPhone: row.contact_phone,
     shippingAddress: row.shipping_address,
@@ -189,11 +190,8 @@ function toProduct(
   return {
     id: row.id,
     code: row.code,
-    name: row.name,
-    fullName:
-      row.full_name === null || row.full_name.trim() === ""
-        ? null
-        : row.full_name,
+    name: shortName(row.name, row.full_name),
+    fullName: externalName(row.full_name, "") || null,
     productGroup: row.product_group,
     printType: row.print_type,
     sellingPrice: row.selling_price,
@@ -329,8 +327,8 @@ export async function listMaterials(env: Env): Promise<CatalogMaterial[]> {
     return {
       id: row.id,
       code: row.code,
-      name: row.name,
-      fullName: row.full_name,
+      name: shortName(row.name, row.full_name),
+      fullName: externalName(row.full_name, "") || null,
       group: row.material_group,
       unit: row.material_unit,
       kind: row.kind,

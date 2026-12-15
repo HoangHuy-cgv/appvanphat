@@ -42,10 +42,18 @@ function openDatabase(): { db: DatabaseSync; env: Env } {
 }
 
 function request(body: unknown): Request {
+  const payload =
+    typeof body === "object" &&
+    body !== null &&
+    "name" in body &&
+    typeof body.name === "string" &&
+    !("fullName" in body)
+      ? { ...body, fullName: body.name }
+      : body;
   return new Request("http://local/api/catalog/partners", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
+    body: JSON.stringify(payload),
   });
 }
 
@@ -294,6 +302,7 @@ describe("sales partner scoping and partial PATCH preservation", () => {
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
             name: "Cong ty Hai Vai",
+            fullName: "Cong ty Hai Vai",
             brands: ["Thuong hieu A"],
             roles: ["customer", "supplier"],
             paymentMode: "postpaid",
@@ -332,6 +341,7 @@ describe("sales partner scoping and partial PATCH preservation", () => {
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
             name: "Cong ty Hai Vai Moi",
+            fullName: "Cong ty Hai Vai Moi",
             brands: ["Thuong hieu A", "Thuong hieu B"],
             roles: ["customer"],
             paymentMode: "credit",
@@ -401,6 +411,7 @@ describe("sales partner scoping and partial PATCH preservation", () => {
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
             name: "Cong ty Hai Vai Moi",
+            fullName: "Cong ty Hai Vai Moi",
             roles: ["customer"],
             paymentMode: "credit",
             salespersonId: "seller-2",
@@ -450,6 +461,7 @@ describe("sales partner scoping and partial PATCH preservation", () => {
     const partnerId = created.partner.id;
     const onlyPaymentMode = {
       name: "Cong ty Hai Vai",
+      fullName: "Cong ty Hai Vai",
       roles: ["customer", "supplier"],
       paymentMode: "prepaid",
       salespersonId: "seller-1",
@@ -515,6 +527,7 @@ describe("sales partner scoping and partial PATCH preservation", () => {
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
             name: "Xuong Vat Lieu",
+            fullName: "Xuong Vat Lieu",
             roles: ["supplier"],
             supplierKind: "material",
             supplierPaymentMode: "credit",
@@ -551,6 +564,7 @@ describe("sales partner scoping and partial PATCH preservation", () => {
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
             name: "Cua hang Ban Le",
+            fullName: "Cua hang Ban Le",
             roles: ["customer"],
             customerPaymentMode: "credit",
           }),
@@ -578,10 +592,14 @@ describe("silk supplier edit keeps its locked kind", () => {
   });
 
   function patchRequest(partnerId: string, body: unknown): Request {
+    const payload =
+      typeof body === "object" && body !== null && !("fullName" in body)
+        ? { ...body, fullName: (body as { name?: string }).name ?? "" }
+        : body;
     return new Request(`http://local/api/catalog/partners/${partnerId}`, {
       method: "PATCH",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
+      body: JSON.stringify(payload),
     });
   }
 
@@ -668,10 +686,14 @@ describe("optimistic locking on partner edits", () => {
   }
 
   function patchRequest(partnerId: string, body: unknown): Request {
+    const payload =
+      typeof body === "object" && body !== null && !("fullName" in body)
+        ? { ...body, fullName: (body as { name?: string }).name ?? "" }
+        : body;
     return new Request(`http://local/api/catalog/partners/${partnerId}`, {
       method: "PATCH",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
+      body: JSON.stringify(payload),
     });
   }
 

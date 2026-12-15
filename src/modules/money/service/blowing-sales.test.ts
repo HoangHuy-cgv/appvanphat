@@ -1008,3 +1008,75 @@ describe("blowing film sale invoice tracking", () => {
     expect(countLogs()).toBe(logsBefore);
   });
 });
+
+describe("blowing document names: short on UI and CSV", () => {
+  it("returns short partner/material names and keeps CSV short even when full names exist", async () => {
+    const { db, env } = freshDatabase("v3-blowing-names-");
+    closeRace.db = db;
+    closeRace.armed = false;
+    closeRace.calls = 0;
+    db.exec("pragma foreign_keys = on");
+    db.exec(
+      `insert into material (id, code, name, name_key, full_name, material_group, material_unit, status, created_at, updated_at) values ` +
+        `('${FILM}', 'NVL-00090', 'Màng Thổi PE', 'mang thoi pe', 'Màng Thổi PE Đầy Đủ 40mic', 'film', 'kg', 'active', 1, 1)`,
+    );
+    db.exec(
+      `insert into partner (id, code, name, name_key, full_name, is_customer, payment_mode, is_supplier, status, created_at, updated_at) values ` +
+        `('${PARTNER}', 'DT-00326', 'Tuệ Nhi', 'tuệ nhi', 'CÔNG TY TNHH TUỆ NHI', 1, 'prepaid', 0, 'active', 1, 1)`,
+    );
+    signIn("accountant");
+    const created = await answered(
+      await createFilmSale(
+        env,
+        request({
+          buyer: "tue_nhi",
+          partnerId: PARTNER,
+          materialId: FILM,
+          quantity: 50,
+          unitPrice: 10_000,
+        }),
+        NOW,
+      ),
+    );
+    expect(created.status).toBe(201);
+    const sale = created.sale as {
+      partnerName: string;
+      partnerFullName: string;
+      materialName: string;
+      materialFullName: string;
+    };
+    expect(sale.partnerName).toBe("Tuệ Nhi");
+    expect(sale.partnerFullName).toBe("CÔNG TY TNHH TUỆ NHI");
+    expect(sale.materialName).toBe("Màng Thổi PE");
+    expect(sale.materialFullName).toBe("Màng Thổi PE Đầy Đủ 40mic");
+
+    const { toCsv } = await import("../../platform/public.ts");
+    const { blowingDocumentsCsvColumns } =
+      await import("../views/blowing/csv-columns.ts");
+    const csv = toCsv(blowingDocumentsCsvColumns, [
+      {
+        kind: "sale",
+        row: created.sale as import("../../cash/public.ts").FilmSaleView,
+      },
+      {
+        kind: "output",
+        row: {
+          id: "out-1",
+          code: "SL-1",
+          materialId: FILM,
+          materialName: "Màng Thổi PE",
+          materialFullName: "Màng Thổi PE Đầy Đủ 40mic",
+          quantity: 10,
+          note: null,
+          createdBy: "e",
+          createdAt: "2026-09-01T00:00:00.000Z",
+          month: "2026-09",
+        },
+      },
+    ]);
+    expect(csv).toContain("Tuệ Nhi");
+    expect(csv).toContain("Màng Thổi PE");
+    expect(csv).not.toContain("CÔNG TY TNHH TUỆ NHI");
+    expect(csv).not.toContain("Màng Thổi PE Đầy Đủ 40mic");
+  });
+});

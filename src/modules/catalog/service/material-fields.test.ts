@@ -40,10 +40,18 @@ function openDatabase(): { db: DatabaseSync; env: Env } {
 }
 
 function post(body: unknown): Request {
+  const payload =
+    typeof body === "object" &&
+    body !== null &&
+    "name" in body &&
+    typeof body.name === "string" &&
+    !("fullName" in body)
+      ? { ...body, fullName: body.name }
+      : body;
   return new Request("http://local/api/catalog/materials", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
+    body: JSON.stringify(payload),
   });
 }
 

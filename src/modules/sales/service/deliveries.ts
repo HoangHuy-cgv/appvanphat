@@ -99,6 +99,7 @@ export type DeliveryCandidate = {
   orderId: string;
   orderCode: string;
   customerName: string;
+  customerFullName?: string | null;
   paymentMode: PaymentMode;
   blocked: DeliveryBlocker | null;
   lines: DeliveryCandidateLine[];
@@ -118,6 +119,7 @@ export type DeliveryNoteView = {
   salesOrderId: string;
   orderCode: string;
   customerName: string;
+  customerFullName?: string | null;
   state: DeliveryState;
   photoKey: string | null;
   postedBy: string | null;
@@ -1161,6 +1163,7 @@ type DeliveryNoteRow = {
   createdAt: number;
   orderCode: string;
   customerName: string;
+  customerFullName: string | null;
 };
 
 type DeliveryNoteLineRow = {
@@ -1178,7 +1181,7 @@ async function readDeliveryNotes(env: Env): Promise<DeliveryNoteView[]> {
   const result = await env.DB.prepare(
     "select d.id as id, d.code as code, d.sales_order_id as salesOrderId, d.state as state, " +
       "d.photo_key as photoKey, d.posted_by as postedBy, d.posted_at as postedAt, d.created_at as createdAt, " +
-      "o.code as orderCode, p.name as customerName " +
+      "o.code as orderCode, p.name as customerName, p.full_name as customerFullName " +
       "from delivery d join sales_order o on o.id = d.sales_order_id " +
       "left join partner p on p.id = o.customer_id " +
       "order by d.created_at desc, d.id desc",
@@ -1217,6 +1220,10 @@ async function readDeliveryNotes(env: Env): Promise<DeliveryNoteView[]> {
     salesOrderId: note.salesOrderId,
     orderCode: note.orderCode,
     customerName: note.customerName ?? "",
+    customerFullName:
+      note.customerFullName === null || note.customerFullName.trim() === ""
+        ? null
+        : note.customerFullName.trim(),
     state: parseDeliveryState(note.state),
     photoKey: note.photoKey,
     postedBy: note.postedBy,
@@ -1306,6 +1313,7 @@ export async function readDeliveryBoard(env: Env): Promise<DeliveryBoard> {
       orderId: view.id,
       orderCode: view.code,
       customerName: view.customer.name,
+      customerFullName: view.customer.fullName ?? null,
       paymentMode: view.paymentMode,
       blocked,
       lines: visible.length > 0 ? visible : lines,

@@ -26,6 +26,7 @@ function refusal(run: () => void): string | null {
 
 const customerOnly = {
   name: "Công ty An Phát",
+  fullName: "Công ty An Phát",
   roles: ["customer"],
   paymentMode: "prepaid",
   salespersonId: null,
@@ -33,6 +34,7 @@ const customerOnly = {
 
 const both = {
   name: "Công ty An Phát",
+  fullName: "Công ty An Phát",
   roles: ["customer", "supplier"],
   paymentMode: "prepaid",
   salespersonId: "employee-1",
@@ -56,7 +58,7 @@ describe("parsePartnerInput", () => {
   it("stores a customer role with prepaid by default", () => {
     expect(parsePartnerInput(customerOnly)).toEqual({
       name: "Công ty An Phát",
-      fullName: null,
+      fullName: "CÔNG TY AN PHÁT",
       taxCode: null,
       contactName: null,
       contactPhone: null,
@@ -76,7 +78,7 @@ describe("parsePartnerInput", () => {
       }),
     ).toEqual({
       name: "Công ty An Phát",
-      fullName: null,
+      fullName: "CÔNG TY AN PHÁT",
       taxCode: null,
       contactName: null,
       contactPhone: null,
@@ -118,16 +120,12 @@ describe("parsePartnerInput", () => {
     ).toBe("CÔNG TY CỔ PHẦN BAO BÌ AN PHÁT");
   });
 
-  it("accepts an empty full name as null", () => {
-    expect(
-      parsePartnerInput({ ...customerOnly, fullName: "" }).fullName,
-    ).toBeNull();
-    expect(
-      parsePartnerInput({ ...customerOnly, fullName: "   " }).fullName,
-    ).toBeNull();
-    expect(
-      parsePartnerInput({ ...customerOnly, fullName: null }).fullName,
-    ).toBeNull();
+  it("refuses an empty or missing full name", () => {
+    for (const fullName of ["", "   ", null, undefined]) {
+      expect(
+        refusal(() => parsePartnerInput({ ...customerOnly, fullName })),
+      ).toBe("invalid_full_name");
+    }
   });
 
   it("refuses a full name that is not text", () => {
@@ -160,7 +158,7 @@ describe("parsePartnerInput", () => {
   it("stores one payment mode shared by both roles", () => {
     expect(parsePartnerInput(both)).toEqual({
       name: "Công ty An Phát",
-      fullName: null,
+      fullName: "CÔNG TY AN PHÁT",
       taxCode: null,
       contactName: null,
       contactPhone: null,
@@ -172,7 +170,7 @@ describe("parsePartnerInput", () => {
     });
     expect(parsePartnerInput({ ...both, paymentMode: "postpaid" })).toEqual({
       name: "Công ty An Phát",
-      fullName: null,
+      fullName: "CÔNG TY AN PHÁT",
       taxCode: null,
       contactName: null,
       contactPhone: null,
@@ -188,6 +186,7 @@ describe("parsePartnerInput", () => {
     expect(
       parsePartnerInput({
         name: "Công ty An Phát",
+        fullName: "Công ty An Phát",
         roles: ["customer"],
         customerPaymentMode: "credit",
         salespersonId: null,
@@ -196,6 +195,7 @@ describe("parsePartnerInput", () => {
     expect(
       parsePartnerInput({
         name: "Minh Long",
+        fullName: "Minh Long",
         roles: ["supplier"],
         supplierKind: "material",
         supplierPaymentMode: "postpaid",
@@ -207,6 +207,20 @@ describe("parsePartnerInput", () => {
     expect(
       parsePartnerInput({ ...customerOnly, name: "  An Phát  " }).name,
     ).toBe("An Phát");
+  });
+
+  it("refuses a blank or omitted short name even when fullName is present", () => {
+    for (const name of [undefined, "", "   "]) {
+      expect(
+        refusal(() =>
+          parsePartnerInput({
+            ...customerOnly,
+            name,
+            fullName: "Công ty TNHH Bao Bì ABC",
+          }),
+        ),
+      ).toBe("invalid_name");
+    }
   });
 
   it("refuses an empty name", () => {
@@ -252,6 +266,7 @@ describe("parsePartnerInput", () => {
       refusal(() =>
         parsePartnerInput({
           name: "Minh Long",
+          fullName: "Minh Long",
           roles: ["supplier"],
           supplierKind: "",
         }),
@@ -328,6 +343,7 @@ describe("parsePartnerInput", () => {
     expect(
       parsePartnerInput({
         name: "Minh Long",
+        fullName: "Minh Long",
         roles: ["supplier"],
         supplierKind: "material",
         paymentMode: "prepaid",
@@ -487,6 +503,7 @@ describe("partnerChanges", () => {
       resolvePartnerPatchRaw(
         {
           name: "Hai Vai Mới",
+          fullName: "Hai Vai Mới",
           roles: ["customer"],
           paymentMode: "postpaid",
           salespersonId: "e-1",
@@ -505,6 +522,7 @@ describe("partnerChanges", () => {
       resolvePartnerPatchRaw(
         {
           name: "Hai Vai Mới",
+          fullName: "Hai Vai Mới",
           roles: ["supplier"],
           supplierKind: "silk",
           paymentMode: "postpaid",
@@ -522,6 +540,7 @@ describe("partnerChanges", () => {
       resolvePartnerPatchRaw(
         {
           name: "Hai Vai Mới",
+          fullName: "Hai Vai Mới",
           roles: ["customer"],
           paymentMode: "postpaid",
           salespersonId: "e-1",

@@ -21,13 +21,18 @@ type OutputRow = {
   created_at: number;
 };
 
-function outputView(row: OutputRow, materialName: string): BlowingOutputView {
+function outputView(
+  row: OutputRow,
+  materialName: string,
+  materialFullName: string | null = null,
+): BlowingOutputView {
   const createdAt = new Date(Number(row.created_at) * 1000);
   return {
     id: row.id,
     code: row.code,
     materialId: row.material_id,
     materialName,
+    materialFullName,
     quantity: toQuantity(Number(row.quantity_micros)),
     note: row.note,
     createdBy: row.created_by,
@@ -125,6 +130,7 @@ export async function recordBlowingOutput(
               created_at: at,
             },
             material.name,
+            material.fullName,
           ),
         },
         201,
@@ -142,12 +148,15 @@ export async function listBlowingOutputs(
       "select id, code, material_id, quantity_micros, note, created_by, created_at from blowing_output order by created_at desc, id desc",
     ).all<OutputRow>();
     const materials = await listMaterials(env);
-    const names = new Map(
-      materials.map((material) => [material.id, material.name]),
-    );
-    const outputs = (result.results ?? []).map((row) =>
-      outputView(row, names.get(row.material_id) ?? row.material_id),
-    );
+    const byId = new Map(materials.map((material) => [material.id, material]));
+    const outputs = (result.results ?? []).map((row) => {
+      const material = byId.get(row.material_id);
+      return outputView(
+        row,
+        material?.name ?? row.material_id,
+        material?.fullName ?? null,
+      );
+    });
     return json({ outputs }, 200);
   });
 }

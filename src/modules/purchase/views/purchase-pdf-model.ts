@@ -1,3 +1,4 @@
+import { externalName } from "../../catalog/public.ts";
 import { labelFor } from "../../../labels/index.ts";
 import {
   capitalizeWords,
@@ -91,7 +92,7 @@ export const purchaseOrderPdfSpec = (
         rows: [
           {
             label: "Nhà cung cấp:",
-            value: `${order.supplier.name} (${order.supplier.code})`,
+            value: `${externalName(order.supplier.fullName, order.supplier.name)} (${order.supplier.code})`,
             boldValue: true,
           },
           {
@@ -178,7 +179,7 @@ export const printJobPdfSpec = (job: PrintJobView): PdfSheetSpec => {
         line.designFileKey.trim() !== "",
     )
     .map((line) => ({
-      name: line.name,
+      name: line.fullName ?? line.name,
       detail:
         line.materialSpec === null
           ? `${formatNumber(line.sent)} ${silkUnitOf(line)} • Đã gửi`
@@ -207,7 +208,7 @@ export const printJobPdfSpec = (job: PrintJobView): PdfSheetSpec => {
         rows: [
           {
             label: `${labelFor("entity", "supplier")}:`,
-            value: job.supplier.name,
+            value: externalName(job.supplier.fullName, job.supplier.name),
             boldValue: true,
           },
         ],
@@ -227,10 +228,15 @@ export const printJobPdfSpec = (job: PrintJobView): PdfSheetSpec => {
       ],
       rows: job.lines.map((line) => [
         line.salesOrderCode ?? "",
-        line.customer?.name ?? "",
+        line.customer === null
+          ? ""
+          : externalName(line.customer.fullName, line.customer.name),
         line.materialSpec === null
-          ? line.name
-          : { title: line.name, lines: [line.materialSpec] },
+          ? (line.fullName ?? line.name)
+          : {
+              title: line.fullName ?? line.name,
+              lines: [line.materialSpec],
+            },
         silkUnitOf(line),
         formatNumber(line.sent),
       ]),
@@ -277,7 +283,7 @@ export const purchaseReceiptPdfSpec = (
         rows: [
           {
             label: "Nhà cung cấp:",
-            value: order.supplier.name,
+            value: externalName(order.supplier.fullName, order.supplier.name),
             boldValue: true,
           },
           { label: "Số đơn mua:", value: order.code },

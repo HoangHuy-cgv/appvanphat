@@ -101,6 +101,38 @@ function charge(overrides: Partial<ToolChargeView> = {}): ToolChargeView {
   };
 }
 
+describe("live catalog short names on the order view", () => {
+  it("renders the live catalog short name after a rename while keeping the full name for exports", () => {
+    const built = buildOrderView(
+      ORDER,
+      {
+        id: "customer-1",
+        code: "KH-1",
+        name: "Khách Ngắn",
+        fullName: "CÔNG TY TNHH KHÁCH ĐẦY ĐỦ",
+        taxCode: null,
+        contactPhone: null,
+        shippingAddress: null,
+      },
+      null,
+      [line({ productName: "Túi Nước Giặt Minh Râu Tím 3.2kg" })],
+      new Map([["product-1", "SP-1"]]),
+      {
+        productNames: new Map([["product-1", "Minh Râu Tím 3.2kg"]]),
+        productFullNames: new Map([
+          ["product-1", "Túi Nước Giặt Minh Râu Tím 3.2kg"],
+        ]),
+      },
+    );
+    expect(built.lines[0]?.productName).toBe("Minh Râu Tím 3.2kg");
+    expect(built.lines[0]?.productFullName).toBe(
+      "Túi Nước Giặt Minh Râu Tím 3.2kg",
+    );
+    expect(built.customer.name).toBe("Khách Ngắn");
+    expect(built.customer.fullName).toBe("CÔNG TY TNHH KHÁCH ĐẦY ĐỦ");
+  });
+});
+
 describe("production settlement on the order view", () => {
   it("bills the ordered quantity while any work order stays open, and the produced quantity once production closes", () => {
     const before = view(

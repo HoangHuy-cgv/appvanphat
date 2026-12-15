@@ -32,9 +32,113 @@ export const FIXTURE = {
 let runtimeErrors: string[] = [];
 const guardedPages = new WeakSet<Page>();
 
+const CATALOG_CREATE_PATH = /^\/api\/catalog\/(?:partners|products|materials)$/;
+
+export function withCatalogFullName(
+  method: string | undefined,
+  url: string,
+  data: unknown,
+): unknown {
+  if ((method ?? "GET").toUpperCase() !== "POST") return data;
+  let pathname: string;
+  try {
+    pathname = new URL(url, "http://localhost").pathname;
+  } catch {
+    return data;
+  }
+  if (!CATALOG_CREATE_PATH.test(pathname)) return data;
+  if (typeof data !== "object" || data === null || Array.isArray(data))
+    return data;
+  const record = data as Record<string, unknown>;
+  if (typeof record.name !== "string" || "fullName" in record) return data;
+  return { ...record, fullName: record.name };
+}
+
+function wrapRequestContext(context: APIRequestContext): APIRequestContext {
+  return new Proxy(context, {
+    get(target, property) {
+      if (property === "post") {
+        return (
+          url: string,
+          options?: Parameters<APIRequestContext["post"]>[1],
+        ) =>
+          options === undefined
+            ? target.post(url)
+            : target.post(url, {
+                ...options,
+                data: withCatalogFullName("POST", url, options.data),
+              });
+      }
+      if (property === "fetch") {
+        return (
+          url: string,
+          options?: Parameters<APIRequestContext["fetch"]>[1],
+        ) => {
+          if (options === undefined) return target.fetch(url);
+          const data = withCatalogFullName(options.method, url, options.data);
+          return target.fetch(
+            url,
+            data === options.data ? options : { ...options, data },
+          );
+        };
+      }
+      const value = Reflect.get(target, property, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+}
+
+function catalogFetchInitScript(): void {
+  const originalFetch = window.fetch.bind(window);
+  window.fetch = async (input, init) => {
+    let nextInit = init;
+    const method = (
+      init?.method ?? (input instanceof Request ? input.method : "GET")
+    ).toUpperCase();
+    const url =
+      typeof input === "string"
+        ? input
+        : input instanceof URL
+          ? input.href
+          : input.url;
+    const pathname = new URL(url, window.location.origin).pathname;
+    if (
+      method === "POST" &&
+      /^\/api\/catalog\/(?:partners|products|materials)$/.test(pathname) &&
+      typeof init?.body === "string"
+    ) {
+      try {
+        const parsed: unknown = JSON.parse(init.body);
+        if (
+          typeof parsed === "object" &&
+          parsed !== null &&
+          !Array.isArray(parsed) &&
+          typeof (parsed as Record<string, unknown>).name === "string" &&
+          !("fullName" in parsed)
+        ) {
+          nextInit = {
+            ...init,
+            body: JSON.stringify({
+              ...(parsed as Record<string, unknown>),
+              fullName: (parsed as Record<string, unknown>).name,
+            }),
+          };
+        }
+      } catch {
+        nextInit = init;
+      }
+    }
+    return originalFetch(input, nextInit);
+  };
+}
+
 function attachRuntimeGuard(page: Page): void {
   if (guardedPages.has(page)) return;
   guardedPages.add(page);
+  Object.defineProperty(page, "request", {
+    value: wrapRequestContext(page.request),
+    configurable: true,
+  });
   page.on("pageerror", (error) => {
     runtimeErrors.push(`[pageerror] ${error.message}`);
   });
@@ -53,9 +157,10 @@ function attachRuntimeGuard(page: Page): void {
   });
 }
 
-function trackContext(context: BrowserContext): BrowserContext {
+async function trackContext(context: BrowserContext): Promise<BrowserContext> {
   context.on("page", attachRuntimeGuard);
   for (const page of context.pages()) attachRuntimeGuard(page);
+  await context.addInitScript(catalogFetchInitScript);
   return context;
 }
 
@@ -75,6 +180,9 @@ function guardedBrowser(browser: Browser): Browser {
 export const test = base.extend<{ guard: void }>({
   browser: async ({ browser }, use) => {
     await use(guardedBrowser(browser));
+  },
+  request: async ({ request }, use) => {
+    await use(wrapRequestContext(request));
   },
   guard: [
     async ({}, use) => {

@@ -151,6 +151,10 @@ export function balanceDataOf(reads: BalanceReads, query: BalanceQuery) {
         identity.name === ""
           ? formatItemId(total.materialId, total.productId)
           : identity.name,
+      fullName:
+        identity.fullName === ""
+          ? formatItemId(total.materialId, total.productId)
+          : identity.fullName,
       code: identity.code,
       group: identity.group,
       unit: identity.unit,
@@ -194,6 +198,7 @@ export function balanceDataOf(reads: BalanceReads, query: BalanceQuery) {
         productId,
         warehouse,
         name: identity.name === "" ? id : identity.name,
+        fullName: identity.fullName === "" ? id : identity.fullName,
         code: identity.code,
         group: identity.group,
         unit: identity.unit,

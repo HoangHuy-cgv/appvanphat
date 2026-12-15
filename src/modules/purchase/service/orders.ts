@@ -1,6 +1,7 @@
 import type { ActionCode } from "../../access/public.ts";
 import { listSupplierAllocations } from "../../cash/public.ts";
 import {
+  externalName,
   listMaterials,
   readBomLines,
   readPartner,
@@ -33,7 +34,12 @@ import {
   type PurchaseUnit,
   type StockUnit,
 } from "../../supply/public.ts";
-import { filmMaterials, needOf, suggestLines } from "./suggest.ts";
+import {
+  filmMaterials,
+  needOf,
+  printedFilmNames,
+  suggestLines,
+} from "./suggest.ts";
 import {
   allowed,
   isRecord,
@@ -132,7 +138,7 @@ function parseLine(raw: unknown, context: LineContext): PurchaseLineInput {
   }
   const kind = item.kind;
   const id = optionalText(item.id);
-  const fullName = optionalText(item.fullName);
+  let fullName = optionalText(item.fullName);
   const unitPrice = parsePrice(item.unitPrice);
   const materialId = optionalText(item.materialId);
   const productId = optionalText(item.productId);
@@ -171,6 +177,24 @@ function parseLine(raw: unknown, context: LineContext): PurchaseLineInput {
       lineFail("a pouch line carries no material");
     }
     name ??= salesLine.productName;
+    if (fullName === null) {
+      if (kind === "pouch") {
+        fullName = externalName(
+          salesLine.productFullName,
+          salesLine.productName,
+        );
+      } else {
+        const film =
+          materialId === null ? undefined : context.materials.get(materialId);
+        fullName =
+          film === undefined
+            ? externalName(salesLine.productFullName, salesLine.productName)
+            : printedFilmNames(film, {
+                name: salesLine.productName,
+                fullName: salesLine.productFullName,
+              }).fullName;
+      }
+    }
     return {
       id,
       kind,
@@ -218,7 +242,7 @@ function parseLine(raw: unknown, context: LineContext): PurchaseLineInput {
     productId: kind === "printed_film" ? productId : null,
     salesOrderLineId: null,
     name: name ?? material.name,
-    fullName: fullName ?? material.fullName,
+    fullName: fullName ?? externalName(material.fullName, material.name),
     unit,
     quantityMicros: parseMicros(item.quantity, unit),
     unitPrice,

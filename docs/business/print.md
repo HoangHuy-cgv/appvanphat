@@ -59,6 +59,15 @@ Covered by `src/modules/sales/views/sales-pdf-model.test.ts`,
 `docs/business/` defines the VAT rate, the payment gates and the debt model;
 the paper wording itself comes from v1 owner-approved copy.
 
+- **Name rule on printed sheets and CSV exports:** every external-facing PDF
+  sheet (sheets 1–9) prints the external full name `full_name || name` for
+  Partner (customer/supplier), Product, and Material; internal-only
+  `Lệnh sản xuất` (sheet 2 variant, not exposed) is not an external document.
+  Every internal UI layout and every `ExportCsvButton` CSV export (compact
+  internal files, including the `Sản phẩm` column in `don-hang.csv`) strictly
+  uses the live short `name` for those three entities. Both `name` and
+  `full_name` are mandatory on Partner, Product, and Material create/edit;
+  see [catalog.md §5](catalog.md) and [glossary.md §26](glossary.md).
 - VAT is the fixed statutory 8% ([money.md §1.1](money.md),
   [supply.md §1.1](supply.md), `vatRate: 8` on every order view). The printed
   `VAT 8%` label follows it; the rate is not an input on any sheet.

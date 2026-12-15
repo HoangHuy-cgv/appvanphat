@@ -1,4 +1,5 @@
 import {
+  externalName,
   listMaterials,
   listProducts,
   type CatalogMaterial,
@@ -24,6 +25,7 @@ export type ItemIdentity = {
   productId: string | null;
   id: string;
   name: string;
+  fullName: string;
   code: string;
   unit: StockUnit;
   group: StockGroup;
@@ -49,6 +51,22 @@ export function itemName(
   if (product !== undefined) return product.name;
   if (material !== undefined) return material.name;
   return "";
+}
+
+export function itemFullName(
+  material: CatalogMaterial | undefined,
+  product: CatalogProduct | undefined,
+): string {
+  const materialFull =
+    material === undefined
+      ? ""
+      : externalName(material.fullName, material.name);
+  const productFull =
+    product === undefined ? "" : externalName(product.fullName, product.name);
+  if (materialFull !== "" && productFull !== "")
+    return `${productFull} · ${materialFull}`;
+  if (productFull !== "") return productFull;
+  return materialFull;
 }
 
 export function itemCode(
@@ -125,6 +143,7 @@ export function identityOf(
     productId,
     id: formatItemId(materialId, productId),
     name: itemName(material, product),
+    fullName: itemFullName(material, product),
     code: itemCode(material, product),
     unit,
     group: stockGroupOf(warehouse, {

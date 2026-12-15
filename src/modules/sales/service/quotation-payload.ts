@@ -184,11 +184,13 @@ export async function parseQuotePayload(
         ? (jsonRecord(line.spec) ?? line)
         : line;
     let specInput: ProductInput;
+    const lineName = rawName || specRaw.name;
     try {
       specInput = parseProductInput({
         ...specRaw,
         materialSpec: specRaw.materialSpec ?? raw.materialSpec ?? null,
-        name: rawName || specRaw.name,
+        name: lineName,
+        fullName: specRaw.fullName ?? lineName,
         productGroup,
         printType,
         sellingPrice: null,

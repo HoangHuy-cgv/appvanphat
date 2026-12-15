@@ -195,10 +195,12 @@ export async function viewOf(
     null;
   const codes = new Map<string, string>();
   const productFullNames = new Map<string, string | null>();
+  const productNames = new Map<string, string>();
   let hasPendingPlateFee = false;
   for (const [id, product] of products) {
     codes.set(id, product.code);
     productFullNames.set(id, product.fullName);
+    productNames.set(id, product.name);
     if (product.pendingPlateFee > 0) hasPendingPlateFee = true;
   }
   const quoteCodes = bundle.order.quotationId
@@ -211,6 +213,7 @@ export async function viewOf(
       id: bundle.order.customerId,
       code: customer?.code ?? "",
       name: customer?.name ?? "",
+      fullName: customer?.fullName ?? null,
       taxCode: customer?.taxCode ?? null,
       contactPhone: customer?.contactPhone ?? null,
       shippingAddress: customer?.shippingAddress ?? null,
@@ -228,6 +231,7 @@ export async function viewOf(
       delivered,
       toolCharges,
       productFullNames,
+      productNames,
     },
   );
 }
@@ -586,9 +590,11 @@ export async function listOrderViews(
   }
   const productCodes = new Map<string, string>();
   const productFullNames = new Map<string, string | null>();
+  const productNames = new Map<string, string>();
   for (const [id, product] of allProducts) {
     productCodes.set(id, product.code);
     productFullNames.set(id, product.fullName);
+    productNames.set(id, product.name);
   }
   const chargesByOrder = await readChargesForOrders(env, orderIds);
 
@@ -608,6 +614,7 @@ export async function listOrderViews(
         id: order.customerId,
         code: customer?.code ?? "",
         name: customer?.name ?? "",
+        fullName: customer?.fullName ?? null,
         taxCode: customer?.taxCode ?? null,
         contactPhone: customer?.contactPhone ?? null,
         shippingAddress: customer?.shippingAddress ?? null,
@@ -625,6 +632,7 @@ export async function listOrderViews(
         delivered,
         toolCharges: chargesByOrder.get(order.id) ?? [],
         productFullNames,
+        productNames,
       },
     );
   });

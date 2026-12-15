@@ -233,6 +233,7 @@ export type QuotationView = {
     id: string;
     code: string;
     name: string;
+    fullName?: string | null;
     paymentMode: PaymentMode;
   };
   salesperson: string | null;
