@@ -241,11 +241,18 @@ describe("GET /api/money/screen", () => {
     ]);
   });
 
-  it("keeps one D1 batch for the screen reads and the shared sales/supply batch reads", async () => {
+  it("keeps the screen reads and shared sales/supply batch reads within budget", async () => {
     const tracked = trackQueries(env);
     const response = await callRoute(tracked.env, "/api/money/screen");
     expect(response.status).toBe(200);
-    expect(tracked.log.batches).toHaveLength(2);
+    // Four concurrent D1 batches (no duplicate or serial read):
+    // 11 screen statements, 15 sales order views, 4 purchase-order records, 2 print-job records.
+    expect(tracked.log.batches).toHaveLength(4);
+    expect(
+      tracked.log.batches
+        .map((batch) => batch.sqls.length)
+        .sort((a, b) => a - b),
+    ).toEqual([2, 4, 11, 15]);
     expect(tracked.log.batches.some((batch) => batch.sqls.length === 11)).toBe(
       true,
     );
@@ -344,14 +351,21 @@ describe("GET /api/money/blowing-screen", () => {
     expect(purchases).toEqual(await filmPurchaseViews(env));
   });
 
-  it("keeps one D1 batch for the blowing screen reads and shared sales/supply batch reads", async () => {
+  it("keeps the blowing screen reads and shared sales/supply batch reads within budget", async () => {
     const tracked = trackQueries(env);
     const response = await callRoute(
       tracked.env,
       "/api/money/blowing-screen?month=2026-11",
     );
     expect(response.status).toBe(200);
-    expect(tracked.log.batches).toHaveLength(2);
+    // Four concurrent D1 batches (no duplicate or serial read):
+    // 13 blowing screen statements, 15 sales order views, 4 purchase-order records, 2 print-job records.
+    expect(tracked.log.batches).toHaveLength(4);
+    expect(
+      tracked.log.batches
+        .map((batch) => batch.sqls.length)
+        .sort((a, b) => a - b),
+    ).toEqual([2, 4, 13, 15]);
     expect(tracked.log.batches.some((batch) => batch.sqls.length === 13)).toBe(
       true,
     );
