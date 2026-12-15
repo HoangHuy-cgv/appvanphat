@@ -25,11 +25,13 @@ active only if the repo goes public or the account moves to GitHub Pro.
   with a message to open a PR. Override only with `ALLOW_MAIN_PUSH=1`.
 - `scripts/wt-start.mjs` runs `git config core.hooksPath .githooks` idempotently
   for every worktree, so the tracked hook is enabled without per-clone setup.
-- `scripts/safe-merge.mjs` (`pnpm pr:merge <num>`, or add `--dry-run` to inspect)
-  reads `gh pr view <num> --json state,mergeable,statusCheckRollup` and refuses
-  unless the PR is open and mergeable and every non-skipped check has
-  `conclusion === "SUCCESS"` with at least one check run. Only then does it run
-  `gh pr merge <num> --squash --delete-branch`.
+- Use `pnpm pr:merge <num>` for PRs into `main`. Add `--dry-run` to verify
+  without merging. The helper requires `scope`, `check`, `browser_gate`, and
+  `evidence` from the current head's PR workflow runs, plus `tla` for changes in
+  its path scope. `browser_gate` carries the verdict for the scoped matrix.
+  Missing required jobs or runs, pending work, and failed runs block the merge.
+  The helper uses `gh pr merge --match-head-commit <sha>` to bind the squash merge
+  to the verified commit. This guard applies when operators use the helper.
 - The CI `policy` gate still refuses a direct code push to `main` with no merged
   PR behind it. The spec above stays the target once server-side rules work.
 

@@ -560,6 +560,10 @@ test(
       );
       expect(navSingleLine390).toEqual([1, 1, 1, 1]);
       await shot(page, "after-mobile-overview-390.png");
+      await expect(page.getByTestId("mobile-nav-approve-count")).toHaveCSS(
+        "font-size",
+        "13px",
+      );
 
       await page.setViewportSize({ width: 360, height: 800 });
       await expectNoOverflow(page, "overview 360");

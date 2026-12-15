@@ -6,7 +6,7 @@ rules they can; this file holds the judgment they cannot and points to the rest.
 ## Commands
 
 - `node scripts/wt-start.mjs <branch> [--parallel]` - worktree per job; `--cleanup <branch>` after merge.
-- `gh pr create --base main --title ... --body ...` - standard PR; merge after green with `pnpm pr:merge <num>` (or `gh pr merge --auto --squash --delete-branch`).
+- `gh pr create --base main --title ... --body ...` - standard PR; merge through `pnpm pr:merge <num>` after the scoped checks pass.
 - `pnpm check:fast` - local static gates; pair with targeted `vitest run <files>`. Full `pnpm check` + 4-shard E2E stay on CI.
 - `pnpm labels` - regenerate `src/labels/labels.ts` from `docs/business/glossary.md`.
 - `pnpm db:migrate` - apply `drizzle/*.sql` to the local dev database.
