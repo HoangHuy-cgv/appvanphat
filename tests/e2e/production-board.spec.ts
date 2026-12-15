@@ -83,6 +83,7 @@ async function ensureScrapMaterial(page: Page, stamp: number): Promise<string> {
   if (known !== undefined) return known.id;
   const scrap = await api(page, "POST", "/api/catalog/materials", {
     name: `Màng ghép phế ${stamp}`,
+    fullName: `Màng ghép phế ${stamp}`,
     group: "scrap",
     kind: "laminated_film",
     unit: "kg",
@@ -94,6 +95,7 @@ async function ensureScrapMaterial(page: Page, stamp: number): Promise<string> {
 async function supplierWithFilm(page: Page, stamp: number, metres: number) {
   const supplier = await api(page, "POST", "/api/catalog/partners", {
     name: `NCC màng ${stamp}`,
+    fullName: `NCC màng ${stamp}`,
     roles: ["supplier"],
     supplierKind: "material",
     supplierPaymentMode: "credit",
@@ -105,6 +107,7 @@ async function supplierWithFilm(page: Page, stamp: number, metres: number) {
   ).id;
   const film = await api(page, "POST", "/api/catalog/materials", {
     name: `Màng PET ${stamp}`,
+    fullName: `Màng PET ${stamp}`,
     group: "film",
     unit: "meter",
   });
@@ -344,6 +347,7 @@ test(
 
     const postpaid = await api(page, "POST", "/api/catalog/partners", {
       name: `Khách trả sau ${stamp}`,
+      fullName: `Khách trả sau ${stamp}`,
       roles: ["customer"],
       customerPaymentMode: "postpaid",
     });
@@ -356,6 +360,7 @@ test(
     const productName = `Túi vòi ${stamp}`;
     const product = await api(page, "POST", "/api/catalog/products", {
       name: productName,
+      fullName: productName,
       productGroup: "laminated_pouch",
       printType: "rotogravure",
       pouchStyle: "stand_up_pouch",
@@ -812,6 +817,7 @@ test(
 
     const customer = await api(page, "POST", "/api/catalog/partners", {
       name: `Khách lên bù ${stamp}`,
+      fullName: `Khách lên bù ${stamp}`,
       roles: ["customer"],
       customerPaymentMode: "postpaid",
     });
@@ -823,6 +829,7 @@ test(
 
     const product = await api(page, "POST", "/api/catalog/products", {
       name: `Túi lên bù ${stamp}`,
+      fullName: `Túi lên bù ${stamp}`,
       productGroup: "laminated_pouch",
       printType: "rotogravure",
       pouchStyle: "stand_up_pouch",
@@ -987,6 +994,7 @@ test(
     const productName = `Túi NGCS kho ${stamp}`;
     const product = await api(page, "POST", "/api/catalog/products", {
       name: productName,
+      fullName: productName,
       productGroup: "tui_ngcs",
       printType: "silk_screen",
       pouchStyle: "stand_up_pouch",
@@ -1159,6 +1167,7 @@ test(
 
     const credit = await api(page, "POST", "/api/catalog/partners", {
       name: `Khách công nợ ${stamp}`,
+      fullName: `Khách công nợ ${stamp}`,
       roles: ["customer"],
       customerPaymentMode: "credit",
     });
@@ -1170,6 +1179,7 @@ test(
 
     const product = await api(page, "POST", "/api/catalog/products", {
       name: `Túi chạy vượt ${stamp}`,
+      fullName: `Túi chạy vượt ${stamp}`,
       productGroup: "laminated_pouch",
       printType: "rotogravure",
       pouchStyle: "stand_up_pouch",
@@ -1250,6 +1260,7 @@ test(
 
     const product = await api(page, "POST", "/api/catalog/products", {
       name: `Túi NGCS tồn kho ${stamp}`,
+      fullName: `Túi NGCS tồn kho ${stamp}`,
       productGroup: "tui_ngcs",
       printType: "silk_screen",
       pouchStyle: "stand_up_pouch",
@@ -1368,6 +1379,7 @@ test("a roll order suggests its laminate target, lets the user edit it, and runs
 
   const customer = await api(page, "POST", "/api/catalog/partners", {
     name: `Khách cuộn ${stamp}`,
+    fullName: `Khách cuộn ${stamp}`,
     roles: ["customer"],
     customerPaymentMode: "credit",
   });
@@ -1379,6 +1391,7 @@ test("a roll order suggests its laminate target, lets the user edit it, and runs
 
   const product = await api(page, "POST", "/api/catalog/products", {
     name: `Cuộn màng ${stamp}`,
+    fullName: `Cuộn màng ${stamp}`,
     productGroup: "laminated_roll",
     printType: "rotogravure",
     closure: "open",

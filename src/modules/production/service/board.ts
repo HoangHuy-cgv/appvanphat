@@ -1,8 +1,9 @@
-import type { Env } from "../../platform/public.ts";
+import { resultRows, type Env } from "../../platform/public.ts";
 import {
-  listMaterials,
-  listProducts,
-  readBomLines,
+  catalogReadStatements,
+  catalogSnapshotFromStatements,
+  externalName,
+  shortName,
   type CatalogMaterial,
   type CatalogProduct,
 } from "../../catalog/public.ts";
@@ -23,9 +24,12 @@ import {
 } from "../model/production.ts";
 import { json, withSession } from "./session.ts";
 import {
-  listFlagRows,
-  listStageRows,
-  listWorkOrderRows,
+  flagRowsFromResult,
+  liveFlagRowsStatement,
+  liveStageRowsStatement,
+  stageRowsFromResult,
+  workOrderRowsFromResult,
+  workOrderRowsStatement,
   type FlagRow,
   type StageRow,
   type WorkOrderRow,
@@ -307,28 +311,78 @@ export type ProductionScreenReads = {
   bom: Map<string, { materialId: string; quantityMicros: number }[]>;
 };
 
+type MaterialRow = {
+  id: string;
+  code: string;
+  name: string;
+  full_name: string | null;
+  material_group: CatalogMaterial["group"];
+  material_unit: CatalogMaterial["unit"];
+  kind: string | null;
+  status: string;
+};
+
+type ComponentRow = {
+  product_id: string;
+  material_id: string;
+  quantity_micros: number;
+};
+
+const MATERIAL_COLUMNS =
+  "id, code, name, full_name, material_group, material_unit, kind, status";
+
 export async function loadProductionScreenReads(
   env: Env,
 ): Promise<ProductionScreenReads> {
-  const rows = await listWorkOrderRows(env);
-  const liveIds = new Set(
-    rows
-      .filter((row) => row.state === "draft" || NOT_CLOSED.has(row.state))
-      .map((row) => row.id),
+  const catalog = catalogReadStatements(env);
+  const components = env.DB.prepare(
+    "select product_id, material_id, quantity_micros from product_component order by created_at, id",
   );
-  const ids = [...liveIds];
-  const [stages, flags, sales, catalogList, materials] = await Promise.all([
-    listStageRows(env, ids),
-    listFlagRows(env, ids),
+  const [results, sales] = await Promise.all([
+    env.DB.batch([
+      workOrderRowsStatement(env),
+      liveStageRowsStatement(env),
+      liveFlagRowsStatement(env),
+      catalog.products,
+      components,
+      env.DB.prepare(`select ${MATERIAL_COLUMNS} from material order by code`),
+    ]),
     readSalesIndex(env),
-    listProducts(env),
-    listMaterials(env),
   ]);
+  const rows = workOrderRowsFromResult(results[0]);
+  const stages = stageRowsFromResult(results[1]);
+  const flags = flagRowsFromResult(results[2]);
+  const snapshot = catalogSnapshotFromStatements({
+    customers: undefined,
+    products: results[3],
+    boms: results[4],
+  });
+  const catalogList = snapshot.products;
   const products = new Map(catalogList.map((product) => [product.id, product]));
-  const bom = await readBomLines(
-    env,
-    catalogList.map((product) => product.id),
-  );
+  const productIds = new Set(catalogList.map((product) => product.id));
+  const bom = new Map<
+    string,
+    { materialId: string; quantityMicros: number }[]
+  >();
+  for (const row of resultRows<ComponentRow>(results[4])) {
+    if (!productIds.has(row.product_id)) continue;
+    const lines = bom.get(row.product_id) ?? [];
+    lines.push({
+      materialId: row.material_id,
+      quantityMicros: Number(row.quantity_micros),
+    });
+    bom.set(row.product_id, lines);
+  }
+  const materials = resultRows<MaterialRow>(results[5]).map((row) => ({
+    id: row.id,
+    code: row.code,
+    name: shortName(row.name, row.full_name),
+    fullName: externalName(row.full_name, "") || null,
+    group: row.material_group,
+    unit: row.material_unit,
+    kind: row.kind,
+    active: row.status === "active",
+  }));
   return { rows, stages, flags, sales, products, catalogList, materials, bom };
 }
 

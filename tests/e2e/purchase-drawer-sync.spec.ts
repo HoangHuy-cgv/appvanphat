@@ -33,6 +33,7 @@ test(
     const customerRes = await page.request.post("/api/catalog/partners", {
       data: {
         name: `KH Drawer ${stamp}`,
+        fullName: `KH Drawer ${stamp}`,
         roles: ["customer"],
         customerPaymentMode: "postpaid",
       },
@@ -49,6 +50,7 @@ test(
       const created = await page.request.post("/api/catalog/partners", {
         data: {
           name,
+          fullName: name,
           roles: ["supplier"],
           supplierKind: kind,
           supplierPaymentMode: "postpaid",
@@ -81,18 +83,33 @@ test(
     await ensureSupplier("MỘC ẤN");
 
     const keoRes = await page.request.post("/api/catalog/materials", {
-      data: { name: `Keo Drawer ${stamp}`, group: "chemical", unit: "kg" },
+      data: {
+        name: `Keo Drawer ${stamp}`,
+        fullName: `Keo Drawer ${stamp}`,
+        group: "chemical",
+        unit: "kg",
+      },
     });
     expect(keoRes.status()).toBe(201);
     await keoRes.json();
 
     const voiRes = await page.request.post("/api/catalog/materials", {
-      data: { name: `Voi Drawer ${stamp}`, group: "accessory", unit: "piece" },
+      data: {
+        name: `Voi Drawer ${stamp}`,
+        fullName: `Voi Drawer ${stamp}`,
+        group: "accessory",
+        unit: "piece",
+      },
     });
     expect(voiRes.status()).toBe(201);
 
     const filmRes = await page.request.post("/api/catalog/materials", {
-      data: { name: `Mang Ghep Drawer ${stamp}`, group: "film", unit: "kg" },
+      data: {
+        name: `Mang Ghep Drawer ${stamp}`,
+        fullName: `Mang Ghep Drawer ${stamp}`,
+        group: "film",
+        unit: "kg",
+      },
     });
     expect(filmRes.status()).toBe(201);
     const { material: film } = (await filmRes.json()) as {
@@ -102,6 +119,7 @@ test(
     const productRes = await page.request.post("/api/catalog/products", {
       data: {
         name: `Tui ghep Drawer ${stamp}`,
+        fullName: `Tui ghep Drawer ${stamp}`,
         productGroup: "laminated_pouch",
         printType: "rotogravure",
         pouchStyle: "stand_up_pouch",

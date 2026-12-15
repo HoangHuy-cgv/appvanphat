@@ -91,7 +91,7 @@ test(
         ),
         page.waitForResponse(
           (response) =>
-            new URL(response.url()).pathname === "/api/access/employees" &&
+            new URL(response.url()).pathname === "/api/catalog/screen" &&
             response.request().method() === "GET",
         ),
         row.getByTestId("reset-employee-password").click(),

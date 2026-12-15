@@ -65,6 +65,7 @@ test(
     const customerReply = await page.request.post("/api/catalog/partners", {
       data: {
         name: customerName,
+        fullName: customerName,
         roles: ["customer"],
         customerPaymentMode: "postpaid",
       },
@@ -75,7 +76,11 @@ test(
     };
 
     const matReply = await page.request.post("/api/catalog/materials", {
-      data: { name: `Màng gốc ${stamp}`, group: "film" },
+      data: {
+        name: `Màng gốc ${stamp}`,
+        fullName: `Màng gốc ${stamp}`,
+        group: "film",
+      },
     });
     expect(matReply.status()).toBe(201);
     const { material } = (await matReply.json()) as {
@@ -85,6 +90,7 @@ test(
     const productReply = await page.request.post("/api/catalog/products", {
       data: {
         name: `Túi NGCS ${stamp}`,
+        fullName: `Túi NGCS ${stamp}`,
         productGroup: "tui_ngcs",
         printType: "silk_screen",
         pouchStyle: "stand_up_pouch",
@@ -263,6 +269,7 @@ test(
     const supplierReply = await page.request.post("/api/catalog/partners", {
       data: {
         name: supplierName,
+        fullName: supplierName,
         roles: ["supplier"],
         supplierKind: "material",
         supplierPaymentMode: "credit",
@@ -274,7 +281,12 @@ test(
     };
 
     const poMatReply = await page.request.post("/api/catalog/materials", {
-      data: { name: `Màng PO ${stamp}`, group: "film", unit: "kg" },
+      data: {
+        name: `Màng PO ${stamp}`,
+        fullName: `Màng PO ${stamp}`,
+        group: "film",
+        unit: "kg",
+      },
     });
     expect(poMatReply.status()).toBe(201);
     const { material: payableMaterial } = (await poMatReply.json()) as {
@@ -405,6 +417,7 @@ test(
     const customerReply = await page.request.post("/api/catalog/partners", {
       data: {
         name: customerName,
+        fullName: customerName,
         roles: ["customer"],
         customerPaymentMode: "prepaid",
       },
@@ -416,6 +429,7 @@ test(
     const supplierReply = await page.request.post("/api/catalog/partners", {
       data: {
         name: supplierName,
+        fullName: supplierName,
         roles: ["supplier"],
         supplierKind: "material",
         supplierPaymentMode: "prepaid",
@@ -568,6 +582,7 @@ test(
     const partnerReply = await page.request.post("/api/catalog/partners", {
       data: {
         name: dualName,
+        fullName: dualName,
         brands: ["Hai Vai"],
         roles: ["customer", "supplier"],
         customerPaymentMode: "postpaid",
@@ -581,7 +596,11 @@ test(
     };
 
     const matReply = await page.request.post("/api/catalog/materials", {
-      data: { name: `Màng gốc ${stamp}`, group: "film" },
+      data: {
+        name: `Màng gốc ${stamp}`,
+        fullName: `Màng gốc ${stamp}`,
+        group: "film",
+      },
     });
     expect(matReply.status()).toBe(201);
     const { material } = (await matReply.json()) as {
@@ -591,6 +610,7 @@ test(
     const productReply = await page.request.post("/api/catalog/products", {
       data: {
         name: `Túi NGCS ${stamp}`,
+        fullName: `Túi NGCS ${stamp}`,
         productGroup: "tui_ngcs",
         printType: "silk_screen",
         pouchStyle: "stand_up_pouch",
@@ -721,6 +741,7 @@ test(
     const supplierReply = await page.request.post("/api/catalog/partners", {
       data: {
         name: supplierName,
+        fullName: supplierName,
         roles: ["supplier"],
         supplierKind: "material",
         supplierPaymentMode: "postpaid",
@@ -792,6 +813,7 @@ test(
     const customerReply = await page.request.post("/api/catalog/partners", {
       data: {
         name: customerName,
+        fullName: customerName,
         roles: ["customer"],
         customerPaymentMode: "postpaid",
       },
@@ -1035,6 +1057,7 @@ test(
     const customerReply = await page.request.post("/api/catalog/partners", {
       data: {
         name: customerName,
+        fullName: customerName,
         roles: ["customer"],
         customerPaymentMode: "postpaid",
       },

@@ -76,6 +76,7 @@ test(
 
     const customer = await api(director, "POST", "/api/catalog/partners", {
       name: `Doi Soat ${stamp}`,
+      fullName: `Doi Soat ${stamp}`,
       brands: [`Doi Soat ${stamp}`],
       roles: ["customer"],
       customerPaymentMode: "postpaid",
@@ -88,12 +89,14 @@ test(
 
     const mat = await api(director, "POST", "/api/catalog/materials", {
       name: `Mang doi soat ${stamp}`,
+      fullName: `Mang doi soat ${stamp}`,
       group: "film",
       unit: "kg",
     });
     expect(mat.status).toBe(201);
     const product = await api(director, "POST", "/api/catalog/products", {
       name: `Tui Doi Soat ${stamp}`,
+      fullName: `Tui Doi Soat ${stamp}`,
       productGroup: "laminated_pouch",
       printType: "rotogravure",
       pouchStyle: "stand_up_pouch",

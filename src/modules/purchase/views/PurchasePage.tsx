@@ -50,12 +50,11 @@ export type PurchaseLoaderData =
     };
 
 export async function purchaseLoader(): Promise<PurchaseLoaderData> {
-  const me = await readScreenMe("purchase");
-  if (me === null) return { allowed: false };
-
-  const screenRes = await apiFetch("/api/purchase/screen");
-
-  if (!screenRes.ok) {
+  const [me, screenRes] = await Promise.all([
+    readScreenMe("purchase"),
+    apiFetch("/api/purchase/screen"),
+  ]);
+  if (me === null || !screenRes.ok) {
     return { allowed: false };
   }
 

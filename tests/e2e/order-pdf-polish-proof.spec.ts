@@ -94,6 +94,7 @@ test(
 
     const customer = await api(director, "POST", "/api/catalog/partners", {
       name: `In An Polish ${stamp}`,
+      fullName: `In An Polish ${stamp}`,
       brands: [`In An Polish ${stamp}`],
       roles: ["customer"],
       customerPaymentMode: "postpaid",
@@ -107,12 +108,14 @@ test(
 
     const mat = await api(director, "POST", "/api/catalog/materials", {
       name: `Mang ghep polish ${stamp}`,
+      fullName: `Mang ghep polish ${stamp}`,
       group: "film",
       unit: "kg",
     });
     expect(mat.status).toBe(201);
     const product = await api(director, "POST", "/api/catalog/products", {
       name: `Tui Mang Ghep Polish ${stamp}`,
+      fullName: `Tui Mang Ghep Polish ${stamp}`,
       productGroup: "laminated_pouch",
       printType: "rotogravure",
       pouchStyle: "stand_up_pouch",
