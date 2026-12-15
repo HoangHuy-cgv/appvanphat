@@ -1,4 +1,4 @@
-import { expect, resetFixture, test } from "./fixture.ts";
+import { establishSession, expect, resetFixture, test } from "./fixture.ts";
 
 const DIRECTOR_PHONE = "0901000003";
 const TEMP_PASSWORD = "VanPhat!2026";
@@ -100,6 +100,40 @@ test(
       expect(reloaded.status()).toBe(200);
       await expect(page.getByTestId("temp-password")).toBeVisible();
       expect(meRequests).toEqual(["GET"]);
+    } finally {
+      await resetFixture(request);
+    }
+  },
+);
+
+test(
+  "sales loader: one /api/sales/screen request, no legacy orders/options",
+  { tag: ["@PERF"] },
+  async ({ page, request }) => {
+    test.setTimeout(60_000);
+    await resetFixture(request);
+    const salesRequests: string[] = [];
+    page.on("request", (req) => {
+      const pathname = new URL(req.url()).pathname;
+      if (pathname.startsWith("/api/sales/")) salesRequests.push(pathname);
+    });
+
+    try {
+      await establishSession(page, DIRECTOR_PHONE);
+      await expect(page.getByTestId("sales-title")).toBeVisible();
+      salesRequests.length = 0;
+
+      await page.goto("/sales");
+      await expect(page.getByTestId("sales-title")).toBeVisible();
+      expect(
+        salesRequests.filter((path) => path === "/api/sales/screen"),
+      ).toEqual(["/api/sales/screen"]);
+      expect(
+        salesRequests.filter(
+          (path) =>
+            path === "/api/sales/orders" || path === "/api/sales/options",
+        ),
+      ).toEqual([]);
     } finally {
       await resetFixture(request);
     }
