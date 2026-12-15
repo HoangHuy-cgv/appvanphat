@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { productionLoader } from "./ProductionPage.tsx";
+import { productionAction, productionLoader } from "./ProductionPage.tsx";
 import { postStageReport } from "./report-flow.ts";
 import type { WorkOrderView } from "./types.ts";
 
@@ -133,6 +133,24 @@ describe("production loader", () => {
     expect(started).toEqual(["/api/access/me", "/api/production/screen"]);
     expect(calls).toHaveLength(2);
   });
+
+  it("refuses the screen when the employee cannot open production", async () => {
+    stubFetch((_request, path) =>
+      path === "/api/access/me" ? json({ ...me, screens: [] }) : json(screen),
+    );
+    await expect(productionLoader()).resolves.toEqual({ allowed: false });
+  });
+
+  it("refuses the screen when the screen request fails", async () => {
+    stubFetch((_request, path) =>
+      path === "/api/access/me" ? json(me) : json({ error: "boom" }, 500),
+    );
+    await expect(productionLoader()).resolves.toEqual({ allowed: false });
+  });
+
+  it("returns no action payload for the production route", async () => {
+    await expect(productionAction()).resolves.toBeNull();
+  });
 });
 
 describe("single-call stage report request", () => {
@@ -192,5 +210,27 @@ describe("single-call stage report request", () => {
     });
     expect(result).toEqual({ ok: false, error: "gate2_receivable_unpaid" });
     expect(calls).toHaveLength(1);
+  });
+
+  it("returns an empty error when the refusal body has no error field", async () => {
+    stubFetch(() => json({ message: "no code" }, 403));
+    const result = await postStageReport("wo-1", "cut", {
+      quantity: "1",
+      complete: false,
+      scrapKind: "laminated_film",
+      scrapQuantity: "0",
+    });
+    expect(result).toEqual({ ok: false, error: "" });
+  });
+
+  it("returns an empty error when the refusal body is not json", async () => {
+    stubFetch(() => new Response("bad gateway", { status: 502 }));
+    const result = await postStageReport("wo-1", "cut", {
+      quantity: "1",
+      complete: false,
+      scrapKind: "laminated_film",
+      scrapQuantity: "0",
+    });
+    expect(result).toEqual({ ok: false, error: "" });
   });
 });
