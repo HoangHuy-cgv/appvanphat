@@ -139,3 +139,44 @@ test(
     }
   },
 );
+
+test(
+  "quotations loader: one /api/sales/quotations/screen request, no legacy list/options",
+  { tag: ["@PERF"] },
+  async ({ page, request }) => {
+    test.setTimeout(60_000);
+    await resetFixture(request);
+    const quotationRequests: string[] = [];
+    page.on("request", (req) => {
+      const pathname = new URL(req.url()).pathname;
+      if (
+        pathname.startsWith("/api/sales/quotations") ||
+        pathname === "/api/sales/options"
+      ) {
+        quotationRequests.push(pathname);
+      }
+    });
+
+    try {
+      await establishSession(page, DIRECTOR_PHONE);
+      await expect(page.getByTestId("sales-title")).toBeVisible();
+      quotationRequests.length = 0;
+
+      await page.goto("/quotations");
+      await expect(page.getByTestId("quote-title")).toBeVisible();
+      expect(
+        quotationRequests.filter(
+          (path) => path === "/api/sales/quotations/screen",
+        ),
+      ).toEqual(["/api/sales/quotations/screen"]);
+      expect(
+        quotationRequests.filter(
+          (path) =>
+            path === "/api/sales/quotations" || path === "/api/sales/options",
+        ),
+      ).toEqual([]);
+    } finally {
+      await resetFixture(request);
+    }
+  },
+);

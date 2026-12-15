@@ -458,7 +458,7 @@ export async function orderHistory(
   return json({ history, lines }, 200);
 }
 
-function optionCustomers(
+export function optionCustomers(
   customers: readonly CatalogPartner[],
   session: { role: string; employeeId: string },
 ) {
@@ -476,7 +476,7 @@ function optionCustomers(
     }));
 }
 
-function optionProducts(products: readonly CatalogProduct[]) {
+export function optionProducts(products: readonly CatalogProduct[]) {
   return products
     .filter((entry) => entry.active)
     .map((entry) => ({
