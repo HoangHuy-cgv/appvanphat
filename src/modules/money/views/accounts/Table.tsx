@@ -9,6 +9,7 @@ import {
   formatGroupedInput,
   formatTableMoney,
   parseGroupedInput,
+  useIsMobile,
   useTablePage,
 } from "../../../platform/public.ts";
 import type {
@@ -112,7 +113,9 @@ export function AccountsTable({
   onToggle: (account: FinancialAccount | null) => void;
   onOpenVoucher: (voucherId: string) => void;
 }) {
-  const canSetOpening = role === "director" || role === "accountant";
+  const isMobile = useIsMobile();
+  const canSetOpening =
+    !isMobile && (role === "director" || role === "accountant");
   const [editingAccount, setEditingAccount] = useState<FinancialAccount | null>(
     null,
   );

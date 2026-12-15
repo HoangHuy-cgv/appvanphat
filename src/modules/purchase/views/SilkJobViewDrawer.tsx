@@ -7,6 +7,7 @@ import {
   InlineField,
   parseGroupedInput,
   PdfPreviewModal,
+  useIsMobile,
   usePdfPreview,
 } from "../../platform/public.ts";
 import { formatMoney, formatNumber, printJobTone } from "./format.ts";
@@ -43,6 +44,7 @@ export function SilkJobViewDrawer({
   const [pending, setPending] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const pdfPreview = usePdfPreview();
+  const isMobile = useIsMobile();
 
   if (!isOpen || !job) {
     return (
@@ -151,9 +153,13 @@ export function SilkJobViewDrawer({
             {labelFor("print_job_state", job.state)}
           </span>
         }
-        onPrint={() => {
-          void pdfPreview.open(printJobPdfSpec(job));
-        }}
+        onPrint={
+          isMobile
+            ? undefined
+            : () => {
+                void pdfPreview.open(printJobPdfSpec(job));
+              }
+        }
         onClose={onClose}
       >
         <div className="purchase-drawer-body">
@@ -228,7 +234,7 @@ export function SilkJobViewDrawer({
             </div>
           </div>
 
-          {returning ? (
+          {returning && !isMobile ? (
             <div className="purchase-inline-form">
               <div className="table-scroll">
                 <table className="purchase-drawer-lines-table">
@@ -332,7 +338,8 @@ export function SilkJobViewDrawer({
           ) : null}
         </div>
 
-        {!returning &&
+        {!isMobile &&
+        !returning &&
         (job.actions.send || job.actions.return || job.actions.cancel) ? (
           <div className="drawer-footer">
             {job.actions.cancel ? (

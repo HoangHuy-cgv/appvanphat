@@ -7,6 +7,7 @@ import {
   InlineField,
   SmartDate,
   pillClassName,
+  useIsMobile,
 } from "../../../platform/public.ts";
 import type { FilmSaleView } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
@@ -31,6 +32,7 @@ export function FilmSaleDrawer({
 }) {
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [reason, setReason] = useState("");
+  const isMobile = useIsMobile();
   const command: MoneyCommand = {
     kind: "cancel-film-sale",
     saleId: sale.id,
@@ -125,7 +127,7 @@ export function FilmSaleDrawer({
             </p>
           )}
         </div>
-        {sale.state !== "posted" ? null : (
+        {isMobile || sale.state !== "posted" ? null : (
           <div className="drawer-footer">
             {confirmingCancel ? (
               <Form method="post" className="money-cancel-bar">

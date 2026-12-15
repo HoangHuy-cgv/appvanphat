@@ -6,6 +6,7 @@ import {
   formatTableMoney,
   Pagination,
   SmartDate,
+  useIsMobile,
   useTablePage,
 } from "../../platform/public.ts";
 import { formatNumber, printJobTone } from "./format.ts";
@@ -66,6 +67,7 @@ export function SilkPurchaseTab({
   onToggleLine: (line: SilkQueueOrderLine) => void;
   onSelectJob: (jobId: string) => void;
 }) {
+  const isMobile = useIsMobile();
   const filtered = filterSilkQueue(items, query);
 
   const {
@@ -142,15 +144,19 @@ export function SilkPurchaseTab({
                 key={`silk-line-${item.salesOrderLineId}`}
                 className="catalog-table__row"
                 data-testid={`silk-line-row-${item.salesOrderLineId}`}
-                onClick={() => onToggleLine(item)}
+                onClick={isMobile ? undefined : () => onToggleLine(item)}
               >
                 <td className="center" onClick={(e) => e.stopPropagation()}>
-                  <input
-                    type="checkbox"
-                    checked={isSelected}
-                    onChange={() => onToggleLine(item)}
-                    aria-label={`Chọn ${item.productName}`}
-                  />
+                  {isMobile ? (
+                    <span className="cell-faint">—</span>
+                  ) : (
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      onChange={() => onToggleLine(item)}
+                      aria-label={`Chọn ${item.productName}`}
+                    />
+                  )}
                 </td>
                 <td className="cell-muted">
                   <SmartDate at={item.createdAt} />

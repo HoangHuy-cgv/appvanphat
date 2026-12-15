@@ -174,6 +174,7 @@ export {
   registerScreenPreloader,
 } from "./views/preload.ts";
 export { shellShouldRevalidate } from "./views/shell-revalidate.ts";
+export { isMobileViewport, useIsMobile } from "./views/use-is-mobile.ts";
 export {
   listChanges,
   prepareChangeStatement,

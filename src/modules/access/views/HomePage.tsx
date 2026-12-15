@@ -1,11 +1,13 @@
 import { redirect, useOutletContext } from "react-router";
 
+import { isMobileViewport } from "../../platform/public.ts";
 import { readMe } from "./me-cache.ts";
 import { defaultScreenPath } from "./screens.ts";
 import type { Me } from "./ShellLayout.tsx";
 
 export async function homeLoader() {
   const me = await readMe();
+  if (isMobileViewport()) throw redirect("/overview");
   const targetPath = defaultScreenPath(me);
   if (targetPath !== undefined) throw redirect(targetPath);
   return null;

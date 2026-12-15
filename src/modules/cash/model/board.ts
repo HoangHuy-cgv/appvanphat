@@ -389,6 +389,12 @@ export function receivableLines(
   return lines;
 }
 
+export function pendingPaymentVouchers(
+  rows: readonly LedgerRow[],
+): LedgerRow[] {
+  return rows.filter((row) => row.kind === "pay" && row.state === "unapproved");
+}
+
 export function filterLedger(
   rows: readonly LedgerRow[],
   kind: VoucherKind,

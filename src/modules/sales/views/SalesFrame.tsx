@@ -22,6 +22,7 @@ import {
   formatNumber,
   SearchField,
   SmartDate,
+  useIsMobile,
   usePdfPreview,
   useTablePage,
   type ChangeRecord,
@@ -30,6 +31,7 @@ import type { OrderView, ProductGroup } from "../model/order.ts";
 import { salesCsvColumns } from "./csv-columns.ts";
 import { labelFor } from "../../../labels/index.ts";
 import { OrderActions } from "./OrderActions.tsx";
+import { MobileOrderDetail } from "./MobileOrderDetail.tsx";
 import { OrderEdit, OrderFormBody } from "./OrderEdit.tsx";
 import {
   DesignUploadFrame,
@@ -186,6 +188,7 @@ export function SalesFrame({
   initialHistory?: ChangeRecord[] | null;
 }) {
   const navigation = useNavigation();
+  const isMobile = useIsMobile();
   const pending = navigation.state !== "idle";
   const confirmPending =
     navigation.state !== "idle" &&
@@ -476,7 +479,7 @@ export function SalesFrame({
               onQuery={stageQuery}
             />
           </div>
-          {allowCreate ? (
+          {allowCreate && !isMobile ? (
             <button
               type="button"
               data-testid="sales-create-open"
@@ -490,7 +493,7 @@ export function SalesFrame({
               Tạo đơn hàng
             </button>
           ) : null}
-          <SalesExport rows={rows} />
+          {isMobile ? null : <SalesExport rows={rows} />}
         </div>
       </div>
 
@@ -566,6 +569,12 @@ export function SalesFrame({
                 className="catalog-table__row"
                 data-testid={`sales-row-${row.code}`}
                 onClick={() => {
+                  if (isMobile) {
+                    setDrawer({ kind: "view", orderId: row.id });
+                    setSubView(null);
+                    setZoomKey(null);
+                    return;
+                  }
                   void openSalesView(loader, row.id);
                 }}
               >
@@ -680,7 +689,7 @@ export function SalesFrame({
       </section>
 
       <Drawer
-        isOpen={drawer.kind === "create"}
+        isOpen={drawer.kind === "create" && !isMobile}
         title="Tạo đơn hàng"
         onClose={() => setDrawer({ kind: "closed" })}
       >
@@ -708,7 +717,10 @@ export function SalesFrame({
 
       <Drawer
         isOpen={
-          drawer.kind === "edit" && activeOrder !== null && editDraft !== null
+          !isMobile &&
+          drawer.kind === "edit" &&
+          activeOrder !== null &&
+          editDraft !== null
         }
         title={
           activeOrder ? `Sửa · ${activeOrder.customer.name}` : "Sửa đơn hàng"
@@ -754,10 +766,15 @@ export function SalesFrame({
           ) : undefined
         }
         subtitle={
-          activeOrder ? <OrderHeaderMeta order={activeOrder} /> : undefined
+          activeOrder && !isMobile ? (
+            <OrderHeaderMeta order={activeOrder} />
+          ) : undefined
         }
         onPrint={
-          activeOrder && placedActive && activeOrder.state !== "cancel"
+          activeOrder &&
+          placedActive &&
+          activeOrder.state !== "cancel" &&
+          !isMobile
             ? () => {
                 void pdfPreview.open(orderSheetPdfSpec("order", activeOrder));
               }
@@ -770,229 +787,242 @@ export function SalesFrame({
         }}
       >
         {activeOrder ? (
-          <div className="drawer-view">
-            <div className="drawer-view__body order-drawer">
-              {activeAlert ? <AlertBox alert={activeAlert} /> : null}
+          isMobile ? (
+            <MobileOrderDetail
+              order={activeOrder}
+              onZoom={(key) => setZoomKey(key)}
+            />
+          ) : (
+            <div className="drawer-view">
+              <div className="drawer-view__body order-drawer">
+                {activeAlert ? <AlertBox alert={activeAlert} /> : null}
 
-              <table className="order-lines" data-testid="sales-view-lines">
-                <thead>
-                  <tr>
-                    <th scope="col">{labelFor("entity", "product")}</th>
-                    <th scope="col" className="num">
-                      {labelFor("field", "quantity")}
-                    </th>
-                    <th scope="col" className="num">
-                      {labelFor("field", "unit_price")}
-                    </th>
-                    <th scope="col" className="num">
-                      {labelFor("money", "line_amount")}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {activeOrder.lines.map((line) => (
-                    <Fragment key={line.id}>
-                      <tr>
+                <table className="order-lines" data-testid="sales-view-lines">
+                  <thead>
+                    <tr>
+                      <th scope="col">{labelFor("entity", "product")}</th>
+                      <th scope="col" className="num">
+                        {labelFor("field", "quantity")}
+                      </th>
+                      <th scope="col" className="num">
+                        {labelFor("field", "unit_price")}
+                      </th>
+                      <th scope="col" className="num">
+                        {labelFor("money", "line_amount")}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {activeOrder.lines.map((line) => (
+                      <Fragment key={line.id}>
+                        <tr>
+                          <td className="order-line__name">
+                            <div>
+                              {activeOrder.needsBrand &&
+                              activeOrder.brand &&
+                              !hasBrandInName(
+                                line.productName,
+                                activeOrder.brand,
+                              )
+                                ? `${line.productName} · ${activeOrder.brand}`
+                                : line.productName}
+                            </div>
+                            {line.designFileKey &&
+                            line.designFileKey !== activeOrder.designFileKey ? (
+                              <button
+                                type="button"
+                                className="sales-inline-link"
+                                onClick={() => setZoomKey(line.designFileKey)}
+                              >
+                                {line.designFileKey}
+                              </button>
+                            ) : null}
+                          </td>
+                          <td
+                            className="num"
+                            data-testid={`sales-line-qty-${line.id}`}
+                          >
+                            {quantityLabel(
+                              line.ledger.settled,
+                              line.productGroup,
+                            )}
+                          </td>
+                          <td className="num">
+                            {line.unitPrice !== null
+                              ? formatAmount(line.unitPrice)
+                              : "—"}
+                          </td>
+                          <td
+                            className="num"
+                            data-testid={`sales-line-amount-${line.id}`}
+                          >
+                            {formatAmount(line.lineAmount)}
+                          </td>
+                        </tr>
+                      </Fragment>
+                    ))}
+                    {activeOrder.toolAmount > 0 ? (
+                      <tr
+                        className="order-line--tool"
+                        data-testid="sales-view-tool-row"
+                      >
                         <td className="order-line__name">
-                          <div>
-                            {activeOrder.needsBrand &&
-                            activeOrder.brand &&
-                            !hasBrandInName(line.productName, activeOrder.brand)
-                              ? `${line.productName} · ${activeOrder.brand}`
-                              : line.productName}
-                          </div>
-                          {line.designFileKey &&
-                          line.designFileKey !== activeOrder.designFileKey ? (
-                            <button
-                              type="button"
-                              className="sales-inline-link"
-                              onClick={() => setZoomKey(line.designFileKey)}
-                            >
-                              {line.designFileKey}
-                            </button>
-                          ) : null}
-                        </td>
-                        <td
-                          className="num"
-                          data-testid={`sales-line-qty-${line.id}`}
-                        >
-                          {quantityLabel(
-                            line.ledger.settled,
-                            line.productGroup,
-                          )}
+                          {activeOrder.printType === "offset"
+                            ? labelFor("work_tool", "plate")
+                            : labelFor("entity", "print_tool")}
                         </td>
                         <td className="num">
-                          {line.unitPrice !== null
-                            ? formatAmount(line.unitPrice)
+                          {activeOrder.printType !== "offset" &&
+                          activeOrder.tool.cylinderQuantity > 0
+                            ? `${formatNumber(activeOrder.tool.cylinderQuantity)} trục`
                             : "—"}
                         </td>
-                        <td
-                          className="num"
-                          data-testid={`sales-line-amount-${line.id}`}
-                        >
-                          {formatAmount(line.lineAmount)}
+                        <td className="num">
+                          {activeOrder.printType !== "offset" &&
+                          activeOrder.tool.cylinderUnitPrice > 0
+                            ? formatAmount(activeOrder.tool.cylinderUnitPrice)
+                            : "—"}
+                        </td>
+                        <td className="num">
+                          {formatAmount(activeOrder.toolAmount)}
                         </td>
                       </tr>
-                    </Fragment>
-                  ))}
-                  {activeOrder.toolAmount > 0 ? (
-                    <tr
-                      className="order-line--tool"
-                      data-testid="sales-view-tool-row"
-                    >
-                      <td className="order-line__name">
-                        {activeOrder.printType === "offset"
-                          ? labelFor("work_tool", "plate")
-                          : labelFor("entity", "print_tool")}
-                      </td>
-                      <td className="num">
-                        {activeOrder.printType !== "offset" &&
-                        activeOrder.tool.cylinderQuantity > 0
-                          ? `${formatNumber(activeOrder.tool.cylinderQuantity)} trục`
-                          : "—"}
-                      </td>
-                      <td className="num">
-                        {activeOrder.printType !== "offset" &&
-                        activeOrder.tool.cylinderUnitPrice > 0
-                          ? formatAmount(activeOrder.tool.cylinderUnitPrice)
-                          : "—"}
-                      </td>
-                      <td className="num">
-                        {formatAmount(activeOrder.toolAmount)}
-                      </td>
-                    </tr>
-                  ) : null}
-                </tbody>
-              </table>
+                    ) : null}
+                  </tbody>
+                </table>
 
-              <ToolChargeDrawer
-                order={activeOrder}
-                workspace={activeWorkspace}
-                pending={pending}
-              />
+                <ToolChargeDrawer
+                  order={activeOrder}
+                  workspace={activeWorkspace}
+                  pending={pending}
+                />
 
-              <div className="order-summary">
-                {activeOrder.printed ? (
-                  <div className="sales-design-col">
-                    <DesignUploadFrame
-                      key={activeOrder.id}
-                      designFileKey={activeOrder.designFileKey}
-                      editable={activeDesignEditable}
-                      uploading={uploadingDesign}
-                      uploadError={uploadDesignError}
-                      disabled={pending}
-                      onFile={(file) => {
-                        void handleViewDesignFile(file);
-                      }}
-                      onZoom={(key) => setZoomKey(key)}
-                    />
-                  </div>
-                ) : (
-                  <div />
-                )}
+                <div className="order-summary">
+                  {activeOrder.printed ? (
+                    <div className="sales-design-col">
+                      <DesignUploadFrame
+                        key={activeOrder.id}
+                        designFileKey={activeOrder.designFileKey}
+                        editable={activeDesignEditable}
+                        uploading={uploadingDesign}
+                        uploadError={uploadDesignError}
+                        disabled={pending}
+                        onFile={(file) => {
+                          void handleViewDesignFile(file);
+                        }}
+                        onZoom={(key) => setZoomKey(key)}
+                      />
+                    </div>
+                  ) : (
+                    <div />
+                  )}
 
-                <div className="order-pay">
-                  {drawerMoney(activeOrder).map((line) => (
-                    <Fragment key={line.label}>
-                      <span
-                        className={
-                          canCollectActive &&
-                          line.testId === "sales-money-receivable"
-                            ? "order-pay__label sales-due-label"
-                            : line.strong
-                              ? "order-pay__label order-pay__total"
-                              : "order-pay__label"
-                        }
-                      >
-                        {canCollectActive &&
-                        line.testId === "sales-money-receivable" ? (
-                          <button
-                            type="button"
-                            data-testid="sales-collect-toggle"
-                            className={`sales-collect-toggle${receiptOpen ? " is-open" : ""}`}
-                            onClick={() =>
-                              setReceiptToggle({
-                                orderId: activeOrder.id,
-                                open: !receiptOpen,
-                              })
-                            }
-                          >
-                            {receiptOpen ? "− Thu tiền" : "+ Thu tiền"}
-                          </button>
+                  <div className="order-pay">
+                    {drawerMoney(activeOrder).map((line) => (
+                      <Fragment key={line.label}>
+                        <span
+                          className={
+                            canCollectActive &&
+                            line.testId === "sales-money-receivable"
+                              ? "order-pay__label sales-due-label"
+                              : line.strong
+                                ? "order-pay__label order-pay__total"
+                                : "order-pay__label"
+                          }
+                        >
+                          {canCollectActive &&
+                          line.testId === "sales-money-receivable" ? (
+                            <button
+                              type="button"
+                              data-testid="sales-collect-toggle"
+                              className={`sales-collect-toggle${receiptOpen ? " is-open" : ""}`}
+                              onClick={() =>
+                                setReceiptToggle({
+                                  orderId: activeOrder.id,
+                                  open: !receiptOpen,
+                                })
+                              }
+                            >
+                              {receiptOpen ? "− Thu tiền" : "+ Thu tiền"}
+                            </button>
+                          ) : null}
+                          {line.label}
+                        </span>
+                        <span
+                          data-testid={line.testId}
+                          className={
+                            line.strong ? "num order-pay__total" : "num"
+                          }
+                        >
+                          {line.value}
+                        </span>
+                        {line.underline ? (
+                          <div className="order-pay__rule" />
                         ) : null}
-                        {line.label}
-                      </span>
-                      <span
-                        data-testid={line.testId}
-                        className={line.strong ? "num order-pay__total" : "num"}
-                      >
-                        {line.value}
-                      </span>
-                      {line.underline ? (
-                        <div className="order-pay__rule" />
-                      ) : null}
-                    </Fragment>
-                  ))}
+                      </Fragment>
+                    ))}
+                  </div>
                 </div>
+
+                <OrderWorkspacePanel
+                  key={`${activeOrder.id}:${activeOrder.state}:${activeOrder.orderPaid}:${activeOrder.orderReceivable}`}
+                  order={activeOrder}
+                  workspace={activeWorkspace}
+                  subView={subView}
+                  receiptOpen={receiptOpen}
+                  pending={pending}
+                  onSubView={setSubView}
+                />
+
+                {activeOrder.note ? (
+                  <div
+                    className="order-note-inline"
+                    data-testid="sales-order-note"
+                  >
+                    <strong>Ghi chú:</strong>
+                    <span>{activeOrder.note}</span>
+                  </div>
+                ) : null}
+
+                <details className="sales-details">
+                  <summary className="sales-details__title">
+                    Lịch sử sửa ({activeHistory.length})
+                  </summary>
+                  <ChangeLog history={activeHistory} />
+                </details>
               </div>
 
-              <OrderWorkspacePanel
-                key={`${activeOrder.id}:${activeOrder.state}:${activeOrder.orderPaid}:${activeOrder.orderReceivable}`}
+              <OrderActions
                 order={activeOrder}
-                workspace={activeWorkspace}
-                subView={subView}
-                receiptOpen={receiptOpen}
+                actions={actions}
                 pending={pending}
-                onSubView={setSubView}
+                confirmPending={confirmPending}
+                onEdit={() => {
+                  setEditDraft(draftFromOrder(activeOrder));
+                  setDrawer({ kind: "edit", orderId: activeOrder.id });
+                }}
+                onPrintContract={
+                  activeOrder.state !== "cancel"
+                    ? () => {
+                        void pdfPreview.open(
+                          orderSheetPdfSpec("contract", activeOrder),
+                        );
+                      }
+                    : undefined
+                }
+                onPrintPaymentRequest={
+                  activeOrder.state === "sale" &&
+                  activeOrder.orderReceivable > 0
+                    ? () => {
+                        void pdfPreview.open(
+                          orderSheetPdfSpec("payment_request", activeOrder),
+                        );
+                      }
+                    : undefined
+                }
               />
-
-              {activeOrder.note ? (
-                <div
-                  className="order-note-inline"
-                  data-testid="sales-order-note"
-                >
-                  <strong>Ghi chú:</strong>
-                  <span>{activeOrder.note}</span>
-                </div>
-              ) : null}
-
-              <details className="sales-details">
-                <summary className="sales-details__title">
-                  Lịch sử sửa ({activeHistory.length})
-                </summary>
-                <ChangeLog history={activeHistory} />
-              </details>
             </div>
-
-            <OrderActions
-              order={activeOrder}
-              actions={actions}
-              pending={pending}
-              confirmPending={confirmPending}
-              onEdit={() => {
-                setEditDraft(draftFromOrder(activeOrder));
-                setDrawer({ kind: "edit", orderId: activeOrder.id });
-              }}
-              onPrintContract={
-                activeOrder.state !== "cancel"
-                  ? () => {
-                      void pdfPreview.open(
-                        orderSheetPdfSpec("contract", activeOrder),
-                      );
-                    }
-                  : undefined
-              }
-              onPrintPaymentRequest={
-                activeOrder.state === "sale" && activeOrder.orderReceivable > 0
-                  ? () => {
-                      void pdfPreview.open(
-                        orderSheetPdfSpec("payment_request", activeOrder),
-                      );
-                    }
-                  : undefined
-              }
-            />
-          </div>
+          )
         ) : null}
       </Drawer>
 

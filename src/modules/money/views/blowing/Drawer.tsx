@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { Form } from "react-router";
 
-import { Drawer, SmartDate, pillClassName } from "../../../platform/public.ts";
+import {
+  Drawer,
+  SmartDate,
+  pillClassName,
+  useIsMobile,
+} from "../../../platform/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import type { MoneyCommand } from "../commands.ts";
 import type { ResolvedBlowingFocus } from "../lens.ts";
@@ -22,6 +27,7 @@ export function BlowingDrawer({
   onClose: () => void;
 }) {
   const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const isMobile = useIsMobile();
   const cancel = focus.actions.find((action) => action.type === "cancel");
   const postAction = focus.actions.find((action) => action.type === "post");
   const title =
@@ -71,7 +77,8 @@ export function BlowingDrawer({
             </p>
           )}
         </div>
-        {cancel === undefined && postAction === undefined ? null : (
+        {isMobile ||
+        (cancel === undefined && postAction === undefined) ? null : (
           <div className="drawer-footer">
             {confirmingCancel && cancel !== undefined ? (
               <CancelBar

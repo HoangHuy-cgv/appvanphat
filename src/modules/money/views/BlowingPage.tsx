@@ -9,7 +9,7 @@ import {
 
 import { ScreenRefusal } from "../../access/public.ts";
 import { labelFor } from "../../../labels/index.ts";
-import { SearchField } from "../../platform/public.ts";
+import { SearchField, useIsMobile } from "../../platform/public.ts";
 import { composeContext } from "./commands.ts";
 import { BlowingDrawer } from "./blowing/Drawer.tsx";
 import { BlowingExport, BlowingTable } from "./blowing/Table.tsx";
@@ -101,6 +101,7 @@ export default function BlowingPage({
   const [statusFilter, setStatusFilter] = useState<
     "posted" | "unapproved" | null
   >(null);
+  const isMobile = useIsMobile();
 
   if (desk.screen === "refused") {
     return <ScreenRefusal screen="blowing" />;
@@ -343,23 +344,27 @@ export default function BlowingPage({
               query={query}
               onQuery={setQuery}
             />
-            <button
-              type="button"
-              className="button button--primary"
-              data-testid="blowing-open-compose"
-              onClick={handleOpenCompose}
-            >
-              {labelFor("action", "create_voucher")}
-            </button>
-            <button
-              type="button"
-              className="button button--secondary"
-              data-testid="blowing-open-close"
-              onClick={() => handlePanel("close")}
-            >
-              {labelFor("action", "close_blowing_month")}
-            </button>
-            <BlowingExport rows={visibleRows} query={query} />
+            {!isMobile ? (
+              <>
+                <button
+                  type="button"
+                  className="button button--primary"
+                  data-testid="blowing-open-compose"
+                  onClick={handleOpenCompose}
+                >
+                  {labelFor("action", "create_voucher")}
+                </button>
+                <button
+                  type="button"
+                  className="button button--secondary"
+                  data-testid="blowing-open-close"
+                  onClick={() => handlePanel("close")}
+                >
+                  {labelFor("action", "close_blowing_month")}
+                </button>
+                <BlowingExport rows={visibleRows} query={query} />
+              </>
+            ) : null}
           </div>
         </div>
       ) : (
@@ -441,29 +446,33 @@ export default function BlowingPage({
                 Tuệ Nhi
               </button>
             </div>
-            <button
-              type="button"
-              className="button button--primary"
-              data-testid="blowing-open-compose-doc"
-              onClick={() =>
-                handlePanel(
-                  docTab === "purchase"
-                    ? "purchase"
-                    : docTab === "output"
-                      ? "output"
-                      : "sale",
-                )
-              }
-            >
-              Tạo chứng từ
-            </button>
-            <BlowingDocumentsExport
-              outputs={desk.outputs}
-              sales={visibleSales}
-              trades={visibleTrades}
-              docTab={docTab}
-              query={query}
-            />
+            {!isMobile ? (
+              <>
+                <button
+                  type="button"
+                  className="button button--primary"
+                  data-testid="blowing-open-compose-doc"
+                  onClick={() =>
+                    handlePanel(
+                      docTab === "purchase"
+                        ? "purchase"
+                        : docTab === "output"
+                          ? "output"
+                          : "sale",
+                    )
+                  }
+                >
+                  Tạo chứng từ
+                </button>
+                <BlowingDocumentsExport
+                  outputs={desk.outputs}
+                  sales={visibleSales}
+                  trades={visibleTrades}
+                  docTab={docTab}
+                  query={query}
+                />
+              </>
+            ) : null}
           </div>
         </div>
       )}
@@ -543,7 +552,7 @@ export default function BlowingPage({
           onClose={handleCloseDrawer}
         />
       ) : null}
-      {resolved.focus.mode === "compose" ? (
+      {!isMobile && resolved.focus.mode === "compose" ? (
         <ComposeForm
           document={resolved.focus.document}
           ctx={composeContext(desk)}
@@ -584,7 +593,8 @@ export default function BlowingPage({
           onClose={handleCloseDrawer}
         />
       ) : null}
-      {panel === "sale" || panel === "purchase" || panel === "output" ? (
+      {!isMobile &&
+      (panel === "sale" || panel === "purchase" || panel === "output") ? (
         <BlowingDocumentDrawer
           kind={panel}
           materials={desk.materials}
@@ -595,7 +605,7 @@ export default function BlowingPage({
           onClose={handleCloseDrawer}
         />
       ) : null}
-      {panel === "close" ? (
+      {!isMobile && panel === "close" ? (
         <CloseMonthForm
           month={resolved.month}
           revenue={resolved.totals.revenue}

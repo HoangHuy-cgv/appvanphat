@@ -4,6 +4,14 @@ import "./public.css";
 
 export const routes: RouteObject[] = [
   {
+    path: "money/approve",
+    lazy: () =>
+      import("./views/ApprovePage.tsx").then((module) => ({
+        Component: module.default,
+        loader: module.approveLoader,
+      })),
+  },
+  {
     path: "money",
     lazy: () =>
       Promise.all([

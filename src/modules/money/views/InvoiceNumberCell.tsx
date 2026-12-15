@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { labelFor } from "../../../labels/index.ts";
+import { useIsMobile } from "../../platform/public.ts";
 
 export function InvoiceNumberCell({
   id,
@@ -21,6 +22,7 @@ export function InvoiceNumberCell({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(invoiceNumber ?? "");
   const closedRef = useRef(false);
+  const isMobile = useIsMobile();
 
   function commit() {
     if (closedRef.current) return;
@@ -32,6 +34,22 @@ export function InvoiceNumberCell({
     if (nextInvoiced !== invoiced || nextNumber !== (invoiceNumber ?? null)) {
       onSave(nextInvoiced, nextNumber);
     }
+  }
+
+  if (isMobile) {
+    const hasNumber = invoiceNumber !== null && invoiceNumber !== "";
+    return (
+      <span
+        className={
+          hasNumber ? "invoice-chip invoice-chip--filled" : "invoice-chip"
+        }
+        data-testid={`${testIdPrefix}-${id}`}
+      >
+        <span className="invoice-chip__text">
+          {hasNumber ? invoiceNumber : emptyLabel}
+        </span>
+      </span>
+    );
   }
 
   if (editing) {

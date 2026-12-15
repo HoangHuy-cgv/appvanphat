@@ -35,6 +35,7 @@ export {
   type PayableDocument,
   type PayablePartner,
   ordersForPartner,
+  pendingPaymentVouchers,
   postedAmount,
   type ReceivableLine,
   receivableLines,

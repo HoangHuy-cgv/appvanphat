@@ -60,6 +60,7 @@ settled for an upcoming screen.
 | `job_card_state`       | job card states                         | §2.3                                                         | shipped |
 | `invoice`              | issued and received invoice status      | §10                                                          | shipped |
 | `location`             | cylinder locations                      | §12                                                          | shipped |
+| `mobile`               | mobile shell and floor labels           | §32; phone-only shell, Director approval, and floor actions  | shipped |
 | `material_group`       | material groups                         | §24                                                          | shipped |
 | `money`                | computed order amounts                  | §10                                                          | shipped |
 | `order_type`           | order types                             | §8                                                           | shipped |
@@ -1427,3 +1428,34 @@ State labels stay in §2.3 and the refusal labels in §25.
 | `delivery_block/silk_job_pending`    | Chặn giao · Chờ in lụa   | A silk print job line of the order is unreturned.                         |
 | `delivery_block/accessories_pending` | Chặn giao · Chờ phụ kiện | An accessory step on the line is not done.                                |
 | `delivery_block/work_order_open`     | Chặn giao · Chờ lệnh SX  | A `prepaid` or `postpaid` line still has a work order that is not done.   |
+
+## 32. Mobile Director-first shell
+
+The phone-only shell (`<= 768px`): Overview, Director expense approval, and the streamlined production floor. Desktop (`> 768px`) keeps its existing screens and controls.
+
+| Code                        | Label                                                                 | Meaning                                                                                  |
+| :-------------------------- | :-------------------------------------------------------------------- | :--------------------------------------------------------------------------------------- |
+| `mobile/overview`           | Tổng quan                                                             | The mobile bottom-nav first tab and Overview page title.                                 |
+| `mobile/approve_expense`    | Duyệt chi                                                             | The mobile bottom-nav tab, page title, and approve button for Director expense approval. |
+| `mobile/more`               | Xem thêm                                                              | The mobile bottom-nav tab and read-only screen directory.                                |
+| `mobile/read_only_banner`   | Chỉ xem trên điện thoại — thao tác thay đổi dữ liệu làm trên máy tính | The subtle read-only notice on the mobile directory and locked screens.                  |
+| `mobile/pending_expense`    | phiếu chi chờ duyệt                                                   | The pending `PC` count phrase on the Director Overview banner.                           |
+| `mobile/no_pending_expense` | Không có phiếu chi chờ duyệt                                          | The green strip on Overview when no unapproved `PC` remains.                             |
+| `mobile/total`              | Tổng                                                                  | The prefix before the pending `PC` amount total on Overview.                             |
+| `mobile/money_debts`        | Tiền & Công nợ                                                        | The Overview 2×2 money and debt KPI section title.                                       |
+| `mobile/workshop_today`     | Nhịp xưởng hôm nay                                                    | The Overview order and production count section title.                                   |
+| `mobile/attention`          | Cần để ý                                                              | The Overview actionable-alert section title.                                             |
+| `mobile/no_attention`       | Không có việc cần chú ý                                               | The Overview empty state when there is no paused job or delivered-unpaid order.          |
+| `mobile/running`            | Đang chạy                                                             | The Overview production count for active stage cards.                                    |
+| `mobile/claim_job`          | Nhận việc                                                             | The mobile production-floor claim button.                                                |
+| `mobile/report_output`      | Báo sản lượng                                                         | The mobile production-floor button that opens the output sheet.                          |
+| `mobile/admin_on_desktop`   | Thao tác quản lý làm trên máy tính                                    | The note on the mobile production floor explaining admin actions stay on Desktop.        |
+| `mobile/reject_action`      | Từ chối                                                               | The mobile approval detail button that reveals the mandatory rejection reason.           |
+| `mobile/confirm_reject`     | Xác nhận từ chối                                                      | The confirm button that cancels an unapproved `PC` with its rejection reason.            |
+| `mobile/empty_approvals`    | Không còn phiếu chi chờ duyệt                                         | The empty state on the mobile approval queue once every pending `PC` is cleared.         |
+| `mobile/back`               | ← Quay lại                                                            | The back control from an approval detail to the queue.                                   |
+| `field/creator`             | Người tạo                                                             | The creator name field on the mobile approval detail.                                    |
+| `field/recipient`           | Đối tượng                                                             | The recipient or subject field on the mobile approval detail.                            |
+| `field/scrap_kind`          | Loại phế liệu                                                         | The scrap kind select label on the mobile production output sheet.                       |
+| `field/general_note`        | Ghi chú                                                               | The generic note label on the mobile approval and order detail cards.                    |
+| `mobile/nav_label`          | Điều hướng di động                                                    | The accessible label for the mobile bottom navigation bar.                               |

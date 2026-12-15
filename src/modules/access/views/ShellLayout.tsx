@@ -9,24 +9,39 @@ import {
   useLocation,
 } from "react-router";
 
-import { apiFetch } from "../../platform/public.ts";
+import { apiFetch, readJson, useIsMobile } from "../../platform/public.ts";
 import { labelFor } from "../../../labels/index.ts";
 
 import { ScreenIcon, SignOutIcon } from "./icons.tsx";
 import { LABEL, SCREEN_LABEL } from "./labels.ts";
 import { clearMeCache, readMe } from "./me-cache.ts";
 import { SCREEN_PATH } from "./screens.ts";
+import type { Me } from "./me.ts";
+import { mobileTabsFor } from "../model/mobile-tabs.ts";
+
+export type { Me } from "./me.ts";
 
 function topbarTitle(pathname: string): string {
+  if (pathname === "/overview") return labelFor("mobile", "overview");
+  if (pathname === "/money/approve")
+    return labelFor("mobile", "approve_expense");
+  if (pathname === "/more") return labelFor("mobile", "more");
   if (pathname.startsWith("/blowing-documents")) return "Chứng từ";
   if (pathname.startsWith("/blowing-inventory")) return "Kho máy thổi";
   return labelFor("accounting_unit", "van_phat");
 }
 
-export type { Me } from "./me.ts";
+export type ShellLoaderData = Me & { pendingApprovalCount?: number };
 
-export async function shellLoader() {
-  return readMe();
+export async function shellLoader(): Promise<ShellLoaderData> {
+  const me = await readMe();
+  if (me.employee.role !== "director" || typeof window === "undefined")
+    return me;
+  const response = await apiFetch("/api/money/approval-queue");
+  if (!response.ok) return me;
+  const body = await readJson<{ count?: number }>(response);
+  const count = typeof body.count === "number" ? body.count : 0;
+  return count > 0 ? { ...me, pendingApprovalCount: count } : me;
 }
 
 export async function signOutAction() {
@@ -39,7 +54,10 @@ export async function signOutAction() {
 }
 
 export default function ShellLayout() {
-  const me = useLoaderData<typeof shellLoader>();
+  const shellData = useLoaderData<typeof shellLoader>();
+  const me: Me = shellData;
+  const pendingApprovalCount = shellData.pendingApprovalCount ?? 0;
+  const isMobile = useIsMobile();
   const { pathname } = useLocation();
   const [navOpen, setNavOpen] = useState(false);
   const currentScreen = me.screens.find((screen) => {
@@ -50,9 +68,15 @@ export default function ShellLayout() {
     );
   });
   const title =
-    currentScreen === undefined
-      ? topbarTitle(pathname)
-      : SCREEN_LABEL[currentScreen];
+    pathname === "/overview"
+      ? labelFor("mobile", "overview")
+      : pathname === "/money/approve"
+        ? labelFor("mobile", "approve_expense")
+        : pathname === "/more"
+          ? labelFor("mobile", "more")
+          : currentScreen === undefined
+            ? topbarTitle(pathname)
+            : SCREEN_LABEL[currentScreen];
   return (
     <div
       className="shell"
@@ -212,6 +236,89 @@ export default function ShellLayout() {
       <main id="main-content" tabIndex={-1} className="shell__main">
         <Outlet context={me} />
       </main>
+      {isMobile ? (
+        <MobileBottomNav me={me} pendingApprovalCount={pendingApprovalCount} />
+      ) : null}
     </div>
+  );
+}
+
+function MobileBottomNav({
+  me,
+  pendingApprovalCount,
+}: {
+  me: Me;
+  pendingApprovalCount: number;
+}) {
+  const tabs = mobileTabsFor(me.employee.role, me.screens);
+  const linkClass = ({ isActive }: { isActive: boolean }) =>
+    isActive ? "mobile-bottom-nav__link is-active" : "mobile-bottom-nav__link";
+  return (
+    <nav
+      className="mobile-bottom-nav"
+      aria-label={labelFor("mobile", "nav_label")}
+      data-testid="mobile-bottom-nav"
+    >
+      {tabs.map((tab) => {
+        if (tab === "overview") {
+          return (
+            <NavLink
+              key={tab}
+              to="/overview"
+              end
+              className={linkClass}
+              data-testid="mobile-nav-overview"
+            >
+              <span>{labelFor("mobile", "overview")}</span>
+            </NavLink>
+          );
+        }
+        if (tab === "approve") {
+          return (
+            <NavLink
+              key={tab}
+              to="/money/approve"
+              end
+              className={linkClass}
+              data-testid="mobile-nav-approve"
+            >
+              <span>{labelFor("mobile", "approve_expense")}</span>
+              {pendingApprovalCount > 0 ? (
+                <span
+                  className="mobile-bottom-nav__badge"
+                  data-testid="mobile-nav-approve-count"
+                >
+                  {pendingApprovalCount}
+                </span>
+              ) : null}
+            </NavLink>
+          );
+        }
+        if (tab === "production") {
+          return (
+            <NavLink
+              key={tab}
+              to="/production"
+              end
+              className={linkClass}
+              data-testid="mobile-nav-production"
+            >
+              <span>{labelFor("screen", "production")}</span>
+            </NavLink>
+          );
+        }
+        return (
+          <NavLink
+            key={tab}
+            to="/more"
+            end
+            className={linkClass}
+            data-testid="mobile-nav-more"
+          >
+            <span>{labelFor("mobile", "more")}</span>
+          </NavLink>
+        );
+      })}
+    </nav>
   );
 }

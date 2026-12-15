@@ -1,3 +1,5 @@
+export { FACE_LABEL, placeOrder } from "./views/frame.ts";
+export type { SalesScreenBody } from "./views/types.ts";
 export {
   orderSummary,
   externalProductName,

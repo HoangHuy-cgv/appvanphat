@@ -15,6 +15,7 @@ import {
   parseGroupedInput,
   SmartDate,
   tryReadJson,
+  useIsMobile,
   useTablePage,
   pillClassName,
 } from "../../platform/public.ts";
@@ -76,6 +77,7 @@ export function ScrapSalePanel({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const isMobile = useIsMobile();
 
   const view = sales.find((entry) => entry.id === viewId) ?? null;
   const page = useTablePage(sales.length, `scrap:${defaultWarehouse}`);
@@ -186,7 +188,7 @@ export function ScrapSalePanel({
               {labelFor("field", "scrap_sale")}
             </button>
           ) : null}
-          <ScrapSaleExport sales={sales} />
+          {isMobile ? null : <ScrapSaleExport sales={sales} />}
         </div>
       )}
       <CatalogTable
@@ -474,7 +476,7 @@ export function ScrapSalePanel({
                     </div>
                   )}
                 </dl>
-                {view.state === "posted" ? (
+                {view.state === "posted" && !isMobile ? (
                   confirmingCancel ? (
                     <div className="drawer-form__body">
                       <label className="inline-row">

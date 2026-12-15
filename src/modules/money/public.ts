@@ -1,4 +1,5 @@
 export { summarizeBlowing } from "./model/blowing.ts";
+export type { PendingPaymentVoucher } from "./service/approval-queue.ts";
 export { groupReceivables } from "./service/receivables.ts";
 export {
   parseFilmSaleAllocations,
