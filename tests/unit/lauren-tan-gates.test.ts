@@ -40,10 +40,11 @@ describe("Lauren Tan order 1-3 gates", () => {
     expect(freshness).toContain("covered files match recorded baseline");
   });
 
-  it("TLA workflow is scheduled, not a PR gate", () => {
+  it("TLA workflow is scheduled and path-scoped for TLA PRs", () => {
     const yml = read(".github/workflows/tla.yml");
     expect(yml).toContain("schedule:");
-    expect(yml).not.toContain("pull_request");
+    expect(yml).toContain("pull_request:");
+    expect(yml).toContain("paths:");
     expect(yml).toContain("--run-tlc");
   });
 

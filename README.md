@@ -10,7 +10,7 @@ What ships is proved by targeted Playwright specs in `tests/e2e/`. Production de
 |                  |                                                                                                                |
 | :--------------- | :------------------------------------------------------------------------------------------------------------- |
 | Business         | Bao Bì Vạn Phát, flexible packaging: laminated pouches and rolls, single-film pouches, stocked laundry pouches |
-| Devices          | desktop web for all five roles (`1920×1080` primary) plus a proved `390px` mobile path                         |
+| Devices          | desktop web for all four roles (`1920×1080` primary) plus a proved `390px` mobile path                         |
 | Baseline studied | `frappe/erpnext` v16 + `frappe/frappe` v16, vocabulary and document shape only                                 |
 | Policy           | Dune: one directory per feature, rules enforced by checks where a check exists; review holds judgment          |
 | Accounting       | statutory books stay outside; the data is shaped so they can be produced later                                 |

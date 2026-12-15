@@ -25,8 +25,10 @@ Re-verify with that call before promising anything about merge safety.
 
 ## Scheduled and coverage gates
 
-- `check` also runs `scripts/check-secrets.mjs`, `scripts/check-tla-freshness.mjs`, and vitest coverage thresholds from `vitest.config.ts`.
-- `.github/workflows/tla.yml` (weekly + manual) runs guarded TLC configs; it is not a PR gate.
+- `check` also runs `scripts/check-secrets.mjs`, `scripts/check-tla-freshness.mjs`, `scripts/check-doc-links.mjs`, and vitest coverage thresholds from `vitest.config.ts`.
+- `scripts/check.mjs` runs `binding types` first, then the parallel batch (including `build`), and only then `unit tests`. Unit tests get `CHECK_FULL=1`, so `tests/unit/bundle-splitting.test.ts` and `tests/unit/prod-no-dev-session.test.ts` fail loudly instead of skipping when the built client assets under `.cloudflare/output/*/workers/default/assets` are missing. Standalone targeted `vitest run <other-test>` locally stays usable without a build.
+- `.github/workflows/tla.yml` runs guarded TLC configs weekly, on manual dispatch, and on pull requests whose paths touch any file in `COVERED_FILES` or `MODEL_DIRS` of `scripts/check-tla-freshness.mjs` (plus the freshness script and hash files). PRs outside those paths spend no TLC minutes.
+- `scripts/check-doc-links.mjs` (also in `--docs-only`) rejects broken relative `.md` links across the repo.
 - Playwright `mobile-390` project runs `tests/e2e/mobile-smoke.spec.ts`.
 
 ## For agents

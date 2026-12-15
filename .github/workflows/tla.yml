@@ -1,6 +1,31 @@
 name: tla
 
 on:
+  pull_request:
+    paths:
+      - "docs/business/flow.md"
+      - "docs/business/money.md"
+      - "docs/business/supply.md"
+      - "src/modules/cash/service/vouchers.ts"
+      - "src/modules/money/service/blowing-close.ts"
+      - "src/modules/money/service/refund-credit.ts"
+      - "src/modules/money/service/refunds.ts"
+      - "src/modules/money/service/voucher-draft-update.ts"
+      - "src/modules/money/service/voucher-lifecycle.ts"
+      - "src/modules/money/service/voucher-posted-allocation.ts"
+      - "src/modules/production/service/close.ts"
+      - "src/modules/production/service/orders.ts"
+      - "src/modules/production/service/stages.ts"
+      - "src/modules/sales/model/delivery.ts"
+      - "src/modules/sales/model/order.ts"
+      - "src/modules/sales/service/cancel.ts"
+      - "src/modules/sales/service/deliveries.ts"
+      - "src/modules/supply/service/stock.ts"
+      - "specs/tla/cash-voucher-invariants/**"
+      - "specs/tla/order-production-delivery-invariants/model/**"
+      - "scripts/check-tla-freshness.mjs"
+      - "scripts/tla-model-hashes.json"
+      - "scripts/covered-code-hashes.json"
   schedule:
     - cron: "17 3 * * 1"
   workflow_dispatch:
