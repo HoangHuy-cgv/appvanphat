@@ -223,8 +223,8 @@
 
 .order-pay-sheet {
   display: grid;
-  grid-template-columns: 120px minmax(0, 1fr);
-  column-gap: 16px;
+  grid-template-columns: 142px minmax(0, 1fr);
+  column-gap: 20px;
   row-gap: 4px;
   align-items: stretch;
 }
@@ -552,6 +552,18 @@
   min-width: 0;
 }
 
+.order-pay-sheet .order-design-box {
+  align-self: stretch;
+  min-height: 0;
+  width: 100%;
+  max-width: 142px;
+}
+
+.order-pay-sheet .order-design-box .design-upload {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
 .sales-design-col {
   position: relative;
   display: flex;
@@ -601,7 +613,9 @@
 }
 
 .order-pay-sheet .design-frame {
-  min-height: 84px;
+  flex: 1 1 auto;
+  min-height: 148px;
+  height: auto;
 }
 
 .design-frame.is-clickable {
@@ -650,7 +664,7 @@
 }
 
 .order-pay-sheet .design-frame__preview img {
-  max-height: 92px;
+  max-height: 100%;
 }
 
 .design-frame__glyph {
@@ -1729,6 +1743,10 @@
   .order-pay-sheet .order-thumb {
     width: 72px;
     grid-row: auto;
+    justify-self: start;
+  }
+
+  .order-pay-sheet .order-design-box {
     justify-self: start;
   }
 
