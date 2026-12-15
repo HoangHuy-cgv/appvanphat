@@ -9,6 +9,8 @@ import {
 import {
   ErrorBoundary,
   RouteErrorElement,
+  registerScreenPreloader,
+  shellShouldRevalidate,
 } from "../src/modules/platform/public.ts";
 
 import "../src/modules/platform/public.css";
@@ -34,6 +36,16 @@ const modules = await Promise.all(entryLoaders.map(([, load]) => load()));
 const shell = modules.find((module) => module.shell !== undefined)?.shell;
 if (shell === undefined) throw new Error("no module owns the shell route");
 
+const screenRoutes = modules.flatMap((module) => module.routes ?? []);
+const defaultScreenRoute = screenRoutes.find((route) => route.path === "sales");
+if (
+  defaultScreenRoute !== undefined &&
+  typeof defaultScreenRoute.lazy === "function"
+) {
+  const loadDefaultScreen = defaultScreenRoute.lazy;
+  registerScreenPreloader(() => loadDefaultScreen());
+}
+
 function RouteHydrateFallback() {
   return null;
 }
@@ -48,12 +60,9 @@ const router = createBrowserRouter([
     errorElement: <RouteErrorElement />,
     ...(shell.loader === undefined ? {} : { loader: shell.loader }),
     ...(shell.action === undefined ? {} : { action: shell.action }),
-    shouldRevalidate: ({ actionResult, defaultShouldRevalidate }) =>
-      (actionResult as { error?: string } | null)?.error === "offline"
-        ? false
-        : defaultShouldRevalidate,
+    shouldRevalidate: shellShouldRevalidate,
     HydrateFallback: RouteHydrateFallback,
-    children: modules.flatMap((module) => module.routes ?? []),
+    children: screenRoutes,
   },
 ]);
 

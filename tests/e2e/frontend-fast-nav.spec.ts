@@ -1,0 +1,107 @@
+import { expect, resetFixture, test } from "./fixture.ts";
+
+const DIRECTOR_PHONE = "0901000003";
+const TEMP_PASSWORD = "VanPhat!2026";
+const NEW_PASSWORD = "VanPhat!2026-doi";
+
+test(
+  "fast nav: one /api/access/me post-login, cached tab switch, no child mutation refetch",
+  { tag: ["@PERF"] },
+  async ({ page, request }) => {
+    test.setTimeout(60_000);
+    await resetFixture(request);
+
+    const meRequests: string[] = [];
+    const order: string[] = [];
+    page.on("request", (req) => {
+      const pathname = new URL(req.url()).pathname;
+      if (pathname === "/api/access/me") {
+        meRequests.push(req.method());
+        order.push("me");
+      }
+      if (pathname.includes("SalesPage")) order.push("sales-chunk");
+    });
+
+    try {
+      const preload = page.waitForRequest((req) =>
+        new URL(req.url()).pathname.includes("SalesPage"),
+      );
+      await page.goto("/sign-in");
+      await preload;
+
+      await page.locator("#phoneNumber").fill(DIRECTOR_PHONE);
+      await page.locator("#password").fill(TEMP_PASSWORD);
+      await page.locator('button[type="submit"]').click();
+      await expect(page).toHaveURL(/\/change-password$/);
+      await page.locator("#currentPassword").fill(TEMP_PASSWORD);
+      await page.locator("#newPassword").fill(NEW_PASSWORD);
+      await page.locator("#confirmPassword").fill(NEW_PASSWORD);
+      await page.locator('button[type="submit"]').click();
+      await expect(page).toHaveURL(/\/sales$/);
+      await expect(page.getByTestId("sales-title")).toBeVisible();
+      expect(order.indexOf("sales-chunk")).toBeGreaterThanOrEqual(0);
+      expect(order.indexOf("sales-chunk")).toBeLessThan(order.indexOf("me"));
+
+      await page.getByRole("button", { name: "Đăng xuất" }).click();
+      await expect(page).toHaveURL(/\/sign-in$/);
+
+      meRequests.length = 0;
+      await page.locator("#phoneNumber").fill(DIRECTOR_PHONE);
+      await page.locator("#password").fill(NEW_PASSWORD);
+      const [signedIn] = await Promise.all([
+        page.waitForResponse(
+          (response) =>
+            new URL(response.url()).pathname ===
+              "/api/auth/sign-in/phone-number" &&
+            response.request().method() === "POST",
+        ),
+        page.locator('button[type="submit"]').click(),
+      ]);
+      expect(signedIn.status()).toBe(200);
+      await expect(page).toHaveURL(/\/sales$/);
+      await expect(page.getByTestId("sales-title")).toBeVisible();
+      expect(meRequests).toEqual(["GET"]);
+
+      for (const [screen, path, marker] of [
+        ["production", "/production", "production-board"],
+        ["money", "/money", "money-title"],
+        ["inventory", "/inventory", "inventory-title"],
+        ["catalog", "/catalog", "catalog-title"],
+        ["sales", "/sales", "sales-title"],
+      ] as const) {
+        await page.locator(`aside.sidebar a[data-screen="${screen}"]`).click();
+        await expect(page).toHaveURL(new RegExp(`${path}$`));
+        await expect(page.getByTestId(marker)).toBeVisible();
+      }
+      expect(meRequests).toEqual(["GET"]);
+
+      await page.locator('aside.sidebar a[data-screen="catalog"]').click();
+      await expect(page).toHaveURL(/\/catalog$/);
+      await page.getByTestId("catalog-tab-employee").click();
+      const row = page
+        .getByTestId("employee-row")
+        .filter({ hasText: "0901000002" });
+      await expect(row).toBeVisible();
+      const [reset, reloaded] = await Promise.all([
+        page.waitForResponse(
+          (response) =>
+            /\/api\/access\/employees\/[^/]+\/reset-password$/.test(
+              new URL(response.url()).pathname,
+            ) && response.request().method() === "POST",
+        ),
+        page.waitForResponse(
+          (response) =>
+            new URL(response.url()).pathname === "/api/access/employees" &&
+            response.request().method() === "GET",
+        ),
+        row.getByTestId("reset-employee-password").click(),
+      ]);
+      expect(reset.status()).toBe(200);
+      expect(reloaded.status()).toBe(200);
+      await expect(page.getByTestId("temp-password")).toBeVisible();
+      expect(meRequests).toEqual(["GET"]);
+    } finally {
+      await resetFixture(request);
+    }
+  },
+);

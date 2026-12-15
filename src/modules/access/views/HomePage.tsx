@@ -1,20 +1,18 @@
-import { Navigate, useOutletContext } from "react-router";
+import { redirect, useOutletContext } from "react-router";
 
-import { SCREEN_PATH } from "./screens.ts";
+import { readMe } from "./me-cache.ts";
+import { defaultScreenPath } from "./screens.ts";
 import type { Me } from "./ShellLayout.tsx";
+
+export async function homeLoader() {
+  const me = await readMe();
+  const targetPath = defaultScreenPath(me);
+  if (targetPath !== undefined) throw redirect(targetPath);
+  return null;
+}
 
 export default function HomePage() {
   const me = useOutletContext<Me>();
-  const targetScreen = me.screens.includes("sales")
-    ? "sales"
-    : me.screens.find((screen) => SCREEN_PATH[screen] !== undefined);
-  const targetPath =
-    targetScreen !== undefined ? SCREEN_PATH[targetScreen] : undefined;
-
-  if (targetPath !== undefined) {
-    return <Navigate to={targetPath} replace />;
-  }
-
   return (
     <div className="page page--home">
       <header className="page__header">

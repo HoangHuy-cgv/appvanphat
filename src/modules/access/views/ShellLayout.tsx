@@ -8,26 +8,22 @@ import {
   useLoaderData,
 } from "react-router";
 
-import { apiFetch, readJson } from "../../platform/public.ts";
+import { apiFetch } from "../../platform/public.ts";
 import { labelFor } from "../../../labels/index.ts";
 
 import { ScreenIcon, SignOutIcon } from "./icons.tsx";
 import { LABEL, SCREEN_LABEL } from "./labels.ts";
+import { clearMeCache, readMe } from "./me-cache.ts";
 import { SCREEN_PATH } from "./screens.ts";
-
-import type { Me } from "./me.ts";
 
 export type { Me } from "./me.ts";
 
 export async function shellLoader() {
-  const response = await apiFetch("/api/access/me");
-  if (response.status === 401) throw redirect("/sign-in");
-  if (response.status === 409) throw redirect("/change-password");
-  if (!response.ok) throw new Response(null, { status: response.status });
-  return readJson<Me>(response);
+  return readMe();
 }
 
 export async function signOutAction() {
+  clearMeCache();
   await apiFetch("/api/auth/sign-out", {
     method: "POST",
     json: {},

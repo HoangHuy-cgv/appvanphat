@@ -47,6 +47,7 @@ export const E2E_SHARDS = [
     SPEC("concurrent-edit", 4.4),
     SPEC("first-sign-in", 2.6),
     SPEC("sign-in-lockout", 2.0),
+    SPEC("frontend-fast-nav", 5.0),
   ],
   [
     // Shard 3: measured 126.2s.

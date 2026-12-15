@@ -161,7 +161,18 @@ export { isOneOf, isRecord } from "./model/record.ts";
 export { MICROS, parseMicrosQuantity } from "./model/micros.ts";
 export { asArray, asInteger, asRecord } from "./model/codec.ts";
 export type { CodecFail } from "./model/codec.ts";
-export { apiFetch, readJson, tryReadJson } from "./views/read-json.ts";
+export {
+  apiAuthEpoch,
+  apiFetch,
+  apiTransport,
+  readJson,
+  tryReadJson,
+} from "./views/read-json.ts";
+export {
+  preloadDefaultScreen,
+  registerScreenPreloader,
+} from "./views/preload.ts";
+export { shellShouldRevalidate } from "./views/shell-revalidate.ts";
 export {
   listChanges,
   prepareChangeStatement,
