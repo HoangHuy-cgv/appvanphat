@@ -4,6 +4,7 @@ import type { SupplierKind } from "../../catalog/public.ts";
 import {
   ACCOUNTS,
   ACCOUNTING_UNITS,
+  cashbookNetFlow,
   categoryAccountCode,
   type AccountingUnit,
   type BlowingLine,
@@ -176,12 +177,8 @@ export function moneyKpiDisplayValues(board: MoneyBoard): {
   payable: string;
   accounts: string;
 } {
-  const cashbookFlow = board.vouchers.reduce((sum, row) => {
-    if (row.state !== "posted") return sum;
-    return sum + (row.kind === "receive" ? row.amount : -row.amount);
-  }, 0);
   return {
-    cashbook: formatDong(cashbookFlow),
+    cashbook: formatDong(cashbookNetFlow(board.vouchers)),
     receivable: formatDong(board.receivables.total),
     payable: formatDong(board.payables.total),
     accounts: formatDong(board.accounts.total),

@@ -128,39 +128,47 @@ export default function ApprovePage() {
             </p>
           ) : (
             <ul className="mobile-approve-list">
-              {data.vouchers.map((voucher) => (
-                <li key={voucher.id}>
-                  <button
-                    type="button"
-                    className="mobile-approve-card"
-                    data-testid={`approve-card-${voucher.id}`}
-                    onClick={() => openVoucher(voucher.id)}
-                  >
-                    <span className="mobile-approve-card__head">
-                      <span className="mobile-approve-card__code">
-                        {voucher.code}
+              {data.vouchers.map((voucher) => {
+                const subject = ledgerSubject(voucher);
+                const note = voucher.note?.trim() ?? "";
+                const showNote =
+                  note !== "" &&
+                  note.toLocaleLowerCase("vi") !==
+                    subject.trim().toLocaleLowerCase("vi");
+                return (
+                  <li key={voucher.id}>
+                    <button
+                      type="button"
+                      className="mobile-approve-card"
+                      data-testid={`approve-card-${voucher.id}`}
+                      onClick={() => openVoucher(voucher.id)}
+                    >
+                      <span className="mobile-approve-card__head">
+                        <span className="mobile-approve-card__code">
+                          {voucher.code}
+                        </span>
+                        <span className="mobile-approve-card__date">
+                          <SmartDate at={voucher.createdAt} />
+                        </span>
                       </span>
-                      <span className="mobile-approve-card__date">
-                        <SmartDate at={voucher.createdAt} />
+                      <span className="mobile-approve-card__amount num-tabular">
+                        {formatDong(voucher.amount)}
                       </span>
-                    </span>
-                    <span className="mobile-approve-card__amount num-tabular">
-                      {formatDong(voucher.amount)}
-                    </span>
-                    <span className="mobile-approve-card__subject">
-                      {ledgerSubject(voucher) || "—"}
-                    </span>
-                    <span className="mobile-approve-card__meta">
-                      {`${categoryLabel(voucher.category, voucher.kind)} · ${accountLabel(voucher.account)}`}
-                    </span>
-                    {voucher.note ? (
-                      <span className="mobile-approve-card__note">
-                        {voucher.note}
+                      <span className="mobile-approve-card__subject">
+                        {subject || "—"}
                       </span>
-                    ) : null}
-                  </button>
-                </li>
-              ))}
+                      <span className="mobile-approve-card__meta">
+                        {`${categoryLabel(voucher.category, voucher.kind)} · ${accountLabel(voucher.account)}`}
+                      </span>
+                      {showNote ? (
+                        <span className="mobile-approve-card__note">
+                          {voucher.note}
+                        </span>
+                      ) : null}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </>

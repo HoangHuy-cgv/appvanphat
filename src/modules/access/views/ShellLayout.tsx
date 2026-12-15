@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import {
   Form,
   Link,
@@ -9,7 +9,12 @@ import {
   useLocation,
 } from "react-router";
 
-import { apiFetch, readJson, useIsMobile } from "../../platform/public.ts";
+import {
+  apiFetch,
+  isMobileViewport,
+  readJson,
+  useIsMobile,
+} from "../../platform/public.ts";
 import { labelFor } from "../../../labels/index.ts";
 
 import { ScreenIcon, SignOutIcon } from "./icons.tsx";
@@ -33,19 +38,94 @@ function topbarTitle(pathname: string): string {
 
 export type ShellLoaderData = Me & { pendingApprovalCount?: number };
 
+const MOBILE_MEDIA_QUERY = "(max-width: 768px)";
+let loaderLoadedApprovalCount = false;
+let resizedApprovalCount: number | undefined;
+let approvalCountInFlight = false;
+const approvalListeners = new Set<() => void>();
+
+function notifyApprovalListeners(): void {
+  for (const listener of approvalListeners) listener();
+}
+
+function resetApprovalState(): void {
+  loaderLoadedApprovalCount = false;
+  resizedApprovalCount = undefined;
+  approvalCountInFlight = false;
+}
+
+function subscribeNoop(): () => void {
+  return () => undefined;
+}
+
+function subscribeDirectorResize(onChange: () => void): () => void {
+  approvalListeners.add(onChange);
+  const query =
+    typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia(MOBILE_MEDIA_QUERY)
+      : null;
+  const onMediaChange = (event: MediaQueryListEvent) => {
+    if (
+      !event.matches ||
+      loaderLoadedApprovalCount ||
+      resizedApprovalCount !== undefined ||
+      approvalCountInFlight
+    ) {
+      return;
+    }
+    approvalCountInFlight = true;
+    void readPendingApprovalCount()
+      .then((count) => {
+        if (count !== undefined) {
+          resizedApprovalCount = count;
+          notifyApprovalListeners();
+        }
+      })
+      .finally(() => {
+        approvalCountInFlight = false;
+      });
+  };
+  query?.addEventListener("change", onMediaChange);
+  return () => {
+    approvalListeners.delete(onChange);
+    query?.removeEventListener("change", onMediaChange);
+  };
+}
+
+function approvalSnapshot(): number | undefined {
+  return resizedApprovalCount;
+}
+
+function serverApprovalSnapshot(): number | undefined {
+  return undefined;
+}
+
+async function readPendingApprovalCount(): Promise<number | undefined> {
+  const response = await apiFetch("/api/money/approval-queue");
+  if (!response.ok) return undefined;
+  const body = await readJson<{ count?: number }>(response);
+  return typeof body.count === "number" ? body.count : 0;
+}
+
 export async function shellLoader(): Promise<ShellLoaderData> {
   const me = await readMe();
-  if (me.employee.role !== "director" || typeof window === "undefined")
+  if (me.employee.role !== "director" || !isMobileViewport()) {
+    resetApprovalState();
     return me;
-  const response = await apiFetch("/api/money/approval-queue");
-  if (!response.ok) return me;
-  const body = await readJson<{ count?: number }>(response);
-  const count = typeof body.count === "number" ? body.count : 0;
-  return count > 0 ? { ...me, pendingApprovalCount: count } : me;
+  }
+  const count = await readPendingApprovalCount();
+  if (count === undefined) {
+    resetApprovalState();
+    return me;
+  }
+  loaderLoadedApprovalCount = true;
+  resizedApprovalCount = undefined;
+  return { ...me, pendingApprovalCount: count };
 }
 
 export async function signOutAction() {
   clearMeCache();
+  resetApprovalState();
   await apiFetch("/api/auth/sign-out", {
     method: "POST",
     json: {},
@@ -56,8 +136,15 @@ export async function signOutAction() {
 export default function ShellLayout() {
   const shellData = useLoaderData<typeof shellLoader>();
   const me: Me = shellData;
-  const pendingApprovalCount = shellData.pendingApprovalCount ?? 0;
   const isMobile = useIsMobile();
+  const isDirector = me.employee.role === "director";
+  const resizedPendingCount = useSyncExternalStore(
+    isDirector ? subscribeDirectorResize : subscribeNoop,
+    approvalSnapshot,
+    serverApprovalSnapshot,
+  );
+  const pendingApprovalCount =
+    shellData.pendingApprovalCount ?? resizedPendingCount ?? 0;
   const { pathname } = useLocation();
   const [navOpen, setNavOpen] = useState(false);
   const currentScreen = me.screens.find((screen) => {

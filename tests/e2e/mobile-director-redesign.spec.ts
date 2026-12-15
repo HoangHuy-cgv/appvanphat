@@ -550,10 +550,28 @@ test(
       await expect(collectAttention).toContainText(`Khách thu ${stamp}`);
       await expect(collectAttention).toContainText("6.480.000");
       await expectNoOverflow(page, "overview 390");
+      const navSingleLine390 = await page.evaluate(() =>
+        Array.from(document.querySelectorAll(".mobile-bottom-nav__link")).map(
+          (link) => {
+            const label = link.querySelector("span");
+            return label ? label.getClientRects().length : 0;
+          },
+        ),
+      );
+      expect(navSingleLine390).toEqual([1, 1, 1, 1]);
       await shot(page, "after-mobile-overview-390.png");
 
       await page.setViewportSize({ width: 360, height: 800 });
       await expectNoOverflow(page, "overview 360");
+      const navSingleLine360 = await page.evaluate(() =>
+        Array.from(document.querySelectorAll(".mobile-bottom-nav__link")).map(
+          (link) => {
+            const label = link.querySelector("span");
+            return label ? label.getClientRects().length : 0;
+          },
+        ),
+      );
+      expect(navSingleLine360).toEqual([1, 1, 1, 1]);
       await page.setViewportSize({ width: 1280, height: 800 });
       await expect(page.getByTestId("mobile-bottom-nav")).toHaveCount(0);
       await page.setViewportSize({ width: 390, height: 844 });
@@ -590,9 +608,19 @@ test(
       await expect(page.getByTestId(`approve-card-${pc1.id}`)).toContainText(
         "150.000 đ",
       );
+      await expect(
+        page
+          .getByTestId(`approve-card-${pc1.id}`)
+          .locator(".mobile-approve-card__note"),
+      ).toHaveCount(0);
       await expect(page.getByTestId(`approve-card-${pc2.id}`)).toContainText(
         "250.000 đ",
       );
+      await expect(
+        page
+          .getByTestId(`approve-card-${pc2.id}`)
+          .locator(".mobile-approve-card__note"),
+      ).toHaveCount(0);
       await expect(page.getByText("Phiếu thu nháp kiểm tra")).toHaveCount(0);
       await expect(page.getByTestId("approve-empty")).toHaveCount(0);
       const queue = await api(page, "GET", "/api/money/approval-queue");
@@ -711,13 +739,29 @@ test(
       );
       await expect(
         page.getByTestId("production-stage-tab-laminate"),
-      ).toContainText("Ghép màng (m)");
+      ).toContainText("Ghép màng");
       await expect(page.getByTestId("production-stage-tab-cut")).toContainText(
-        "Cắt túi (túi)",
+        "Cắt túi",
       );
       await expect(
         page.getByTestId("production-stage-tab-accessories"),
-      ).toContainText("Phụ kiện (túi)");
+      ).toContainText("Phụ kiện");
+      const stageTabGaps390 = await page.evaluate(() =>
+        Array.from(
+          document.querySelectorAll(
+            ".production-mobile-stage-tabs .production-stage-tab",
+          ),
+        ).map((tab) => {
+          const label = tab
+            .querySelector(".production-stage-tab__label")
+            ?.getBoundingClientRect();
+          const count = tab
+            .querySelector(".production-stage-tab__count")
+            ?.getBoundingClientRect();
+          return label && count ? count.left - label.right : -1;
+        }),
+      );
+      expect(stageTabGaps390.every((gap) => gap >= 2)).toBe(true);
       await expect(page.getByTestId("production-create-open")).toHaveCount(0);
       await expect(page.getByTestId("production-search")).toHaveCount(0);
       await expect(
@@ -871,6 +915,22 @@ test(
 
       await page.setViewportSize({ width: 360, height: 800 });
       await expectNoOverflow(page, "production floor 360");
+      const stageTabGaps360 = await page.evaluate(() =>
+        Array.from(
+          document.querySelectorAll(
+            ".production-mobile-stage-tabs .production-stage-tab",
+          ),
+        ).map((tab) => {
+          const label = tab
+            .querySelector(".production-stage-tab__label")
+            ?.getBoundingClientRect();
+          const count = tab
+            .querySelector(".production-stage-tab__count")
+            ?.getBoundingClientRect();
+          return label && count ? count.left - label.right : -1;
+        }),
+      );
+      expect(stageTabGaps360.every((gap) => gap >= 2)).toBe(true);
       await page.setViewportSize({ width: 390, height: 844 });
     });
 
@@ -897,6 +957,12 @@ test(
       await expect(page.getByTestId("mobile-more-link-production")).toHaveCount(
         0,
       );
+      await expect(
+        page.getByTestId("mobile-more-sublink-blowing-documents"),
+      ).toContainText("→");
+      await expect(
+        page.getByTestId("mobile-more-sublink-blowing-inventory"),
+      ).toContainText("→");
       await expectNoOverflow(page, "more 390");
       await page.setViewportSize({ width: 360, height: 800 });
       await expectNoOverflow(page, "more 360");
@@ -1127,8 +1193,15 @@ test(
         viewport: { width: 1280, height: 800 },
       });
       const desktop = await desktopContext.newPage();
+      let desktopApprovalQueueRequests = 0;
+      desktop.on("request", (req) => {
+        if (new URL(req.url()).pathname === "/api/money/approval-queue") {
+          desktopApprovalQueueRequests += 1;
+        }
+      });
       await establishSession(desktop, DIRECTOR);
       await expect(desktop).toHaveURL(/\/sales$/);
+      expect(desktopApprovalQueueRequests).toBe(0);
       await expect(desktop.getByTestId("mobile-bottom-nav")).toHaveCount(0);
       await expect(desktop.getByTestId("sales-create-open")).toBeVisible();
       await expect(desktop.getByTestId("export-sales-csv")).toBeVisible();
@@ -1167,6 +1240,16 @@ test(
       await expect(desktop.getByTestId("open-create-partner")).toBeVisible();
       await desktop.goto("/quotations");
       await expect(desktop.getByTestId("quote-create-open")).toBeVisible();
+      expect(desktopApprovalQueueRequests).toBe(0);
+      const [resizeQueueResponse] = await Promise.all([
+        desktop.waitForResponse(
+          (response) =>
+            new URL(response.url()).pathname === "/api/money/approval-queue",
+        ),
+        desktop.setViewportSize({ width: 390, height: 844 }),
+      ]);
+      expect(resizeQueueResponse.status()).toBe(200);
+      expect(desktopApprovalQueueRequests).toBe(1);
       await desktopContext.close();
     });
   },

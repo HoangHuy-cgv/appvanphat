@@ -192,6 +192,47 @@ describe("mobile approval queue", () => {
     });
   });
 
+  it("refuses unauthenticated callers with 401", async () => {
+    holders.session = null;
+    const response = await approvalQueue(
+      env,
+      new Request("http://local/api/money/approval-queue"),
+    );
+    expect(response.status).toBe(401);
+  });
+
+  it("returns creatorName null when voucher creator is not in employees", async () => {
+    signIn("accountant", "employee-unknown");
+    const created = await bodyOf(
+      await createCashPaymentVoucher(
+        env,
+        req({
+          category: "operations",
+          account: "cash",
+          unit: "van_phat",
+          amount: 120_000,
+          note: "Chi ngoài danh sách",
+        }),
+      ),
+    );
+    expect((created.voucher as { state: string }).state).toBe("unapproved");
+
+    signIn("director", "employee-director");
+    const response = await approvalQueue(
+      env,
+      new Request("http://local/api/money/approval-queue"),
+    );
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      vouchers: { id: string; creatorName: string | null }[];
+    };
+    expect(body.vouchers).toHaveLength(1);
+    expect(body.vouchers[0]).toMatchObject({
+      id: (created.voucher as { id: string }).id,
+      creatorName: null,
+    });
+  });
+
   it("refuses accountant and sales callers with 403", async () => {
     for (const caller of [
       ["accountant", "employee-accountant"],

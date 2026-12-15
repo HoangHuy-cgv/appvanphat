@@ -62,7 +62,10 @@ function linksFor(me: Me): ScreenLink[] {
       },
     ];
     if (me.screens.includes("inventory")) {
-      secondary.push({ path: "/blowing-inventory", label: "Kho Máy thổi" });
+      secondary.push({
+        path: "/blowing-inventory",
+        label: labelFor("screen", "blowing_inventory"),
+      });
     }
     images.push({
       screen: "blowing",
@@ -113,7 +116,8 @@ export default function MobileMore() {
                 className="mobile-more-sublink"
                 data-testid={`mobile-more-sublink-${entry.path.replaceAll("/", "")}`}
               >
-                {entry.label}
+                <span>{entry.label}</span>
+                <span aria-hidden="true">→</span>
               </Link>
             ))}
           </div>

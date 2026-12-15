@@ -278,6 +278,30 @@ describe("mobile overview data", () => {
     ]);
   });
 
+  it("excludes draft priority cards from production priority count", () => {
+    const summary = summarizeProduction({
+      columns: [
+        {
+          column: "draft",
+          cards: [
+            card({
+              id: "draft-priority",
+              column: "draft",
+              stage: null,
+              priority: true,
+            }),
+          ],
+        },
+        { column: "laminate", cards: [] },
+        { column: "cut", cards: [] },
+        { column: "accessories", cards: [] },
+      ],
+    });
+    expect(summary.priority).toBe(0);
+    expect(summary.running).toBe(0);
+    expect(summary.paused).toBe(0);
+  });
+
   it("caps attention items at five, paused cards before collect orders", () => {
     const paused = productionBoard(
       Array.from({ length: 4 }, (_, index) =>

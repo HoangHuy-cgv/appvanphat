@@ -1,4 +1,8 @@
-import { pendingPaymentVouchers, type MoneyBoard } from "../../cash/public.ts";
+import {
+  cashbookNetFlow,
+  pendingPaymentVouchers,
+  type MoneyBoard,
+} from "../../cash/public.ts";
 import { placeOrder } from "../../sales/public.ts";
 import type { OrderView } from "../../sales/public.ts";
 import type {
@@ -30,13 +34,9 @@ export type MoneyOverview = {
 };
 
 export function summarizeMoney(board: MoneyBoard): MoneyOverview {
-  const cashbookFlow = board.vouchers.reduce((sum, row) => {
-    if (row.state !== "posted") return sum;
-    return sum + (row.kind === "receive" ? row.amount : -row.amount);
-  }, 0);
   const pending = pendingPaymentVouchers(board.vouchers);
   return {
-    cashbookFlow,
+    cashbookFlow: cashbookNetFlow(board.vouchers),
     receivable: board.receivables.total,
     payable: board.payables.total,
     accounts: board.accounts.total,
@@ -98,7 +98,9 @@ export type ProductionOverview = {
 export function summarizeProduction(
   board: ProductionBoardData,
 ): ProductionOverview {
-  const cards = board.columns.flatMap((column) => column.cards);
+  const cards = board.columns
+    .filter((column) => column.column !== "draft")
+    .flatMap((column) => column.cards);
   const pausedCards = cards
     .filter((card) => card.paused)
     .map((card) => ({

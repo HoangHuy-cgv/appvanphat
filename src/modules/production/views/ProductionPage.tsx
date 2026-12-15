@@ -465,7 +465,7 @@ export default function ProductionPage() {
                   onClick={() => setFloorStage(column.column)}
                 >
                   <span className="production-stage-tab__label">
-                    {`${columnTitle(column)} (${mobileStageUnit(column)})`}
+                    {columnTitle(column)}
                   </span>
                   <span className="production-stage-tab__count">{count}</span>
                 </button>

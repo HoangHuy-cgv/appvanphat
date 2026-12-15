@@ -362,6 +362,13 @@ export function postedAmount(
   );
 }
 
+export function cashbookNetFlow(rows: readonly LedgerRow[]): number {
+  return rows.reduce((sum, row) => {
+    if (row.state !== "posted") return sum;
+    return sum + (row.kind === "receive" ? row.amount : -row.amount);
+  }, 0);
+}
+
 export function receivableLines(
   partners: readonly ReceivablePartner[],
   openPartnerId: string | null,

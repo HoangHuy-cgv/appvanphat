@@ -657,8 +657,9 @@ Rank, scope, device and the no-Admin rule are owned by [roles.md §1](roles.md).
 | `screen/blowing`           | Máy thổi          |
 | `screen/blowing_cashbook`  | Sổ quỹ Máy thổi   |
 | `screen/blowing_documents` | Chứng từ Máy thổi |
+| `screen/blowing_inventory` | Kho Máy thổi      |
 
-The `blowing` screen carries the name of the accounting unit it shows, `Máy thổi` ([§22](#22-accounting-unit)), so the screen and the unit read one word. Its two destinations each carry their own page title drawn from this table: `/blowing` reads `Sổ quỹ Máy thổi` and `/blowing-documents` reads `Chứng từ Máy thổi`, matching what each sidebar entry promises.
+The `blowing` screen carries the name of the accounting unit it shows, `Máy thổi` ([§22](#22-accounting-unit)), so the screen and the unit read one word. Its destinations each carry their own page title drawn from this table: `/blowing` reads `Sổ quỹ Máy thổi`, `/blowing-documents` reads `Chứng từ Máy thổi`, and `/blowing-inventory` reads `Kho Máy thổi`, matching what each sidebar entry promises.
 
 A list screen's search box uses one placeholder, so neither list carries its own copy:
 
