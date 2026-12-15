@@ -621,7 +621,9 @@ describe("delivery photo upload", () => {
     expect(own.headers.get("content-disposition")).toBe(
       `inline; filename="${key}"`,
     );
-    expect(own.headers.get("cache-control")).toContain("private");
+    expect(own.headers.get("cache-control")).toBe(
+      "private, max-age=31536000, immutable",
+    );
     signIn("director");
     expect((await readDeliveryPhoto(env, req(), key)).status).toBe(404);
     signIn("sales");

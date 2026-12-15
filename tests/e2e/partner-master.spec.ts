@@ -223,6 +223,7 @@ test(
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
             name: `Concurrent ${Date.now()}-${index}`,
+            fullName: `Concurrent ${Date.now()}-${index}`,
             roles: ["customer"],
           }),
         }).then(async (response) => ({

@@ -63,6 +63,7 @@ async function captureEvidence(page: Page, name: string): Promise<void> {
 async function supplierWithFilm(page: Page, stamp: number, metres: number) {
   const supplier = await api(page, "POST", "/api/catalog/partners", {
     name: `NCC màng ${stamp}`,
+    fullName: `NCC màng ${stamp}`,
     roles: ["supplier"],
     supplierKind: "material",
     supplierPaymentMode: "credit",
@@ -74,6 +75,7 @@ async function supplierWithFilm(page: Page, stamp: number, metres: number) {
   ).id;
   const film = await api(page, "POST", "/api/catalog/materials", {
     name: `Màng PET ${stamp}`,
+    fullName: `Màng PET ${stamp}`,
     group: "film",
     unit: "meter",
   });
@@ -131,6 +133,7 @@ test(
 
     const customer = await api(page, "POST", "/api/catalog/partners", {
       name: `Khách phí trục ${stamp}`,
+      fullName: `Khách phí trục ${stamp}`,
       roles: ["customer"],
       customerPaymentMode: "postpaid",
     });
@@ -142,6 +145,7 @@ test(
 
     const product = await api(page, "POST", "/api/catalog/products", {
       name: `Túi phí trục ${stamp}`,
+      fullName: `Túi phí trục ${stamp}`,
       productGroup: "laminated_pouch",
       printType: "rotogravure",
       pouchStyle: "stand_up_pouch",

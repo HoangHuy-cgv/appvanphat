@@ -109,6 +109,7 @@ test(
     const stamp = Date.now();
     const material = await api(page, "POST", "/api/catalog/materials", {
       name: `Màng thổi ${stamp}`,
+      fullName: `Màng thổi ${stamp}`,
       group: "film",
       unit: "kg",
     });
@@ -118,6 +119,7 @@ test(
     await establishSession(page, ACCOUNTANT);
     const tueNhi = await api(page, "POST", "/api/catalog/partners", {
       name: `Tuệ Nhi ${stamp}`,
+      fullName: `Tuệ Nhi ${stamp}`,
       roles: ["customer"],
       customerPaymentMode: "prepaid",
     });
@@ -125,6 +127,7 @@ test(
     const tueNhiId = (tueNhi.partner as { id: string }).id;
     const customer = await api(page, "POST", "/api/catalog/partners", {
       name: `Khách Tuệ Nhi ${stamp}`,
+      fullName: `Khách Tuệ Nhi ${stamp}`,
       roles: ["customer"],
       customerPaymentMode: "prepaid",
     });
@@ -516,6 +519,7 @@ test(
     const note = `Reread ${stamp}`;
     const material = await api(page, "POST", "/api/catalog/materials", {
       name: `Màng reread ${stamp}`,
+      fullName: `Màng reread ${stamp}`,
       group: "film",
       unit: "kg",
     });
