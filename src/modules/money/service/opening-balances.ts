@@ -5,6 +5,7 @@ import {
   type Env,
 } from "../../platform/public.ts";
 import {
+  emptyOpeningBalances,
   listOpeningBalances,
   MoneyError,
   parseAccount,
@@ -21,6 +22,20 @@ import {
   unauthorized,
 } from "./session.ts";
 import { moneyFail } from "./vouchers.ts";
+
+export function openingBalancesFromRows(
+  rows: readonly { account: string; openingBalance: number }[],
+): OpeningBalanceMap {
+  const map = emptyOpeningBalances();
+  for (const row of rows) {
+    try {
+      map[parseAccount(row.account)] = Number(row.openingBalance);
+    } catch {
+      continue;
+    }
+  }
+  return map;
+}
 
 export async function listOpeningBalanceRows(
   env: Env,

@@ -3,6 +3,8 @@ import {
   listMaterials,
   listPartners,
   readPartner,
+  type CatalogMaterial,
+  type CatalogPartner,
 } from "../../catalog/public.ts";
 import {
   assertBlowingMonthOpen,
@@ -87,12 +89,11 @@ function purchaseView(
   };
 }
 
-export async function filmPurchaseViews(env: Env): Promise<FilmTradeView[]> {
-  const [rows, materials, partners] = await Promise.all([
-    listFilmPurchaseRecords(env),
-    listMaterials(env),
-    listPartners(env),
-  ]);
+export function filmPurchaseViewsFrom(
+  rows: readonly FilmPurchaseRow[],
+  materials: readonly CatalogMaterial[],
+  partners: readonly CatalogPartner[],
+): FilmTradeView[] {
   const materialById = new Map(
     materials.map((material) => [material.id, material]),
   );
@@ -109,6 +110,15 @@ export async function filmPurchaseViews(env: Env): Promise<FilmTradeView[]> {
       row.partnerId === null ? null : (partner?.fullName ?? null),
     );
   });
+}
+
+export async function filmPurchaseViews(env: Env): Promise<FilmTradeView[]> {
+  const [rows, materials, partners] = await Promise.all([
+    listFilmPurchaseRecords(env),
+    listMaterials(env),
+    listPartners(env),
+  ]);
+  return filmPurchaseViewsFrom(rows, materials, partners);
 }
 
 async function assertFilmMaterial(
