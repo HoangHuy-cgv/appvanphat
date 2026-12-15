@@ -1,12 +1,17 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";
-import { hashPassword } from "better-auth/crypto";
 import { phoneNumber } from "better-auth/plugins/phone-number";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import type { Actor } from "../model/actor.ts";
 import * as schema from "../schema.ts";
+import {
+  hashPassword,
+  isPbkdf2Hash,
+  verifyPassword,
+  verifyPasswordHash,
+} from "./password.ts";
 
 export type Env = {
   DB: D1Database;
@@ -44,16 +49,87 @@ function createAuth(env: Env) {
     secret: env.BETTER_AUTH_SECRET,
     advanced: { defaultCookieAttributes: sessionCookieAttributes(env) },
     database: drizzleAdapter(dbFor(env), { provider: "sqlite", schema }),
-    emailAndPassword: { enabled: true },
+    emailAndPassword: {
+      enabled: true,
+      password: {
+        hash: (password) => hashPassword(password),
+        verify: ({ hash, password }) => verifyPassword(hash, password),
+      },
+    },
     plugins: [phoneNumber({ sendOTP: async () => {} })],
   });
+}
+
+async function upgradeLegacyPasswordHash(
+  env: Env,
+  phoneNumber: string,
+  password: string,
+): Promise<void> {
+  const db = dbFor(env);
+  const row = await db
+    .select({
+      id: schema.account.id,
+      password: schema.account.password,
+    })
+    .from(schema.account)
+    .innerJoin(schema.user, eq(schema.account.userId, schema.user.id))
+    .where(
+      and(
+        eq(schema.user.phoneNumber, phoneNumber),
+        eq(schema.account.providerId, "credential"),
+      ),
+    )
+    .get();
+  if (!row?.password || isPbkdf2Hash(row.password)) return;
+  const verification = await verifyPasswordHash(row.password, password);
+  if (!verification.valid || !verification.needsRehash) return;
+  const upgraded = await hashPassword(password);
+  await db
+    .update(schema.account)
+    .set({ password: upgraded, updatedAt: new Date() })
+    .where(
+      and(
+        eq(schema.account.id, row.id),
+        eq(schema.account.password, row.password),
+      ),
+    );
 }
 
 export async function handleAuth(
   env: Env,
   request: Request,
 ): Promise<Response> {
-  return createAuth(env).handler(request);
+  const isPhoneSignIn =
+    request.method === "POST" &&
+    new URL(request.url).pathname.endsWith("/api/auth/sign-in/phone-number");
+  const signInBody = isPhoneSignIn
+    ? request
+        .clone()
+        .json()
+        .catch(() => null)
+    : null;
+  const response = await createAuth(env).handler(request);
+  if (response.status === 200 && signInBody) {
+    const parsed = (await signInBody) as {
+      phoneNumber?: unknown;
+      password?: unknown;
+    } | null;
+    if (
+      typeof parsed?.phoneNumber === "string" &&
+      typeof parsed.password === "string"
+    ) {
+      try {
+        await upgradeLegacyPasswordHash(
+          env,
+          parsed.phoneNumber,
+          parsed.password,
+        );
+      } catch {
+        // A failed opportunistic upgrade must never turn a valid login into an error.
+      }
+    }
+  }
+  return response;
 }
 
 export async function readSession(

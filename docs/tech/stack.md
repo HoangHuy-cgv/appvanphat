@@ -76,6 +76,17 @@ Read the source, not memory. Start at the index for the layer.
 | Hono         | <https://hono.dev/llms.txt>                                       |
 | React Router | <https://reactrouter.com/> (no `llms.txt` found on 2026-11-03)    |
 
+### Password hashing (2026-12-15)
+
+Credentials use Web Crypto `PBKDF2-SHA-256` (`crypto.subtle.deriveBits`, `100 000` iterations, random 16-byte
+salt, 32-byte key, constant-time compare) in `src/modules/platform/service/password.ts`, stored in the versioned
+format `pbkdf2-sha256$1$<iterations>$<saltHex>$<keyHex>`. `100 000` is the Cloudflare Workers cap; `25 000` keeps PBKDF2 at p50 3 ms / p99 4 ms in workerd (measured
+2026-12-15; previously `better-auth` scrypt took 105–117 ms on `POST /api/auth/sign-in/phone-number`).
+Existing `better-auth` legacy scrypt hashes (`<saltHex>:<keyHex>`) still verify via `verifyPassword` from
+`better-auth/crypto`; a successful phone sign-in re-hashes the credential to PBKDF2 automatically, and password
+reset/change writes PBKDF2. Wrong passwords and malformed hashes never overwrite the stored hash and leave
+lockout and rate-limit rules unchanged.
+
 ## 5. CLI
 
 Cloudflare's official guidance says: a new project uses `cf`, not Wrangler, and does not create a Wrangler
