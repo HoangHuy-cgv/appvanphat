@@ -33,9 +33,11 @@ describe("check-pr-evidence (UI screenshot gate only)", () => {
     }
   });
 
-  it("passes a UI PR with a same-repo Actions run URL", () => {
+  it("fails a UI PR with only a same-repo Actions run URL", () => {
     const body = `e2e pass https://github.com/${REPO}/actions/runs/46807319852`;
-    expect(checkEvidence(body, { ui: true, repo: REPO })).toEqual([]);
+    const failures = checkEvidence(body, { ui: true, repo: REPO });
+    expect(failures).toHaveLength(1);
+    expect(failures[0]).toContain("screenshots");
   });
 
   it("fails a UI PR with only a foreign URL", () => {
@@ -46,7 +48,7 @@ describe("check-pr-evidence (UI screenshot gate only)", () => {
     expect(failures).toHaveLength(1);
   });
 
-  it("fails a UI PR linking another repo's run", () => {
+  it("fails a UI PR linking a run instead of pasting an image", () => {
     const failures = checkEvidence(
       "run https://github.com/other/repo/actions/runs/123",
       { ui: true, repo: REPO },

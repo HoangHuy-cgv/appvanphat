@@ -31,8 +31,11 @@ jobs:
         run: |
           git fetch --no-tags --depth=1 origin "$PR_BASE_SHA"
           changed_files=$(git diff --name-only "$PR_BASE_SHA" HEAD)
+          printf '%s\n' "$changed_files" > "$RUNNER_TEMP/pr-changed-files.txt"
           ui=$(printf '%s\n' "$changed_files" | node scripts/pr-ui-scope.mjs)
           echo "PR_UI=${ui#ui=}" >> "$GITHUB_ENV"
+      - name: Non-blocking doc-drift notice
+        run: node scripts/check-doc-drift-notice.mjs < "$RUNNER_TEMP/pr-changed-files.txt"
       - name: Require screenshots for UI PRs
         env:
           PR_BODY: ${{ github.event.pull_request.body }}

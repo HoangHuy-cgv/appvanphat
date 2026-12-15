@@ -13,6 +13,227 @@ function stripComments(src) {
     .replace(/(^|[^:\\])\/\/.*$/gm, "$1");
 }
 
+const MAX_NON_CONST_AS_CASTS = 63;
+
+const REGEX_PREFIX_CHARS = new Set("(=,:[!&|?{};+-*%^~<>".split(""));
+const REGEX_PREFIX_WORDS = new Set([
+  "return",
+  "case",
+  "throw",
+  "typeof",
+  "instanceof",
+  "in",
+  "of",
+  "await",
+  "yield",
+  "void",
+  "delete",
+  "new",
+  "else",
+  "do",
+]);
+
+function isRegexStart(chars, index) {
+  let at = index - 1;
+  while (at >= 0 && /\s/.test(chars[at])) at -= 1;
+  if (at < 0) return true;
+  const ch = chars[at];
+  if (REGEX_PREFIX_CHARS.has(ch)) return true;
+  if (ch === ">" && chars[at - 1] === "=") return true;
+  if (/[A-Za-z0-9_$]/.test(ch)) {
+    let start = at;
+    while (start >= 0 && /[A-Za-z0-9_$]/.test(chars[start])) start -= 1;
+    return REGEX_PREFIX_WORDS.has(chars.slice(start + 1, at + 1).join(""));
+  }
+  return false;
+}
+
+function maskStringsAndComments(src) {
+  const out = src.split("");
+  const blank = (from, to) => {
+    for (let k = from; k < to; k += 1) {
+      if (out[k] !== "\n") out[k] = " ";
+    }
+  };
+  const skipRegex = (start) => {
+    let i = start + 1;
+    let inClass = false;
+    while (i < src.length) {
+      const c = src[i];
+      if (c === "\\") {
+        i += 2;
+        continue;
+      }
+      if (c === "\n") break;
+      if (c === "[") inClass = true;
+      else if (c === "]") inClass = false;
+      else if (c === "/" && !inClass) {
+        i += 1;
+        break;
+      }
+      i += 1;
+    }
+    blank(start, i);
+    return i;
+  };
+  const skipTemplate = (start) => {
+    let i = start + 1;
+    out[start] = " ";
+    while (i < src.length) {
+      const c = src[i];
+      if (c === "\\") {
+        blank(i, Math.min(i + 2, src.length));
+        i += 2;
+        continue;
+      }
+      if (c === "`") {
+        out[i] = " ";
+        return i + 1;
+      }
+      if (c === "$" && src[i + 1] === "{") {
+        out[i] = " ";
+        out[i + 1] = " ";
+        i += 2;
+        let depth = 1;
+        while (i < src.length && depth > 0) {
+          const ch = src[i];
+          if (ch === "/" && src[i + 1] === "/") {
+            let end = src.indexOf("\n", i);
+            if (end < 0) end = src.length;
+            blank(i, end);
+            i = end;
+            continue;
+          }
+          if (ch === "/" && src[i + 1] === "*") {
+            let end = src.indexOf("*/", i + 2);
+            end = end < 0 ? src.length : end + 2;
+            blank(i, end);
+            i = end;
+            continue;
+          }
+          if (ch === "'" || ch === '"') {
+            let end = i + 1;
+            while (end < src.length) {
+              if (src[end] === "\\") {
+                end += 2;
+                continue;
+              }
+              if (src[end] === ch) {
+                end += 1;
+                break;
+              }
+              end += 1;
+            }
+            blank(i + 1, Math.max(i + 1, end - 1));
+            i = end;
+            continue;
+          }
+          if (ch === "`") {
+            i = skipTemplate(i);
+            continue;
+          }
+          if (ch === "/" && isRegexStart(out, i)) {
+            i = skipRegex(i);
+            continue;
+          }
+          if (ch === "{") depth += 1;
+          else if (ch === "}") {
+            depth -= 1;
+            if (depth === 0) {
+              out[i] = " ";
+              i += 1;
+              break;
+            }
+          }
+          i += 1;
+        }
+        continue;
+      }
+      if (c !== "\n") out[i] = " ";
+      i += 1;
+    }
+    return i;
+  };
+  let i = 0;
+  while (i < src.length) {
+    const c = src[i];
+    const n = src[i + 1];
+    if (c === "/" && n === "/") {
+      let end = src.indexOf("\n", i);
+      if (end < 0) end = src.length;
+      blank(i, end);
+      i = end;
+      continue;
+    }
+    if (c === "/" && n === "*") {
+      let end = src.indexOf("*/", i + 2);
+      end = end < 0 ? src.length : end + 2;
+      blank(i, end);
+      i = end;
+      continue;
+    }
+    if (c === "'" || c === '"') {
+      let end = i + 1;
+      while (end < src.length) {
+        if (src[end] === "\\") {
+          end += 2;
+          continue;
+        }
+        if (src[end] === c) {
+          end += 1;
+          break;
+        }
+        end += 1;
+      }
+      blank(i + 1, Math.max(i + 1, end - 1));
+      i = end;
+      continue;
+    }
+    if (c === "`") {
+      i = skipTemplate(i);
+      continue;
+    }
+    if (c === "/" && isRegexStart(out, i)) {
+      i = skipRegex(i);
+      continue;
+    }
+    i += 1;
+  }
+  return out.join("");
+}
+
+function stripModuleAliasSpans(code) {
+  const patterns = [
+    /\bimport\s+(?:type\s+)?[A-Za-z0-9_$*{},\s]+?\s+from\s*["'][^"']*["']/g,
+    /\bimport\s*["'][^"']*["']/g,
+    /\bexport\s+(?:type\s+)?(?:\*|\{[^}]*\})[\s\S]*?from\s*["'][^"']*["']/g,
+    /\bexport\s+(?:type\s+)?\{[^}]*\}/g,
+  ];
+  const out = code.split("");
+  for (const pattern of patterns) {
+    for (const match of code.matchAll(pattern)) {
+      const from = match.index;
+      const to = from + match[0].length;
+      for (let k = from; k < to; k += 1) {
+        if (out[k] !== "\n") out[k] = " ";
+      }
+    }
+  }
+  return out.join("");
+}
+
+function countNonConstAsCasts(src) {
+  const code = stripModuleAliasSpans(maskStringsAndComments(src));
+  let count = 0;
+  for (const match of code.matchAll(/\bas\b/g)) {
+    const rest = code.slice(match.index + 2);
+    const next = rest.match(/^\s*([A-Za-z_$][\w$]*|["'({\[])/);
+    if (!next || next[1] === "const") continue;
+    count += 1;
+  }
+  return count;
+}
+
 function extractRelativeImportSites(src) {
   const clean = stripComments(src);
   const sites = new Map();
@@ -433,6 +654,23 @@ if (statSync(e2eDir, { throwIfNoEntry: false })) {
   }
 }
 
+let nonConstAsCasts = 0;
+for (const dirName of ["src", "api", "app"]) {
+  const dir = path.join(root, dirName);
+  if (!statSync(dir, { throwIfNoEntry: false })) continue;
+  for (const file of walkFiles(dir, (entry) => /\.(ts|tsx)$/.test(entry))) {
+    const rel = path.relative(root, file).replaceAll("\\", "/");
+    if (/\.(test|spec)\./.test(rel)) continue;
+    nonConstAsCasts += countNonConstAsCasts(readFileSync(file, "utf8"));
+  }
+}
+
+if (nonConstAsCasts > MAX_NON_CONST_AS_CASTS) {
+  failures.push(
+    `${nonConstAsCasts} non-const "as" casts in production TS/TSX exceed the ceiling of ${MAX_NON_CONST_AS_CASTS}. Remove a cast instead of raising MAX_NON_CONST_AS_CASTS.`,
+  );
+}
+
 if (failures.length > 0) {
   console.error(
     "Architecture check failed:\n" + failures.map((f) => `- ${f}`).join("\n"),
@@ -445,5 +683,5 @@ const edgeCount = [...graph.values()].reduce(
   0,
 );
 console.log(
-  `Architecture OK: ${moduleDirs.length} modules form an acyclic DAG over ${edgeCount} import edges.`,
+  `Architecture OK: ${moduleDirs.length} modules form an acyclic DAG over ${edgeCount} import edges; non-const as casts ${nonConstAsCasts}/${MAX_NON_CONST_AS_CASTS}.`,
 );
