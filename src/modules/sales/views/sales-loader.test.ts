@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { salesLoader } from "./SalesPage.tsx";
+import { salesLoader } from "./sales-loader.ts";
 
 const me = {
   employee: { name: "Bảo", role: "director", roleLabel: "Giám đốc" },
