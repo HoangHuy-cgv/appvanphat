@@ -97,66 +97,68 @@ export function SilkDispatchDrawer({
   return (
     <Drawer isOpen={isOpen} title={title} onClose={onClose}>
       <div className="purchase-drawer-body">
-        <table className="purchase-drawer-lines-table">
-          <thead>
-            <tr>
-              <th scope="col">{labelFor("entity", "product")}</th>
-              <th scope="col" className="num">
-                {labelFor("field", "quantity")}
-              </th>
-              <th scope="col" className="num">
-                {labelFor("field", "silk_print_price")}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {selectedLines.map((line) => (
-              <tr key={line.salesOrderLineId}>
-                <td>
-                  {line.brand && !hasBrandInName(line.productName, line.brand)
-                    ? `${line.productName} · ${line.brand}`
-                    : line.productName}
-                </td>
-                <td className="num">
-                  {formatNumber(Number(line.quantity))}{" "}
-                  {labelFor("unit", line.unit)}
-                </td>
-                <td className="num purchase-cell--input">
-                  {line.unit === "piece" ? (
-                    <span>
-                      {line.unitPrice !== null
-                        ? formatMoney(Number(line.unitPrice))
-                        : "—"}
-                    </span>
-                  ) : (
-                    <InlineField size="sm">
-                      <input
-                        type="text"
-                        className="inline-field__input num"
-                        inputMode="decimal"
-                        placeholder={labelFor("field", "silk_print_price")}
-                        value={formatGroupedInput(
-                          prices[line.salesOrderLineId] ?? "",
-                          true,
-                        )}
-                        onChange={(e) =>
-                          setPrices((prev) => ({
-                            ...prev,
-                            [line.salesOrderLineId]: parseGroupedInput(
-                              e.target.value,
-                              true,
-                            ),
-                          }))
-                        }
-                        data-testid={`silk-line-price-${line.salesOrderLineId}`}
-                      />
-                    </InlineField>
-                  )}
-                </td>
+        <div className="table-scroll">
+          <table className="purchase-drawer-lines-table">
+            <thead>
+              <tr>
+                <th scope="col">{labelFor("entity", "product")}</th>
+                <th scope="col" className="num">
+                  {labelFor("field", "quantity")}
+                </th>
+                <th scope="col" className="num">
+                  {labelFor("field", "silk_print_price")}
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {selectedLines.map((line) => (
+                <tr key={line.salesOrderLineId}>
+                  <td>
+                    {line.brand && !hasBrandInName(line.productName, line.brand)
+                      ? `${line.productName} · ${line.brand}`
+                      : line.productName}
+                  </td>
+                  <td className="num">
+                    {formatNumber(Number(line.quantity))}{" "}
+                    {labelFor("unit", line.unit)}
+                  </td>
+                  <td className="num purchase-cell--input">
+                    {line.unit === "piece" ? (
+                      <span>
+                        {line.unitPrice !== null
+                          ? formatMoney(Number(line.unitPrice))
+                          : "—"}
+                      </span>
+                    ) : (
+                      <InlineField size="sm">
+                        <input
+                          type="text"
+                          className="inline-field__input num"
+                          inputMode="decimal"
+                          placeholder={labelFor("field", "silk_print_price")}
+                          value={formatGroupedInput(
+                            prices[line.salesOrderLineId] ?? "",
+                            true,
+                          )}
+                          onChange={(e) =>
+                            setPrices((prev) => ({
+                              ...prev,
+                              [line.salesOrderLineId]: parseGroupedInput(
+                                e.target.value,
+                                true,
+                              ),
+                            }))
+                          }
+                          data-testid={`silk-line-price-${line.salesOrderLineId}`}
+                        />
+                      </InlineField>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
 
         <label className="inline-row">
           <span className="inline-row__label">Ghi chú</span>

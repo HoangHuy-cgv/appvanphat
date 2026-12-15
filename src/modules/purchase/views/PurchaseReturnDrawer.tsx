@@ -228,53 +228,58 @@ export function PurchaseReturnDrawer({
           </button>
         </div>
 
-        <table className="purchase-drawer-lines-table">
-          <thead>
-            <tr>
-              <th scope="col">{labelFor("entity", "material")}</th>
-              <th scope="col" className="num">
-                {labelFor("receipt_state", "receipt_done")}
-              </th>
-              <th scope="col" className="num">
-                Số lượng trả
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {order.lines.map((line) => {
-              const rcptLine = activeReceipt?.lines.find(
-                (l) => l.purchaseOrderLineId === line.id,
-              );
-              if (!rcptLine) return null;
-              return (
-                <tr key={line.id}>
-                  <td>{line.name}</td>
-                  <td className="num">{formatNumber(rcptLine.quantity)}</td>
-                  <td className="num purchase-cell--input">
-                    <InlineField size="sm">
-                      <input
-                        type="text"
-                        className="inline-field__input num"
-                        inputMode="decimal"
-                        value={formatGroupedInput(
-                          quantities[line.id] ?? "",
-                          true,
-                        )}
-                        onChange={(e) =>
-                          setQuantities((prev) => ({
-                            ...prev,
-                            [line.id]: parseGroupedInput(e.target.value, true),
-                          }))
-                        }
-                        data-testid={`return-qty-input-${line.id}`}
-                      />
-                    </InlineField>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <div className="table-scroll">
+          <table className="purchase-drawer-lines-table">
+            <thead>
+              <tr>
+                <th scope="col">{labelFor("entity", "material")}</th>
+                <th scope="col" className="num">
+                  {labelFor("receipt_state", "receipt_done")}
+                </th>
+                <th scope="col" className="num">
+                  Số lượng trả
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {order.lines.map((line) => {
+                const rcptLine = activeReceipt?.lines.find(
+                  (l) => l.purchaseOrderLineId === line.id,
+                );
+                if (!rcptLine) return null;
+                return (
+                  <tr key={line.id}>
+                    <td>{line.name}</td>
+                    <td className="num">{formatNumber(rcptLine.quantity)}</td>
+                    <td className="num purchase-cell--input">
+                      <InlineField size="sm">
+                        <input
+                          type="text"
+                          className="inline-field__input num"
+                          inputMode="decimal"
+                          value={formatGroupedInput(
+                            quantities[line.id] ?? "",
+                            true,
+                          )}
+                          onChange={(e) =>
+                            setQuantities((prev) => ({
+                              ...prev,
+                              [line.id]: parseGroupedInput(
+                                e.target.value,
+                                true,
+                              ),
+                            }))
+                          }
+                          data-testid={`return-qty-input-${line.id}`}
+                        />
+                      </InlineField>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
 
         <div className="purchase-photo-box">
           <input

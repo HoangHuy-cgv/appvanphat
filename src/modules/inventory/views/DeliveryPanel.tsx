@@ -1066,56 +1066,60 @@ function DeliveryOrderDrawer({
               <h3 className="drawer-section__title">
                 {labelFor("field", "delivery_previous_batches")}
               </h3>
-              <table className="catalog-table inventory-card-table">
-                <thead>
-                  <tr>
-                    <th scope="col">{labelFor("field", "delivery_code")}</th>
-                    <th scope="col">{labelFor("field", "created_date")}</th>
-                    <th scope="col" className="num">
-                      {labelFor("field", "quantity")}
-                    </th>
-                    <th scope="col" className="num">
-                      {labelFor("field", "action")}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {doneNotes.map((dn) => (
-                    <tr key={dn.id}>
-                      <td>{dn.code}</td>
-                      <td className="cell-muted">
-                        <SmartDate at={dn.createdAt} />
-                      </td>
-                      <td className="num">{noteQuantitiesSummary(dn.lines)}</td>
-                      <td className="num">
-                        <div className="drawer-footer__actions">
-                          {dn.photoKey === null ? null : (
+              <div className="table-scroll">
+                <table className="catalog-table inventory-card-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">{labelFor("field", "delivery_code")}</th>
+                      <th scope="col">{labelFor("field", "created_date")}</th>
+                      <th scope="col" className="num">
+                        {labelFor("field", "quantity")}
+                      </th>
+                      <th scope="col" className="num">
+                        {labelFor("field", "action")}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {doneNotes.map((dn) => (
+                      <tr key={dn.id}>
+                        <td>{dn.code}</td>
+                        <td className="cell-muted">
+                          <SmartDate at={dn.createdAt} />
+                        </td>
+                        <td className="num">
+                          {noteQuantitiesSummary(dn.lines)}
+                        </td>
+                        <td className="num">
+                          <div className="drawer-footer__actions">
+                            {dn.photoKey === null ? null : (
+                              <button
+                                type="button"
+                                className="button button--secondary table-action-btn"
+                                onClick={() =>
+                                  onViewPhoto({
+                                    src: photoUrl(dn.photoKey!),
+                                    title: `${dn.code} · ${dn.orderCode}`,
+                                  })
+                                }
+                              >
+                                {labelFor("action", "view_photo")}
+                              </button>
+                            )}
                             <button
                               type="button"
                               className="button button--secondary table-action-btn"
-                              onClick={() =>
-                                onViewPhoto({
-                                  src: photoUrl(dn.photoKey!),
-                                  title: `${dn.code} · ${dn.orderCode}`,
-                                })
-                              }
+                              onClick={() => onPrint(dn)}
                             >
-                              {labelFor("action", "view_photo")}
+                              {labelFor("action", "print")}
                             </button>
-                          )}
-                          <button
-                            type="button"
-                            className="button button--secondary table-action-btn"
-                            onClick={() => onPrint(dn)}
-                          >
-                            {labelFor("action", "print")}
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </section>
           )}
         </div>

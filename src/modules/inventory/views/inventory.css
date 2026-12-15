@@ -138,3 +138,34 @@
   justify-content: space-between;
   gap: 12px;
 }
+
+@media (max-width: 768px) {
+  .delivery-order-cell {
+    white-space: normal;
+  }
+
+  .inventory-delivery__photo-actions {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 560px) {
+  .inventory-delivery__line {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .inventory-delivery__line .inline-field {
+    width: 100%;
+    flex-shrink: 1;
+  }
+
+  .inventory-delivery__photo-pick {
+    gap: 8px;
+  }
+
+  .inventory-delivery__transit-notice {
+    align-items: flex-start;
+  }
+}

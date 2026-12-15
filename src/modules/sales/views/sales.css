@@ -1847,3 +1847,83 @@
     font-size: 16px;
   }
 }
+
+@media (max-width: 900px) {
+  .quote-add-line-btn,
+  .quote-film-chip,
+  .quote-chip {
+    height: auto;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 768px) {
+  .quote-v1-stack {
+    overflow-x: visible;
+  }
+
+  .quote-film-bar {
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 2px;
+    clip-path: none;
+    overflow: visible;
+  }
+
+  .quote-film-bar__layer {
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+
+  .quote-media-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .order-drawer .order-lines {
+    table-layout: auto;
+  }
+
+  .order-drawer .order-lines th,
+  .order-drawer .order-lines td {
+    padding-left: 4px;
+    padding-right: 4px;
+    font-size: var(--text-xs);
+  }
+
+  .order-drawer .order-line__name {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .order-add {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .quote-new-line-row {
+    grid-template-columns: minmax(0, 1fr) 110px;
+  }
+}
+
+@media (max-width: 560px) {
+  .quote-roto-block {
+    align-items: stretch;
+  }
+
+  .quote-color-count-row {
+    width: 100%;
+  }
+
+  .quote-new-line-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .quote-new-line-row > .button {
+    width: 100%;
+  }
+
+  .order-add {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

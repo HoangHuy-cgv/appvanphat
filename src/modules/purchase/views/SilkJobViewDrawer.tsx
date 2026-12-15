@@ -157,48 +157,50 @@ export function SilkJobViewDrawer({
         onClose={onClose}
       >
         <div className="purchase-drawer-body">
-          <table className="purchase-drawer-lines-table">
-            <thead>
-              <tr>
-                <th scope="col">{labelFor("entity", "product")}</th>
-                <th scope="col" className="num">
-                  {labelFor("print_job_state", "sent")}
-                </th>
-                <th scope="col" className="num">
-                  {labelFor("receipt_state", "receipt_done")}
-                </th>
-                <th scope="col" className="num">
-                  {labelFor("return_reason", "print_error")}
-                </th>
-                <th scope="col" className="num">
-                  {labelFor("field", "unit_price")}
-                </th>
-                <th scope="col" className="num">
-                  {labelFor("money", "line_amount")}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {job.lines.map((line) => (
-                <tr key={line.id}>
-                  <td>
-                    {line.brand && !hasBrandInName(line.name, line.brand)
-                      ? `${line.name} · ${line.brand}`
-                      : line.name}
-                  </td>
-                  <td className="num">{formatNumber(line.sent)}</td>
-                  <td className="num">{formatNumber(line.returned)}</td>
-                  <td className="num">{formatNumber(line.damaged)}</td>
-                  <td className="num">
-                    {line.unitPrice !== null
-                      ? formatMoney(line.unitPrice)
-                      : "—"}
-                  </td>
-                  <td className="num">{formatMoney(line.lineAmount)}</td>
+          <div className="table-scroll">
+            <table className="purchase-drawer-lines-table">
+              <thead>
+                <tr>
+                  <th scope="col">{labelFor("entity", "product")}</th>
+                  <th scope="col" className="num">
+                    {labelFor("print_job_state", "sent")}
+                  </th>
+                  <th scope="col" className="num">
+                    {labelFor("receipt_state", "receipt_done")}
+                  </th>
+                  <th scope="col" className="num">
+                    {labelFor("return_reason", "print_error")}
+                  </th>
+                  <th scope="col" className="num">
+                    {labelFor("field", "unit_price")}
+                  </th>
+                  <th scope="col" className="num">
+                    {labelFor("money", "line_amount")}
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {job.lines.map((line) => (
+                  <tr key={line.id}>
+                    <td>
+                      {line.brand && !hasBrandInName(line.name, line.brand)
+                        ? `${line.name} · ${line.brand}`
+                        : line.name}
+                    </td>
+                    <td className="num">{formatNumber(line.sent)}</td>
+                    <td className="num">{formatNumber(line.returned)}</td>
+                    <td className="num">{formatNumber(line.damaged)}</td>
+                    <td className="num">
+                      {line.unitPrice !== null
+                        ? formatMoney(line.unitPrice)
+                        : "—"}
+                    </td>
+                    <td className="num">{formatMoney(line.lineAmount)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
           <div className="order-pay-sheet">
             <div />
@@ -228,76 +230,78 @@ export function SilkJobViewDrawer({
 
           {returning ? (
             <div className="purchase-inline-form">
-              <table className="purchase-drawer-lines-table">
-                <thead>
-                  <tr>
-                    <th scope="col">{labelFor("entity", "product")}</th>
-                    <th scope="col" className="num">
-                      {labelFor("field", "returned_qty")}
-                    </th>
-                    <th scope="col" className="num">
-                      {labelFor("return_reason", "damaged")}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {job.lines.map((line) => (
-                    <tr key={line.id}>
-                      <td>
-                        {line.brand && !hasBrandInName(line.name, line.brand)
-                          ? `${line.name} · ${line.brand}`
-                          : line.name}
-                      </td>
-                      <td className="num purchase-cell--input-sm">
-                        <InlineField size="sm">
-                          <input
-                            type="text"
-                            className="inline-field__input num"
-                            inputMode="decimal"
-                            value={formatGroupedInput(
-                              returnedQtys[line.id] ?? "",
-                              true,
-                            )}
-                            onChange={(e) =>
-                              setReturnedQtys((prev) => ({
-                                ...prev,
-                                [line.id]: parseGroupedInput(
-                                  e.target.value,
-                                  true,
-                                ),
-                              }))
-                            }
-                            data-testid={`silk-return-input-${line.id}`}
-                          />
-                        </InlineField>
-                      </td>
-                      <td className="num purchase-cell--input-sm">
-                        <InlineField size="sm">
-                          <input
-                            type="text"
-                            className="inline-field__input num"
-                            inputMode="decimal"
-                            value={formatGroupedInput(
-                              damagedQtys[line.id] ?? "",
-                              true,
-                            )}
-                            onChange={(e) =>
-                              setDamagedQtys((prev) => ({
-                                ...prev,
-                                [line.id]: parseGroupedInput(
-                                  e.target.value,
-                                  true,
-                                ),
-                              }))
-                            }
-                            data-testid={`silk-damaged-input-${line.id}`}
-                          />
-                        </InlineField>
-                      </td>
+              <div className="table-scroll">
+                <table className="purchase-drawer-lines-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">{labelFor("entity", "product")}</th>
+                      <th scope="col" className="num">
+                        {labelFor("field", "returned_qty")}
+                      </th>
+                      <th scope="col" className="num">
+                        {labelFor("return_reason", "damaged")}
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {job.lines.map((line) => (
+                      <tr key={line.id}>
+                        <td>
+                          {line.brand && !hasBrandInName(line.name, line.brand)
+                            ? `${line.name} · ${line.brand}`
+                            : line.name}
+                        </td>
+                        <td className="num purchase-cell--input-sm">
+                          <InlineField size="sm">
+                            <input
+                              type="text"
+                              className="inline-field__input num"
+                              inputMode="decimal"
+                              value={formatGroupedInput(
+                                returnedQtys[line.id] ?? "",
+                                true,
+                              )}
+                              onChange={(e) =>
+                                setReturnedQtys((prev) => ({
+                                  ...prev,
+                                  [line.id]: parseGroupedInput(
+                                    e.target.value,
+                                    true,
+                                  ),
+                                }))
+                              }
+                              data-testid={`silk-return-input-${line.id}`}
+                            />
+                          </InlineField>
+                        </td>
+                        <td className="num purchase-cell--input-sm">
+                          <InlineField size="sm">
+                            <input
+                              type="text"
+                              className="inline-field__input num"
+                              inputMode="decimal"
+                              value={formatGroupedInput(
+                                damagedQtys[line.id] ?? "",
+                                true,
+                              )}
+                              onChange={(e) =>
+                                setDamagedQtys((prev) => ({
+                                  ...prev,
+                                  [line.id]: parseGroupedInput(
+                                    e.target.value,
+                                    true,
+                                  ),
+                                }))
+                              }
+                              data-testid={`silk-damaged-input-${line.id}`}
+                            />
+                          </InlineField>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
 
               <div className="purchase-btn-group">
                 <button

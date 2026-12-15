@@ -132,121 +132,123 @@ export function QuotationSpecCockpit({
       </div>
 
       {!hideLines && quote.lines.length > 0 ? (
-        <table
-          className="order-lines quote-variant-table"
-          data-testid="quote-view-lines"
-        >
-          <thead>
-            {hasPrice ? (
-              <tr>
-                <th scope="col">{labelFor("entity", "product")}</th>
-                <th scope="col" className="num">
-                  MOQ
-                </th>
-                <th scope="col" className="num">
-                  {labelFor("field", "unit_price")}
-                </th>
-                <th scope="col" className="num">
-                  {labelFor("money", "line_amount")}
-                </th>
-              </tr>
-            ) : (
-              <tr>
-                <th scope="col">{labelFor("entity", "product")}</th>
-                <th scope="col" className="num">
-                  SL dự kiến
-                </th>
-                <th scope="col" className="num">
-                  MOQ
-                </th>
-                <th scope="col" className="num">
-                  {labelFor("field", "unit_price")}
-                </th>
-              </tr>
-            )}
-          </thead>
-          <tbody>
-            {hasPrice ? (
-              <>
-                {quote.lines.map((line) => {
+        <div className="table-scroll">
+          <table
+            className="order-lines quote-variant-table"
+            data-testid="quote-view-lines"
+          >
+            <thead>
+              {hasPrice ? (
+                <tr>
+                  <th scope="col">{labelFor("entity", "product")}</th>
+                  <th scope="col" className="num">
+                    MOQ
+                  </th>
+                  <th scope="col" className="num">
+                    {labelFor("field", "unit_price")}
+                  </th>
+                  <th scope="col" className="num">
+                    {labelFor("money", "line_amount")}
+                  </th>
+                </tr>
+              ) : (
+                <tr>
+                  <th scope="col">{labelFor("entity", "product")}</th>
+                  <th scope="col" className="num">
+                    SL dự kiến
+                  </th>
+                  <th scope="col" className="num">
+                    MOQ
+                  </th>
+                  <th scope="col" className="num">
+                    {labelFor("field", "unit_price")}
+                  </th>
+                </tr>
+              )}
+            </thead>
+            <tbody>
+              {hasPrice ? (
+                <>
+                  {quote.lines.map((line) => {
+                    return (
+                      <tr key={line.id}>
+                        <td>
+                          <div className="order-line__name">
+                            {line.productName}
+                          </div>
+                        </td>
+                        <td className="num">
+                          {quoteQtyLabel(
+                            line.moq ?? line.quantity,
+                            quote.productGroup,
+                          )}
+                        </td>
+                        <td className="num">
+                          {line.unitPrice !== null
+                            ? formatAmount(line.unitPrice)
+                            : "—"}
+                        </td>
+                        <td className="num">
+                          {formatAmount(quotedLineAmount(line))}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {quote.toolAmount > 0 ? (
+                    <tr
+                      className="order-line--tool"
+                      data-testid="quote-view-tool-row"
+                    >
+                      <td className="order-line__name">
+                        {quote.printType === "offset"
+                          ? labelFor("work_tool", "plate")
+                          : labelFor("entity", "print_tool")}
+                      </td>
+                      <td className="num">
+                        {quote.printType === "rotogravure" &&
+                        quote.cylinderQuantity > 0
+                          ? `${formatNumber(quote.cylinderQuantity)} trục`
+                          : "—"}
+                      </td>
+                      <td className="num">
+                        {quote.printType === "rotogravure" &&
+                        quote.cylinderUnitPrice > 0
+                          ? formatAmount(quote.cylinderUnitPrice)
+                          : "—"}
+                      </td>
+                      <td className="num">{formatAmount(quote.toolAmount)}</td>
+                    </tr>
+                  ) : null}
+                </>
+              ) : (
+                quote.lines.map((line) => {
                   return (
                     <tr key={line.id}>
                       <td>
                         <div className="order-line__name">
-                          {line.productName}
+                          <strong>{line.productName}</strong>
                         </div>
                       </td>
                       <td className="num">
-                        {quoteQtyLabel(
-                          line.moq ?? line.quantity,
-                          quote.productGroup,
-                        )}
+                        {quoteQtyLabel(line.quantity, quote.productGroup)}
+                      </td>
+                      <td className="num">
+                        {line.moq !== null
+                          ? quoteQtyLabel(line.moq, quote.productGroup)
+                          : "—"}
                       </td>
                       <td className="num">
                         {line.unitPrice !== null
                           ? formatAmount(line.unitPrice)
                           : "—"}
                       </td>
-                      <td className="num">
-                        {formatAmount(quotedLineAmount(line))}
-                      </td>
                     </tr>
                   );
-                })}
-                {quote.toolAmount > 0 ? (
-                  <tr
-                    className="order-line--tool"
-                    data-testid="quote-view-tool-row"
-                  >
-                    <td className="order-line__name">
-                      {quote.printType === "offset"
-                        ? labelFor("work_tool", "plate")
-                        : labelFor("entity", "print_tool")}
-                    </td>
-                    <td className="num">
-                      {quote.printType === "rotogravure" &&
-                      quote.cylinderQuantity > 0
-                        ? `${formatNumber(quote.cylinderQuantity)} trục`
-                        : "—"}
-                    </td>
-                    <td className="num">
-                      {quote.printType === "rotogravure" &&
-                      quote.cylinderUnitPrice > 0
-                        ? formatAmount(quote.cylinderUnitPrice)
-                        : "—"}
-                    </td>
-                    <td className="num">{formatAmount(quote.toolAmount)}</td>
-                  </tr>
-                ) : null}
-              </>
-            ) : (
-              quote.lines.map((line) => {
-                return (
-                  <tr key={line.id}>
-                    <td>
-                      <div className="order-line__name">
-                        <strong>{line.productName}</strong>
-                      </div>
-                    </td>
-                    <td className="num">
-                      {quoteQtyLabel(line.quantity, quote.productGroup)}
-                    </td>
-                    <td className="num">
-                      {line.moq !== null
-                        ? quoteQtyLabel(line.moq, quote.productGroup)
-                        : "—"}
-                    </td>
-                    <td className="num">
-                      {line.unitPrice !== null
-                        ? formatAmount(line.unitPrice)
-                        : "—"}
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
       ) : null}
     </div>
   );
@@ -356,62 +358,125 @@ export function QuotationPricingPanel({
       <input type="hidden" name="id" value={quote.id} />
       <input type="hidden" name="payload" value={payload} />
 
-      <table
-        className="order-lines quote-pricing-table"
-        data-testid="quote-view-lines"
-      >
-        <thead>
-          <tr>
-            <th scope="col">{labelFor("entity", "product")}</th>
-            <th scope="col" className="num">
-              SL dự kiến
-            </th>
-            <th scope="col" className="num">
-              MOQ
-            </th>
-            <th scope="col" className="num">
-              {labelFor("field", "unit_price")}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {quote.lines.map((line, index) => {
-            const currentPrice = priceInputs[line.id]?.unitPrice;
-            const displayPrice =
-              currentPrice !== undefined
-                ? currentPrice
-                : index > 0 && isCustom
-                  ? defaultUnitPrice
-                  : "";
-            const currentMoq = priceInputs[line.id]?.moq;
-            const displayMoq =
-              currentMoq !== undefined
-                ? currentMoq
-                : String(line.quantity || 1000);
+      <div className="table-scroll">
+        <table
+          className="order-lines quote-pricing-table"
+          data-testid="quote-view-lines"
+        >
+          <thead>
+            <tr>
+              <th scope="col">{labelFor("entity", "product")}</th>
+              <th scope="col" className="num">
+                SL dự kiến
+              </th>
+              <th scope="col" className="num">
+                MOQ
+              </th>
+              <th scope="col" className="num">
+                {labelFor("field", "unit_price")}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {quote.lines.map((line, index) => {
+              const currentPrice = priceInputs[line.id]?.unitPrice;
+              const displayPrice =
+                currentPrice !== undefined
+                  ? currentPrice
+                  : index > 0 && isCustom
+                    ? defaultUnitPrice
+                    : "";
+              const currentMoq = priceInputs[line.id]?.moq;
+              const displayMoq =
+                currentMoq !== undefined
+                  ? currentMoq
+                  : String(line.quantity || 1000);
 
-            return (
-              <tr key={line.id}>
-                <td>
-                  <div className="order-line__name">{line.productName}</div>
+              return (
+                <tr key={line.id}>
+                  <td>
+                    <div className="order-line__name">{line.productName}</div>
+                  </td>
+                  <td className="num">
+                    {line.quantity > 0
+                      ? quoteQtyLabel(line.quantity, quote.productGroup)
+                      : "—"}
+                  </td>
+                  <td className="num">
+                    <InlineField as="label" size="sm">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        aria-label={`MOQ ${line.productName}`}
+                        data-testid={`quote-moq-input-${index}`}
+                        className="inline-field__input num"
+                        value={formatThousands(displayMoq)}
+                        onChange={(event) =>
+                          onPriceChange(line.id, {
+                            moq: formatThousands(event.target.value),
+                          })
+                        }
+                      />
+                    </InlineField>
+                  </td>
+                  <td className="num">
+                    <InlineField as="label" size="sm" suffix="đ">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        aria-label={`Đơn giá ${line.productName}`}
+                        data-testid={`quote-price-input-${index}`}
+                        className="inline-field__input num"
+                        placeholder="Nhập giá..."
+                        value={formatThousands(displayPrice)}
+                        onChange={(event) => {
+                          const val = formatThousands(event.target.value);
+                          onPriceChange(line.id, { unitPrice: val });
+                          if (index === 0 && isCustom) {
+                            for (let i = 1; i < quote.lines.length; i++) {
+                              const other = quote.lines[i];
+                              if (
+                                other &&
+                                (priceInputs[other.id]?.unitPrice ===
+                                  undefined ||
+                                  priceInputs[other.id]?.unitPrice === "")
+                              ) {
+                                onPriceChange(other.id, { unitPrice: val });
+                              }
+                            }
+                          }
+                        }}
+                      />
+                    </InlineField>
+                  </td>
+                </tr>
+              );
+            })}
+
+            {needsCylinder ? (
+              <tr className="order-line--tool">
+                <td className="order-line__name">
+                  {labelFor("entity", "print_tool")}
                 </td>
                 <td className="num">
-                  {line.quantity > 0
-                    ? quoteQtyLabel(line.quantity, quote.productGroup)
-                    : "—"}
+                  {quote.colorCount ? `${quote.colorCount} màu` : "—"}
                 </td>
                 <td className="num">
-                  <InlineField as="label" size="sm">
+                  <InlineField as="label" size="sm" suffix="trục">
                     <input
                       type="text"
                       inputMode="numeric"
-                      aria-label={`MOQ ${line.productName}`}
-                      data-testid={`quote-moq-input-${index}`}
+                      aria-label="Số lượng trục"
+                      data-testid="quote-price-cyl-qty"
                       className="inline-field__input num"
-                      value={formatThousands(displayMoq)}
+                      placeholder="1"
+                      value={formatThousands(
+                        cylQtyInput || String(quote.colorCount ?? 1),
+                      )}
                       onChange={(event) =>
-                        onPriceChange(line.id, {
-                          moq: formatThousands(event.target.value),
-                        })
+                        onCylQtyChange(
+                          String(parseThousands(event.target.value)),
+                        )
                       }
                     />
                   </InlineField>
@@ -421,106 +486,48 @@ export function QuotationPricingPanel({
                     <input
                       type="text"
                       inputMode="numeric"
-                      aria-label={`Đơn giá ${line.productName}`}
-                      data-testid={`quote-price-input-${index}`}
+                      aria-label={labelFor("field", "print_tool_price")}
+                      data-testid="quote-price-cyl-unit"
                       className="inline-field__input num"
-                      placeholder="Nhập giá..."
-                      value={formatThousands(displayPrice)}
-                      onChange={(event) => {
-                        const val = formatThousands(event.target.value);
-                        onPriceChange(line.id, { unitPrice: val });
-                        if (index === 0 && isCustom) {
-                          for (let i = 1; i < quote.lines.length; i++) {
-                            const other = quote.lines[i];
-                            if (
-                              other &&
-                              (priceInputs[other.id]?.unitPrice === undefined ||
-                                priceInputs[other.id]?.unitPrice === "")
-                            ) {
-                              onPriceChange(other.id, { unitPrice: val });
-                            }
-                          }
-                        }
-                      }}
+                      placeholder="Giá trục..."
+                      value={formatThousands(cylPriceInput)}
+                      onChange={(event) =>
+                        onCylPriceChange(formatThousands(event.target.value))
+                      }
                     />
                   </InlineField>
                 </td>
               </tr>
-            );
-          })}
+            ) : null}
 
-          {needsCylinder ? (
-            <tr className="order-line--tool">
-              <td className="order-line__name">
-                {labelFor("entity", "print_tool")}
-              </td>
-              <td className="num">
-                {quote.colorCount ? `${quote.colorCount} màu` : "—"}
-              </td>
-              <td className="num">
-                <InlineField as="label" size="sm" suffix="trục">
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    aria-label="Số lượng trục"
-                    data-testid="quote-price-cyl-qty"
-                    className="inline-field__input num"
-                    placeholder="1"
-                    value={formatThousands(
-                      cylQtyInput || String(quote.colorCount ?? 1),
-                    )}
-                    onChange={(event) =>
-                      onCylQtyChange(String(parseThousands(event.target.value)))
-                    }
-                  />
-                </InlineField>
-              </td>
-              <td className="num">
-                <InlineField as="label" size="sm" suffix="đ">
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    aria-label={labelFor("field", "print_tool_price")}
-                    data-testid="quote-price-cyl-unit"
-                    className="inline-field__input num"
-                    placeholder="Giá trục..."
-                    value={formatThousands(cylPriceInput)}
-                    onChange={(event) =>
-                      onCylPriceChange(formatThousands(event.target.value))
-                    }
-                  />
-                </InlineField>
-              </td>
-            </tr>
-          ) : null}
-
-          {quote.printType === "offset" ? (
-            <tr className="order-line--tool">
-              <td className="order-line__name">
-                {labelFor("work_tool", "plate")}
-              </td>
-              <td className="num">—</td>
-              <td className="num">—</td>
-              <td className="num">
-                <InlineField as="label" size="sm" suffix="đ">
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    aria-label={labelFor("field", "plate_fee")}
-                    data-testid="quote-price-plate-fee"
-                    className="inline-field__input num"
-                    placeholder="Phí khuôn..."
-                    value={formatThousands(plateFeeInput)}
-                    onChange={(event) =>
-                      onPlateFeeChange(formatThousands(event.target.value))
-                    }
-                  />
-                </InlineField>
-              </td>
-            </tr>
-          ) : null}
-        </tbody>
-      </table>
+            {quote.printType === "offset" ? (
+              <tr className="order-line--tool">
+                <td className="order-line__name">
+                  {labelFor("work_tool", "plate")}
+                </td>
+                <td className="num">—</td>
+                <td className="num">—</td>
+                <td className="num">
+                  <InlineField as="label" size="sm" suffix="đ">
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      aria-label={labelFor("field", "plate_fee")}
+                      data-testid="quote-price-plate-fee"
+                      className="inline-field__input num"
+                      placeholder="Phí khuôn..."
+                      value={formatThousands(plateFeeInput)}
+                      onChange={(event) =>
+                        onPlateFeeChange(formatThousands(event.target.value))
+                      }
+                    />
+                  </InlineField>
+                </td>
+              </tr>
+            ) : null}
+          </tbody>
+        </table>
+      </div>
 
       {quote.designFileKey ? (
         <div className="order-summary">
