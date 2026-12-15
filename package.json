@@ -11,6 +11,7 @@
     "build": "cf build",
     "check": "node scripts/check.mjs",
     "check:fast": "node scripts/check.mjs --fast",
+    "pr:merge": "node scripts/safe-merge.mjs",
     "labels": "node scripts/gen-labels.mjs",
     "lint": "eslint --cache src app api tests",
     "knip": "knip",

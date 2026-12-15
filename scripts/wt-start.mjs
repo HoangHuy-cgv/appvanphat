@@ -48,6 +48,10 @@ function ensureDeps(targetRoot) {
   return "installed";
 }
 
+function ensureHooksPath(rootDir) {
+  runGit(rootDir, ["config", "core.hooksPath", ".githooks"]);
+}
+
 function failIfDirty(targetRoot) {
   const dirty = runGit(targetRoot, ["status", "--porcelain"]).trim();
   if (dirty) {
@@ -191,12 +195,14 @@ function main() {
     ]);
   }
 
+  ensureHooksPath(targetPath);
   const devVars = syncDevVars(mainRoot, targetPath);
   const deps = ensureDeps(targetPath);
   console.log(`WORKTREE=${targetPath}`);
   console.log(`BRANCH=${branch}`);
   console.log(`DEV_VARS=${devVars}`);
   console.log(`DEPS=${deps}`);
+  console.log("HOOKS=core.hooksPath=.githooks");
 }
 
 main();
