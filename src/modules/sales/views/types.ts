@@ -42,6 +42,8 @@ export type OptionsBody = {
 
 export type QuotationsBody = { quotations: QuotationView[] };
 
+export type QuotationsScreenBody = QuotationsBody & OptionsBody;
+
 export type OrderHistoryBody = {
   history: ChangeRecord[];
   lines: { lineId: string; history: ChangeRecord[] }[];

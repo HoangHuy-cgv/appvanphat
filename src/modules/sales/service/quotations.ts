@@ -1,4 +1,4 @@
-import { asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 
 import {
   ProductError,
@@ -7,8 +7,10 @@ import {
   listCustomers,
   mintOrPriceCatalogProductFromQuote,
   parseProductInput,
+  readCatalogSnapshot,
   readCustomer,
   readProducts,
+  type CatalogPartner,
 } from "../../catalog/public.ts";
 import { listSalespeople } from "../../access/public.ts";
 import {
@@ -48,6 +50,7 @@ import {
   parseJsonSpec,
   type QuotationViewLookups,
 } from "./quotation-bundle.ts";
+import { optionCustomers, optionProducts } from "./extras.ts";
 import { dbFor, persistOrderRecord, readOrderCodes } from "./orders.ts";
 import { ownOrder } from "./session.ts";
 import {
@@ -59,6 +62,7 @@ import {
   readJsonRecord,
   sessionFor,
   unauthorized,
+  type SalesSession,
 } from "./session.ts";
 
 function quotationFail(error: QuotationError | InputError): Response {
@@ -71,28 +75,18 @@ function quotationFail(error: QuotationError | InputError): Response {
 
 const D1_MAX_PARAMS = 100;
 
-export async function listQuotations(
+async function buildQuotationViews(
   env: Env,
-  request: Request,
-): Promise<Response> {
-  const session = await sessionFor(env, request);
-  if (!session) return unauthorized();
-  if (!mayOpenQuotations(session.role)) return forbidden();
-
+  session: SalesSession,
+  rows: (typeof quotation.$inferSelect)[],
+  customers: CatalogPartner[],
+  people: { id: string; name: string }[],
+): Promise<QuotationView[]> {
   const db = dbFor(env);
-  const rows = await db
-    .select()
-    .from(quotation)
-    .orderBy(asc(quotation.createdAt))
-    .all();
-  const [customers, people] = await Promise.all([
-    listCustomers(env),
-    listSalespeople(env),
-  ]);
   const byCustomer = new Map(customers.map((entry) => [entry.id, entry]));
 
   const visible: typeof rows = [];
-  for (const row of rows.reverse()) {
+  for (const row of [...rows].reverse()) {
     const customer = byCustomer.get(row.customerId);
     if (
       !ownOrder(
@@ -105,17 +99,28 @@ export async function listQuotations(
     visible.push(row);
   }
   const now = new Date();
-  for (const row of visible) {
-    if (
+  const expiring = visible.filter(
+    (row) =>
       row.state !== "expired" &&
-      isQuotationExpired(parseQuotationState(row.state), row.expiresAt, now)
-    ) {
-      await db
-        .update(quotation)
-        .set({ state: "expired", updatedAt: now })
-        .where(eq(quotation.id, row.id));
-      row.state = "expired";
-    }
+      isQuotationExpired(parseQuotationState(row.state), row.expiresAt, now),
+  );
+  if (expiring.length > 0) {
+    await db
+      .update(quotation)
+      .set({ state: "expired", updatedAt: now })
+      .where(
+        and(
+          eq(quotation.state, "priced"),
+          isNotNull(quotation.expiresAt),
+          sql`${quotation.expiresAt} * 1000 < ${now.getTime()}`,
+          ...(session.role === "sales"
+            ? [
+                sql`${quotation.customerId} in (select id from partner where is_customer = 1 and salesperson_id = ${session.employeeId})`,
+              ]
+            : []),
+        ),
+      );
+    for (const row of expiring) row.state = "expired";
   }
   const linesByQuotation = new Map<
     string,
@@ -163,7 +168,66 @@ export async function listQuotations(
       ),
     );
   }
-  return json({ quotations: out }, 200);
+  return out;
+}
+
+export async function listQuotations(
+  env: Env,
+  request: Request,
+): Promise<Response> {
+  const session = await sessionFor(env, request);
+  if (!session) return unauthorized();
+  if (!mayOpenQuotations(session.role)) return forbidden();
+
+  const db = dbFor(env);
+  const [rows, customers, people] = await Promise.all([
+    db.select().from(quotation).orderBy(asc(quotation.createdAt)).all(),
+    listCustomers(env),
+    listSalespeople(env),
+  ]);
+  return json(
+    {
+      quotations: await buildQuotationViews(
+        env,
+        session,
+        rows,
+        customers,
+        people,
+      ),
+    },
+    200,
+  );
+}
+
+export async function quotationsScreen(
+  env: Env,
+  request: Request,
+): Promise<Response> {
+  const session = await sessionFor(env, request);
+  if (!session) return unauthorized();
+  if (!mayOpenQuotations(session.role)) return forbidden();
+
+  const db = dbFor(env);
+  const [rows, snapshot, people] = await Promise.all([
+    db.select().from(quotation).orderBy(asc(quotation.createdAt)).all(),
+    readCatalogSnapshot(env),
+    listSalespeople(env),
+  ]);
+  const quotations = await buildQuotationViews(
+    env,
+    session,
+    rows,
+    snapshot.customers,
+    people,
+  );
+  return json(
+    {
+      quotations,
+      customers: optionCustomers(snapshot.customers, session),
+      products: optionProducts(snapshot.products),
+    },
+    200,
+  );
 }
 
 export async function getQuotation(

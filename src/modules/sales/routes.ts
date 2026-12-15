@@ -27,6 +27,7 @@ import {
   listQuotations,
   priceQuotation,
   quotationHistory,
+  quotationsScreen,
   rejectQuotation,
   updateQuotation,
 } from "./service/quotations.ts";
@@ -74,6 +75,12 @@ export const routes: ApiRoute[] = [
     path: "/api/sales/quotations",
     access: "employee",
     handler: (c) => createQuotation(c.env, c.req.raw),
+  },
+  {
+    method: "GET",
+    path: "/api/sales/quotations/screen",
+    access: "employee",
+    handler: (c) => quotationsScreen(c.env, c.req.raw),
   },
   {
     method: "GET",
