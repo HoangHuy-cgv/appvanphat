@@ -666,6 +666,26 @@ export function paidAmountsForAllOrdersStatement(
   return env.DB.prepare(`${PAID_AMOUNTS_SQL}group by cvl.reference_id`);
 }
 
+export function paidAmountsForSalespersonStatement(
+  env: Env,
+  salespersonId: string,
+): D1PreparedStatement {
+  return env.DB.prepare(
+    `${PAID_AMOUNTS_SQL}and cvl.reference_id in ` +
+      "(select o.id from sales_order o join partner p on p.id = o.customer_id " +
+      "where p.is_customer = 1 and p.salesperson_id = ?) group by cvl.reference_id",
+  ).bind(salespersonId);
+}
+
+export function paidAmountsForSaleOrdersStatement(
+  env: Env,
+): D1PreparedStatement {
+  return env.DB.prepare(
+    `${PAID_AMOUNTS_SQL}and cvl.reference_id in ` +
+      "(select id from sales_order where state = 'sale') group by cvl.reference_id",
+  );
+}
+
 export function parsePaidAmountsForOrders(
   result: unknown,
 ): Map<string, number> {

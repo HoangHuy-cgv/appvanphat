@@ -16,6 +16,7 @@ import {
 } from "../../catalog/public.ts";
 import {
   paidAmountsForAllOrdersStatement,
+  paidAmountsForSalespersonStatement,
   parsePaidAmountsForOrders,
   readPaidAmountsForOrders,
 } from "../../cash/public.ts";
@@ -570,7 +571,7 @@ async function persistOrder(env: Env, input: CreateInput): Promise<string> {
   return created.id;
 }
 
-type RawSalesOrderRow = {
+export type RawSalesOrderRow = {
   id: string;
   code: string;
   quotation_id: string | null;
@@ -591,7 +592,7 @@ type RawSalesOrderRow = {
   updated_at: number;
 };
 
-type RawSalesOrderLineRow = {
+export type RawSalesOrderLineRow = {
   id: string;
   order_id: string;
   product_id: string;
@@ -607,7 +608,7 @@ type RawSalesOrderLineRow = {
   bom_version: number | null;
 };
 
-function storedOrderFromRaw(
+export function storedOrderFromRaw(
   row: RawSalesOrderRow,
   liveChildren: LiveChild[],
 ): StoredOrder {
@@ -634,7 +635,7 @@ function storedOrderFromRaw(
   };
 }
 
-function storedLineFromRaw(row: RawSalesOrderLineRow): StoredLine {
+export function storedLineFromRaw(row: RawSalesOrderLineRow): StoredLine {
   return {
     id: row.id,
     orderId: row.order_id,
@@ -662,29 +663,99 @@ export async function readSalesScreenData(
   products: CatalogProduct[];
 }> {
   const catalog = catalogReadStatements(env);
-  const children = liveChildrenStatements(env);
+  const children = liveChildrenStatements(env, onlySalesperson);
+  const orderIdsScope =
+    "select o.id from sales_order o join partner p on p.id = o.customer_id " +
+    "where p.is_customer = 1 and p.salesperson_id = ?";
+  const lineIdsScope =
+    "select l.id from sales_order_line l join sales_order o on o.id = l.order_id " +
+    "join partner p on p.id = o.customer_id " +
+    "where p.is_customer = 1 and p.salesperson_id = ?";
+  const bindScoped = (
+    statement: D1PreparedStatement,
+    salespersonId: string,
+  ): D1PreparedStatement => statement.bind(salespersonId);
+  const ordersStatement =
+    onlySalesperson === undefined
+      ? env.DB.prepare("select * from sales_order order by code asc")
+      : bindScoped(
+          env.DB.prepare(
+            "select * from sales_order where customer_id in " +
+              "(select id from partner where is_customer = 1 and salesperson_id = ?) " +
+              "order by code asc",
+          ),
+          onlySalesperson,
+        );
+  const linesStatement =
+    onlySalesperson === undefined
+      ? env.DB.prepare("select * from sales_order_line")
+      : bindScoped(
+          env.DB.prepare(
+            `select * from sales_order_line where order_id in (${orderIdsScope})`,
+          ),
+          onlySalesperson,
+        );
+  const quotationsStatement =
+    onlySalesperson === undefined
+      ? env.DB.prepare("select id, code from quotation")
+      : bindScoped(
+          env.DB.prepare(
+            "select id, code from quotation where id in " +
+              "(select quotation_id from sales_order where quotation_id is not null " +
+              "and customer_id in (select id from partner where is_customer = 1 and salesperson_id = ?))",
+          ),
+          onlySalesperson,
+        );
+  const paidStatement =
+    onlySalesperson === undefined
+      ? paidAmountsForAllOrdersStatement(env)
+      : paidAmountsForSalespersonStatement(env, onlySalesperson);
+  const ledgerStatement =
+    onlySalesperson === undefined
+      ? env.DB.prepare(
+          "select sales_order_line_id as lineId, produced_micros as producedMicros, open_work_orders as openWorkOrders from sales_line_ledger",
+        )
+      : bindScoped(
+          env.DB.prepare(
+            "select sales_order_line_id as lineId, produced_micros as producedMicros, " +
+              "open_work_orders as openWorkOrders from sales_line_ledger " +
+              `where sales_order_line_id in (${lineIdsScope})`,
+          ),
+          onlySalesperson,
+        );
+  const deliveredStatement =
+    onlySalesperson === undefined
+      ? env.DB.prepare(
+          "select dl.sales_order_line_id as lineId, coalesce(sum(dl.quantity_micros), 0) as delivered " +
+            "from delivery_line dl join delivery d on d.id = dl.delivery_id " +
+            "where d.state = 'delivery_done' and d.is_return = 0 group by dl.sales_order_line_id",
+        )
+      : bindScoped(
+          env.DB.prepare(
+            "select dl.sales_order_line_id as lineId, coalesce(sum(dl.quantity_micros), 0) as delivered " +
+              "from delivery_line dl join delivery d on d.id = dl.delivery_id " +
+              "where d.state = 'delivery_done' and d.is_return = 0 " +
+              `and dl.sales_order_line_id in (${lineIdsScope}) ` +
+              "group by dl.sales_order_line_id",
+          ),
+          onlySalesperson,
+        );
   const results = await env.DB.batch([
-    env.DB.prepare("select * from sales_order order by code asc"),
-    env.DB.prepare("select * from sales_order_line"),
+    ordersStatement,
+    linesStatement,
     catalog.customers,
     catalog.products,
     catalog.boms,
     listSalespeopleStatement(env),
-    env.DB.prepare("select id, code from quotation"),
-    paidAmountsForAllOrdersStatement(env),
+    quotationsStatement,
+    paidStatement,
     children.purchaseOrders,
     children.printJobLines,
     children.workOrders,
     children.deliveries,
-    env.DB.prepare(
-      "select sales_order_line_id as lineId, produced_micros as producedMicros, open_work_orders as openWorkOrders from sales_line_ledger",
-    ),
-    env.DB.prepare(
-      "select dl.sales_order_line_id as lineId, coalesce(sum(dl.quantity_micros), 0) as delivered " +
-        "from delivery_line dl join delivery d on d.id = dl.delivery_id " +
-        "where d.state = 'delivery_done' and d.is_return = 0 group by dl.sales_order_line_id",
-    ),
-    allChargesStatement(env),
+    ledgerStatement,
+    deliveredStatement,
+    allChargesStatement(env, onlySalesperson),
   ]);
   const rawOrders = resultRows<RawSalesOrderRow>(results[0]);
   const rawLines = resultRows<RawSalesOrderLineRow>(results[1]);

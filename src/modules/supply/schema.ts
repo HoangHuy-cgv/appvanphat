@@ -238,6 +238,14 @@ export const stockLedgerEntry = sqliteTable(
       table.materialId,
       table.productId,
     ),
+    index("stock_ledger_entry_warehouse_item_created").on(
+      table.warehouse,
+      table.materialId,
+      table.productId,
+      table.createdAt,
+      table.id,
+    ),
+    index("stock_ledger_entry_created").on(table.createdAt),
     check(
       "stock_ledger_entry_move_allowed",
       sql`${table.move} in ('receipt', 'production_in', 'issue', 'issue_return', 'scrap_in', 'delivery', 'supplier_return', 'adjustment', 'print_writeoff')`,
