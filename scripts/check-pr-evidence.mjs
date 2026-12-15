@@ -6,8 +6,6 @@ export const DEFAULT_REPO = "HoangHuy-cgv/baobivanphat-v3";
 const ATTACHMENT_PATTERN =
   /https:\/\/github\.com\/user-attachments\/(?:assets|files)\/[^\s)"'`<>]+|https:\/\/(?:private-)?user-images\.githubusercontent\.com\/[^\s)"'`<>]+/;
 
-const URL_PATTERN = /https?:\/\/[^\s)"'`<>]+/g;
-
 function resolveArgs(body, options) {
   if (body !== null && typeof body === "object" && "body" in body) {
     const opts = body;
@@ -29,14 +27,11 @@ function resolveArgs(body, options) {
 }
 
 export function checkEvidence(body, options = {}) {
-  const { text, ui, repo } = resolveArgs(body, options);
+  const { text, ui } = resolveArgs(body, options);
   if (!ui) return [];
   if (ATTACHMENT_PATTERN.test(text)) return [];
-  const prefix = `https://github.com/${String(repo).toLowerCase()}/actions/runs/`;
-  const urls = text.match(URL_PATTERN) ?? [];
-  if (urls.some((url) => url.toLowerCase().startsWith(prefix))) return [];
   return [
-    "UI change needs proof: paste before/after screenshots into the PR description via GitHub (github.com/user-attachments/...) or link a same-repo Actions run (github.com/HoangHuy-cgv/baobivanphat-v3/actions/runs/...). CI green alone is not UI proof.",
+    "UI change needs proof: paste before/after screenshots into the PR description via GitHub (github.com/user-attachments/...). A CI run URL is not screenshot proof.",
   ];
 }
 
