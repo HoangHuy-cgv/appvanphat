@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { catalogAction, catalogLoader } from "./CatalogPage.tsx";
+import { clearCatalogScreenCache } from "./catalog-screen-cache.ts";
 
 const me = {
   employee: { name: "Bảo", role: "director", roleLabel: "Giám đốc" },
@@ -42,6 +43,10 @@ function unlockForm(phone: string): FormData {
   return form;
 }
 
+afterEach(() => {
+  clearCatalogScreenCache();
+});
+
 describe("catalog route data functions", () => {
   it("refuses the screen for a role without the catalog screen and reads no list", async () => {
     const calls = stubFetch((request) =>
@@ -50,7 +55,10 @@ describe("catalog route data functions", () => {
         : json({ error: "no_permission" }, 403),
     );
     await expect(catalogLoader()).resolves.toEqual({ screen: "refused" });
-    expect(calls.map((call) => pathOf(call))).toEqual(["/api/access/me"]);
+    expect(calls.map((call) => pathOf(call))).toEqual([
+      "/api/access/me",
+      "/api/catalog/screen",
+    ]);
     vi.unstubAllGlobals();
   });
 
@@ -70,16 +78,20 @@ describe("catalog route data functions", () => {
       customer: { salespersonId: null },
       supplier: null,
     };
-    stubFetch((request) => {
+    const calls = stubFetch((request) => {
       const path = new URL(request.url).pathname;
       if (path === "/api/access/me") return json(me);
-      if (path === "/api/catalog/partners") {
-        return json({ partners: [partner], salespeople: [] });
+      if (path === "/api/catalog/screen") {
+        return json({
+          partners: [partner],
+          salespeople: [],
+          materials: [],
+          products: [],
+          printTools: [],
+          employees: [],
+        });
       }
-      if (path === "/api/catalog/products") return json({ products: [] });
-      if (path === "/api/catalog/print-tools") return json({ printTools: [] });
-      if (path === "/api/access/employees") return json({ employees: [] });
-      return json({ materials: [] });
+      return json({ error: "unexpected" }, 500);
     });
     await expect(catalogLoader()).resolves.toEqual({
       screen: "ok",
@@ -90,6 +102,10 @@ describe("catalog route data functions", () => {
       printTools: [],
       employees: [],
     });
+    expect(calls.map((call) => pathOf(call))).toEqual([
+      "/api/access/me",
+      "/api/catalog/screen",
+    ]);
     vi.unstubAllGlobals();
   });
 
@@ -103,8 +119,15 @@ describe("catalog route data functions", () => {
           actions: [],
         });
       }
-      if (path === "/api/catalog/partners") {
-        return json({ partners: [], salespeople: [] });
+      if (path === "/api/catalog/screen") {
+        return json({
+          partners: [],
+          salespeople: [],
+          materials: [],
+          products: [],
+          printTools: [],
+          employees: [],
+        });
       }
       return json({ error: "no_permission" }, 403);
     });
@@ -112,7 +135,7 @@ describe("catalog route data functions", () => {
     expect(loaded.screen).toBe("ok");
     expect(calls.map((c) => pathOf(c))).toEqual([
       "/api/access/me",
-      "/api/catalog/partners",
+      "/api/catalog/screen",
     ]);
     vi.unstubAllGlobals();
   });

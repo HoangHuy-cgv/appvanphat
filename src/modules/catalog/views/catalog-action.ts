@@ -8,6 +8,7 @@ import {
 } from "../../platform/public.ts";
 import type { PartnerRow } from "../model/partner.ts";
 import type { CatalogIntentTable } from "./catalog-intent.ts";
+import { clearCatalogScreenCache } from "./catalog-screen-cache.ts";
 import { employeeIntents } from "./employee/intents.ts";
 import { materialIntents } from "./material/intents.ts";
 import { partnerIntents } from "./partner/intents.ts";
@@ -70,6 +71,7 @@ export async function catalogAction({
   const spec = INTENTS[intent];
   if (spec === undefined) return { status: 400, error: "unknown_intent" };
   const body = spec.body === undefined ? undefined : spec.body(form);
+  clearCatalogScreenCache();
   const response = await apiFetch(spec.path(id), {
     method: spec.method,
     ...(body === undefined
