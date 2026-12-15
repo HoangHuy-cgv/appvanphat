@@ -1,4 +1,10 @@
-import { useId, useState } from "react";
+import {
+  useId,
+  useRef,
+  useState,
+  type DragEvent,
+  type KeyboardEvent,
+} from "react";
 
 import { labelFor } from "../../../labels/index.ts";
 import {
@@ -58,24 +64,269 @@ export function useDesignUpload(onKey: (key: string) => void) {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
-  const handleFile = async (file: File | undefined) => {
-    if (!file) return;
+  const handleFile = async (file: File | undefined): Promise<string | null> => {
+    if (!file) return null;
     setUploading(true);
     setUploadError(null);
     try {
-      onKey(await uploadDesignFile(file));
+      const key = await uploadDesignFile(file);
+      onKey(key);
+      return key;
     } catch (error) {
       setUploadError(
         error instanceof Error
           ? uploadErrorMessage(error.message)
           : labelFor("error", "photo_upload_failed"),
       );
+      return null;
     } finally {
       setUploading(false);
     }
   };
 
   return { uploading, uploadError, handleFile };
+}
+
+const DESIGN_ACCEPT = "image/png,image/jpeg,image/webp,application/pdf";
+
+function DesignFileGlyph({ pdf }: { pdf: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 40 50"
+      width="32"
+      height="40"
+      className="design-frame__glyph"
+      aria-hidden="true"
+    >
+      <rect
+        x="4"
+        y="3"
+        width="32"
+        height="44"
+        rx="4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
+      {pdf ? (
+        <path
+          d="M12 18 H28 M12 26 H28 M12 34 H22"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+      ) : (
+        <>
+          <circle
+            cx="20"
+            cy="24"
+            r="7"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.2"
+          />
+          <path
+            d="M12 36 Q20 32 28 36"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.2"
+          />
+        </>
+      )}
+    </svg>
+  );
+}
+
+export function DesignUploadFrame({
+  designFileKey,
+  editable,
+  uploading,
+  uploadError,
+  disabled = false,
+  onFile,
+  onClear,
+  onZoom,
+  emptyHint,
+}: {
+  designFileKey: string | null;
+  editable: boolean;
+  uploading: boolean;
+  uploadError: string | null;
+  disabled?: boolean;
+  onFile: (file: File | undefined) => void;
+  onClear?: () => void;
+  onZoom?: (key: string) => void;
+  emptyHint?: string;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [dragOver, setDragOver] = useState(false);
+  const [failedKey, setFailedKey] = useState<string | null>(null);
+  const locked = !editable || disabled || uploading;
+  const hasDesign = designFileKey !== null && designFileKey !== "";
+  const isPdf = isDesignPdf(designFileKey);
+  const frameClickable =
+    editable && !locked && (!hasDesign || onZoom === undefined);
+
+  function openPicker(): void {
+    if (locked) return;
+    inputRef.current?.click();
+  }
+
+  function handleDrop(event: DragEvent<HTMLDivElement>): void {
+    if (locked) return;
+    event.preventDefault();
+    setDragOver(false);
+    const file = event.dataTransfer.files?.[0];
+    if (file) onFile(file);
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
+    if (!frameClickable) return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      openPicker();
+    }
+  }
+
+  const previewImage =
+    hasDesign &&
+    designFileKey !== null &&
+    !isPdf &&
+    failedKey !== designFileKey ? (
+      <img
+        src={designFileUrl(designFileKey)}
+        alt="Ảnh thiết kế"
+        data-testid="sales-design-preview"
+        onError={() => setFailedKey(designFileKey)}
+      />
+    ) : (
+      <DesignFileGlyph pdf={isPdf} />
+    );
+
+  return (
+    <div className="design-upload">
+      <div
+        className={`design-frame${hasDesign ? "" : " design-frame--empty"}${frameClickable ? " is-clickable" : ""}${dragOver ? " is-dragover" : ""}`}
+        data-testid="sales-design-frame"
+        data-has-design={hasDesign ? "true" : "false"}
+        role={frameClickable ? "button" : undefined}
+        tabIndex={frameClickable ? 0 : undefined}
+        aria-label={frameClickable && !hasDesign ? "+ Thêm hình" : undefined}
+        onClick={frameClickable ? openPicker : undefined}
+        onKeyDown={frameClickable ? handleKeyDown : undefined}
+        onDragOver={(event) => {
+          if (locked) return;
+          event.preventDefault();
+          setDragOver(true);
+        }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={handleDrop}
+      >
+        {editable ? (
+          <input
+            ref={inputRef}
+            type="file"
+            className="quote-media-file-input"
+            accept={DESIGN_ACCEPT}
+            aria-label="Tải file thiết kế"
+            data-testid="sales-design-upload"
+            disabled={uploading || disabled}
+            onChange={(event) => {
+              onFile(event.target.files?.[0]);
+              event.target.value = "";
+            }}
+          />
+        ) : null}
+        {designFileKey ? (
+          <>
+            {onZoom ? (
+              <button
+                type="button"
+                className="design-frame__preview"
+                data-testid="sales-design-zoom"
+                aria-label="Xem tệp thiết kế"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onZoom(designFileKey);
+                }}
+              >
+                {previewImage}
+              </button>
+            ) : (
+              <span className="design-frame__preview">{previewImage}</span>
+            )}
+            {editable && onZoom !== undefined ? (
+              <button
+                type="button"
+                className="design-frame__replace"
+                data-testid="sales-design-replace"
+                disabled={uploading || disabled}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  openPicker();
+                }}
+              >
+                Đổi
+              </button>
+            ) : null}
+            {editable && onClear !== undefined ? (
+              <button
+                type="button"
+                className="design-frame__clear"
+                data-testid="sales-design-clear"
+                title="Xóa hình"
+                aria-label="Xóa hình"
+                disabled={uploading || disabled}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onClear();
+                }}
+              >
+                ×
+              </button>
+            ) : null}
+          </>
+        ) : (
+          <span
+            className="design-frame__empty"
+            data-testid={
+              editable ? "sales-design-dropzone" : "sales-design-empty"
+            }
+          >
+            {editable ? (
+              <>
+                <span className="design-frame__add">+ Thêm hình</span>
+                {emptyHint ? (
+                  <span className="design-frame__hint">{emptyHint}</span>
+                ) : null}
+              </>
+            ) : (
+              <span className="design-frame__hint">
+                {emptyHint ?? labelFor("field", "design_file_empty")}
+              </span>
+            )}
+          </span>
+        )}
+        {uploading ? (
+          <span
+            className="design-frame__busy"
+            data-testid="sales-design-uploading"
+          >
+            <LoadingHint />
+          </span>
+        ) : null}
+      </div>
+      {uploadError === null ? null : (
+        <span
+          className="strip strip--danger design-upload__error"
+          role="alert"
+          data-testid="sales-design-error"
+        >
+          {uploadError}
+        </span>
+      )}
+    </div>
+  );
 }
 
 export function MediaThumb({

@@ -33,7 +33,6 @@ import {
   ORDER_TYPE_LABEL,
   PRINT_TYPE_LABEL,
 } from "./labels.ts";
-import { useDesignUpload } from "./MediaThumb.tsx";
 import { OrderPaySheet } from "./order-pay-sheet.tsx";
 import type { OptionCustomer, OptionProduct } from "./types.ts";
 
@@ -49,6 +48,9 @@ type SharedFormBase = {
   onSelectGroup: (group: ProductGroup | null) => void;
   alert: FrameAlert | null;
   pending: boolean;
+  designUploading: boolean;
+  designUploadError: string | null;
+  onDesignUpload: (file: File | undefined) => void;
   onCancel: () => void;
 };
 
@@ -68,14 +70,12 @@ export function OrderFormBody({
   onDraft,
   alert,
   pending,
+  designUploading,
+  designUploadError,
+  onDesignUpload,
   onCancel,
 }: SharedFormProps) {
   const brandListId = useId();
-  const {
-    uploading: uploadingDesign,
-    uploadError: uploadDesignError,
-    handleFile: handleDesignUpload,
-  } = useDesignUpload((key) => onDraft({ ...draft, designFileKey: key }));
   const [addProductId, setAddProductId] = useState("");
   const [addQty, setAddQty] = useState("");
   const [noPrintSelected, setNoPrintSelected] = useState(false);
@@ -774,12 +774,12 @@ export function OrderFormBody({
           isNoPrint={isNoPrint}
           designFileKey={draft.designFileKey}
           orderType={draft.orderType}
-          uploadingDesign={uploadingDesign}
-          uploadDesignError={uploadDesignError}
+          uploadingDesign={designUploading}
+          uploadDesignError={designUploadError}
           pending={pending}
           previewLines={previewLines}
-          onDesignInput={(key) => onDraft({ ...draft, designFileKey: key })}
-          onDesignUpload={(file) => handleDesignUpload(file)}
+          onDesignClear={() => onDraft({ ...draft, designFileKey: "" })}
+          onDesignUpload={onDesignUpload}
         />
 
         <div className="inline-form">
@@ -859,6 +859,9 @@ export function OrderEdit({
   products,
   alert,
   pending,
+  designUploading,
+  designUploadError,
+  onDesignUpload,
   onDraft,
   onCancel,
 }: {
@@ -868,6 +871,9 @@ export function OrderEdit({
   products: OptionProduct[];
   alert: FrameAlert | null;
   pending: boolean;
+  designUploading: boolean;
+  designUploadError: string | null;
+  onDesignUpload: (file: File | undefined) => void;
   onDraft: (draft: EditDraft) => void;
   onCancel: () => void;
 }) {
@@ -886,6 +892,9 @@ export function OrderEdit({
       }}
       alert={alert}
       pending={pending}
+      designUploading={designUploading}
+      designUploadError={designUploadError}
+      onDesignUpload={onDesignUpload}
       onCancel={onCancel}
     />
   );

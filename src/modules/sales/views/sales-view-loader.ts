@@ -13,7 +13,6 @@ export type SalesViewLoader = {
   viewSeq: { current: number };
   setDrawer: (drawer: FrameDrawer) => void;
   setSubView: (view: DrawerSubView) => void;
-  setDesignEdit: (open: boolean) => void;
   setZoomKey: (key: string | null) => void;
   setWorkspaceState: (
     state: { orderId: string; data: OrderWorkspaceBody } | null,
@@ -31,7 +30,6 @@ export async function openSalesView(
   const token = loader.viewSeq.current;
   loader.setDrawer({ kind: "view", orderId });
   loader.setSubView(null);
-  loader.setDesignEdit(false);
   loader.setZoomKey(null);
   loader.setWorkspaceState(null);
   loader.setHistoryState(null);

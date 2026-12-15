@@ -15,6 +15,11 @@ const DIRECTOR_PHONE = "0901000003";
 const SALES_PHONE = "0901000004";
 const OFFLINE_TEXT = "Mất kết nối. Cần có mạng để lưu.";
 
+const DESIGN_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9AAAABJRU5ErkJggg==",
+  "base64",
+);
+
 async function captureEvidence(page: Page, name: string): Promise<void> {
   const dir = test.info().outputDir;
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
@@ -183,9 +188,20 @@ test(
       await sales.getByTestId("sales-product-picker").selectOption(ngcsId);
       await sales.getByTestId("sales-add-qty").fill("1000");
       await sales.getByTestId("sales-add-line").click();
-      await sales
-        .getByTestId("sales-design-input")
-        .fill("design/offline-proof.png");
+      const [uploadRes] = await Promise.all([
+        sales.waitForResponse(
+          (res) =>
+            new URL(res.url()).pathname === "/api/sales/uploads/design-file" &&
+            res.request().method() === "POST",
+        ),
+        sales.getByTestId("sales-design-upload").setInputFiles({
+          name: "offline-proof.png",
+          mimeType: "image/png",
+          buffer: DESIGN_PNG,
+        }),
+      ]);
+      expect(uploadRes.status()).toBe(201);
+      await expect(sales.getByTestId("sales-design-preview")).toBeVisible();
 
       const [createRes] = await Promise.all([
         sales.waitForResponse(
@@ -204,9 +220,14 @@ test(
     });
 
     await test.step("A forged design file is refused and the drawer stays open with no commit", async () => {
-      await sales.getByText("Đổi tệp").click();
+      await expect(sales.getByTestId("sales-design-frame")).not.toContainText(
+        "design-file-",
+      );
+      const chooserPromise = sales.waitForEvent("filechooser");
+      await sales.getByTestId("sales-design-replace").click();
+      const chooser = await chooserPromise;
       const forged = Buffer.from("this is not an image, only text", "utf8");
-      await sales.getByTestId("sales-design-upload").setInputFiles({
+      await chooser.setFiles({
         name: "forged.png",
         mimeType: "image/png",
         buffer: forged,
@@ -214,6 +235,7 @@ test(
       await expect(sales.getByRole("alert")).toContainText(
         "File thiết kế không hợp lệ",
       );
+      await expect(sales.getByTestId("sales-design-preview")).toBeVisible();
       await expect(sales.getByTestId("sales-view-pill")).toHaveText("Nháp");
       await captureEvidence(sales, "offline-forged-refused");
     });
