@@ -260,3 +260,64 @@ describe("security headers", () => {
     expect(isInputError(caught)).toBe(true);
   });
 });
+
+describe("Server-Timing", () => {
+  const TIMING_PATTERN = /^app;dur=\d+\.\d$/;
+
+  function timingTestApp() {
+    return createApp([
+      {
+        routes: [
+          {
+            method: "GET",
+            path: "/api/timed",
+            access: "public",
+            handler: () =>
+              new Response("ok", {
+                status: 201,
+                headers: {
+                  "content-type": "text/plain",
+                  "cache-control": "private, max-age=60",
+                  "set-cookie": "session=abc; Path=/",
+                  "access-control-allow-origin": "https://example.test",
+                },
+              }),
+          },
+          {
+            method: "GET",
+            path: "/api/timed-boom",
+            access: "public",
+            handler: () => {
+              throw new Error("boom");
+            },
+          },
+        ],
+      },
+    ]);
+  }
+
+  it("adds a duration header to /api responses and preserves status and headers", async () => {
+    const response = await timingTestApp().request("/api/timed");
+    expect(response.status).toBe(201);
+    expect(response.headers.get("server-timing")).toMatch(TIMING_PATTERN);
+    expect(response.headers.get("content-type")).toBe("text/plain");
+    expect(response.headers.get("cache-control")).toBe("private, max-age=60");
+    expect(response.headers.get("set-cookie")).toBe("session=abc; Path=/");
+    expect(response.headers.get("access-control-allow-origin")).toBe(
+      "https://example.test",
+    );
+    expect(await response.text()).toBe("ok");
+    expectSecurityHeaders(response);
+  });
+
+  it("keeps timing on errors and does not add it outside /api", async () => {
+    const errorResponse = await timingTestApp().request("/api/timed-boom");
+    expect(errorResponse.status).toBe(500);
+    expect(errorResponse.headers.get("server-timing")).toMatch(TIMING_PATTERN);
+    expectSecurityHeaders(errorResponse);
+
+    const outside = await timingTestApp().request("/outside");
+    expect(outside.status).toBe(404);
+    expect(outside.headers.get("server-timing")).toBeNull();
+  });
+});

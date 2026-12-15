@@ -46,6 +46,22 @@ function withSecurityHeaders(response: Response): Response {
   }
 }
 
+function withServerTiming(response: Response, startedAt: number): Response {
+  const timing = `app;dur=${Math.max(0, performance.now() - startedAt).toFixed(1)}`;
+  try {
+    response.headers.set("Server-Timing", timing);
+    return response;
+  } catch {
+    const headers = new Headers(response.headers);
+    headers.set("Server-Timing", timing);
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
+  }
+}
+
 const UNSAFE_METHODS: ReadonlySet<string> = new Set([
   "POST",
   "PUT",
@@ -168,6 +184,13 @@ function hostAllowed(origin: URL, hosts: string[]): boolean {
 export function createApp(modules: ModuleRoutes[]) {
   const app = new Hono<{ Bindings: Env }>();
   app.use(async (context, next) => {
+    const startedAt = performance.now();
+    const finalize = (response: Response) => {
+      const secured = withSecurityHeaders(response);
+      return isApiPath(context.req.path)
+        ? withServerTiming(secured, startedAt)
+        : secured;
+    };
     const bucket = rateLimitBucket(
       context.req.path,
       context.req.method.toUpperCase(),
@@ -180,13 +203,11 @@ export function createApp(modules: ModuleRoutes[]) {
       );
       if (retryAfter !== null) {
         context.header("Retry-After", String(retryAfter));
-        return withSecurityHeaders(
-          context.json({ error: "too_many_requests" }, 429),
-        );
+        return finalize(context.json({ error: "too_many_requests" }, 429));
       }
     }
     await next();
-    context.res = withSecurityHeaders(context.res);
+    context.res = finalize(context.res);
     return;
   });
   app.use(async (context, next) => {
