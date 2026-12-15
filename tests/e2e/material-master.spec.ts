@@ -101,6 +101,7 @@ test(
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           name: `Giám đốc tạo vật tư ${Date.now()}`,
+          fullName: `Giám đốc tạo vật tư ${Date.now()}`,
           group: "accessory",
         }),
       });
@@ -121,7 +122,10 @@ test(
       const response = await fetch("/api/catalog/materials", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name: `Kinh doanh tạo vật tư ${Date.now()}` }),
+        body: JSON.stringify({
+          name: `Kinh doanh tạo vật tư ${Date.now()}`,
+          fullName: `Kinh doanh tạo vật tư ${Date.now()}`,
+        }),
       });
       return {
         status: response.status,

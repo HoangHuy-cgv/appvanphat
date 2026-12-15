@@ -1,4 +1,4 @@
-import type { Env } from "../../platform/public.ts";
+import { resultRows, type Env } from "../../platform/public.ts";
 import type { StockUnit } from "../../supply/public.ts";
 import type {
   ScrapKind,
@@ -136,11 +136,19 @@ const ORDER_COLUMNS =
   "id, code, origin, sales_order_id, sales_order_line_id, product_id, product_name, product_group, " +
   "print_type, route, quantity_micros, laminate_target_micros, state, note, rework_of_id, created_by, created_at, approved_at, done_at, updated_at";
 
-export async function listWorkOrderRows(env: Env): Promise<WorkOrderRow[]> {
-  const result = await env.DB.prepare(
+export function workOrderRowsStatement(env: Env): D1PreparedStatement {
+  return env.DB.prepare(
     `select ${ORDER_COLUMNS} from work_order order by created_at desc, code desc`,
-  ).all<OrderDbRow>();
-  return (result.results ?? []).map(orderOf);
+  );
+}
+
+export function workOrderRowsFromResult(result: unknown): WorkOrderRow[] {
+  return resultRows<OrderDbRow>(result).map(orderOf);
+}
+
+export async function listWorkOrderRows(env: Env): Promise<WorkOrderRow[]> {
+  const result = await workOrderRowsStatement(env).all<OrderDbRow>();
+  return workOrderRowsFromResult(result);
 }
 
 export async function readWorkOrderRow(
@@ -237,33 +245,45 @@ export async function listIssueRows(
   }));
 }
 
-export async function listStageRows(
-  env: Env,
-  workOrderIds: readonly string[],
-): Promise<StageRow[]> {
-  if (workOrderIds.length === 0) return [];
-  const marks = workOrderIds.map(() => "?").join(",");
-  const result = await env.DB.prepare(
-    `select id, work_order_id, stage, sequence, output_micros, claimed_at, done_at, scrap_kind, scrap_micros, ` +
-      `reported_by, created_at, updated_at from work_order_stage where work_order_id in (${marks}) ` +
+type StageDbRow = {
+  id: string;
+  work_order_id: string;
+  stage: Stage;
+  sequence: number;
+  output_micros: number;
+  claimed_at: number | null;
+  done_at: number | null;
+  scrap_kind: ScrapKind | null;
+  scrap_micros: number | null;
+  reported_by: string | null;
+  created_at: number;
+  updated_at: number;
+};
+
+type FlagDbRow = {
+  work_order_id: string;
+  priority: number;
+  paused_at: number | null;
+  pause_reason: string | null;
+  updated_at: number;
+};
+
+const STAGE_COLUMNS =
+  "id, work_order_id, stage, sequence, output_micros, claimed_at, done_at, scrap_kind, scrap_micros, " +
+  "reported_by, created_at, updated_at";
+
+const LIVE_WORK_ORDER_IDS =
+  "select id from work_order where state in ('draft', 'ready', 'in_progress')";
+
+export function liveStageRowsStatement(env: Env): D1PreparedStatement {
+  return env.DB.prepare(
+    `select ${STAGE_COLUMNS} from work_order_stage where work_order_id in (${LIVE_WORK_ORDER_IDS}) ` +
       `order by work_order_id, sequence`,
-  )
-    .bind(...workOrderIds)
-    .all<{
-      id: string;
-      work_order_id: string;
-      stage: Stage;
-      sequence: number;
-      output_micros: number;
-      claimed_at: number | null;
-      done_at: number | null;
-      scrap_kind: ScrapKind | null;
-      scrap_micros: number | null;
-      reported_by: string | null;
-      created_at: number;
-      updated_at: number;
-    }>();
-  return (result.results ?? []).map((row) => ({
+  );
+}
+
+export function stageRowsFromResult(result: unknown): StageRow[] {
+  return resultRows<StageDbRow>(result).map((row) => ({
     id: row.id,
     workOrderId: row.work_order_id,
     stage: row.stage,
@@ -279,6 +299,38 @@ export async function listStageRows(
   }));
 }
 
+export async function listStageRows(
+  env: Env,
+  workOrderIds: readonly string[],
+): Promise<StageRow[]> {
+  if (workOrderIds.length === 0) return [];
+  const marks = workOrderIds.map(() => "?").join(",");
+  const result = await env.DB.prepare(
+    `select ${STAGE_COLUMNS} from work_order_stage where work_order_id in (${marks}) ` +
+      `order by work_order_id, sequence`,
+  )
+    .bind(...workOrderIds)
+    .all<StageDbRow>();
+  return stageRowsFromResult(result);
+}
+
+export function liveFlagRowsStatement(env: Env): D1PreparedStatement {
+  return env.DB.prepare(
+    "select work_order_id, priority, paused_at, pause_reason, updated_at from work_order_flag " +
+      `where work_order_id in (${LIVE_WORK_ORDER_IDS})`,
+  );
+}
+
+export function flagRowsFromResult(result: unknown): FlagRow[] {
+  return resultRows<FlagDbRow>(result).map((row) => ({
+    workOrderId: row.work_order_id,
+    priority: Number(row.priority) === 1,
+    pausedAt: instant(row.paused_at),
+    pauseReason: row.pause_reason,
+    updatedAt: new Date(Number(row.updated_at) * 1000),
+  }));
+}
+
 export async function listFlagRows(
   env: Env,
   workOrderIds: readonly string[],
@@ -290,18 +342,6 @@ export async function listFlagRows(
       `where work_order_id in (${marks})`,
   )
     .bind(...workOrderIds)
-    .all<{
-      work_order_id: string;
-      priority: number;
-      paused_at: number | null;
-      pause_reason: string | null;
-      updated_at: number;
-    }>();
-  return (result.results ?? []).map((row) => ({
-    workOrderId: row.work_order_id,
-    priority: Number(row.priority) === 1,
-    pausedAt: instant(row.paused_at),
-    pauseReason: row.pause_reason,
-    updatedAt: new Date(Number(row.updated_at) * 1000),
-  }));
+    .all<FlagDbRow>();
+  return flagRowsFromResult(result);
 }

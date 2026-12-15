@@ -119,6 +119,7 @@ test(
       "/api/catalog/partners",
       {
         name: `Công nợ ${stamp}`,
+        fullName: `Công nợ ${stamp}`,
         brands: [`Công nợ ${stamp}`],
         roles: ["customer"],
         customerPaymentMode: "credit",
@@ -137,6 +138,7 @@ test(
       "/api/catalog/partners",
       {
         name: `Trả sau ${stamp}`,
+        fullName: `Trả sau ${stamp}`,
         brands: [`Trả sau ${stamp}`],
         roles: ["customer"],
         customerPaymentMode: "postpaid",
@@ -156,6 +158,7 @@ test(
       "/api/catalog/products",
       {
         name: productName,
+        fullName: productName,
         productGroup: "single_film_pouch",
         printType: "no_print",
         pouchStyle: "flat_open_bag",
