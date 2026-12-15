@@ -72,6 +72,27 @@ describe("salesLoader", () => {
     ).toEqual([]);
   });
 
+  it("starts the me and screen requests in parallel on a cold navigation", async () => {
+    const pending = new Map<string, (response: Response) => void>();
+    vi.stubGlobal("fetch", (input: RequestInfo | URL) => {
+      const path = new URL(String(input), "http://localhost:5173").pathname;
+      return new Promise<Response>((resolve) => {
+        pending.set(path, resolve);
+      });
+    });
+
+    const loading = callLoader("/sales");
+    await vi.waitFor(() => {
+      expect(pending.has("/api/access/me")).toBe(true);
+      expect(pending.has("/api/sales/screen")).toBe(true);
+    });
+    pending.get("/api/access/me")!(json(me));
+    pending.get("/api/sales/screen")!(
+      json({ orders: [], customers: [], products: [] }),
+    );
+    await expect(loading).resolves.toMatchObject({ allowed: true });
+  });
+
   it("redirects to /sign-in on 401", async () => {
     stubFetch(() => json({ error: "unauthorized" }, 401));
 
@@ -83,6 +104,16 @@ describe("salesLoader", () => {
 
   it("returns { allowed: false } on 403", async () => {
     stubFetch(() => json({ error: "forbidden" }, 403));
+
+    await expect(callLoader("/sales")).resolves.toEqual({ allowed: false });
+  });
+
+  it("returns { allowed: false } when the signed-in employee cannot open sales", async () => {
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+      const path = new URL(String(input), "http://localhost:5173").pathname;
+      if (path === "/api/access/me") return json({ ...me, screens: [] });
+      return json({ orders: [], customers: [], products: [] });
+    });
 
     await expect(callLoader("/sales")).resolves.toEqual({ allowed: false });
   });

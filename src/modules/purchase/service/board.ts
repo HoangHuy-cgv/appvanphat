@@ -1,25 +1,17 @@
-import { listEmployeeNames } from "../../access/public.ts";
+import type { SupplierAllocation } from "../../cash/public.ts";
 import {
-  listSupplierAllocations,
-  type SupplierAllocation,
-} from "../../cash/public.ts";
-import {
-  listMaterials,
-  listPartners,
-  readBomLines,
-  readProducts,
+  catalogReadStatements,
+  catalogSnapshotFromStatements,
+  externalName,
+  shortName,
   type CatalogMaterial,
   type CatalogPartner,
   type CatalogProduct,
 } from "../../catalog/public.ts";
-import type { Env } from "../../platform/public.ts";
+import { resultRows, type Env } from "../../platform/public.ts";
 import {
   listOrderViews,
   orderSummary,
-  readOrderCodes,
-  readOrderCustomerIds,
-  readOrderLineDesignKeys,
-  readOrderPurchaseHeaders,
   type OrderPurchaseHeader,
   type OrderView,
 } from "../../sales/public.ts";
@@ -27,8 +19,10 @@ import {
   ACTIVE_PRINT_JOB_STATES,
   ACTIVE_PURCHASE_STATES,
   lineAmount,
-  listPrintJobRecords,
-  listPurchaseOrderRecords,
+  printJobReadStatements,
+  printJobRecordsFromStatements,
+  purchaseOrderReadStatements,
+  purchaseOrderRecordsFromStatements,
   toQuantity,
   type PrintJobRecord,
   type PurchaseOrderRecord,
@@ -43,7 +37,6 @@ import { optionsDataOf } from "./orders.ts";
 import { json, withSession } from "./session.ts";
 import {
   buildViewContext,
-  loadViewContext,
   printJobView,
   purchaseOrderView,
   type ViewContext,
@@ -63,6 +56,107 @@ function orderHead(order: OrderView) {
   };
 }
 
+type MaterialRow = {
+  id: string;
+  code: string;
+  name: string;
+  full_name: string | null;
+  material_group: CatalogMaterial["group"];
+  material_unit: CatalogMaterial["unit"];
+  kind: string | null;
+  status: string;
+};
+
+type PartnerRow = {
+  id: string;
+  code: string;
+  name: string;
+  full_name: string | null;
+  tax_code: string | null;
+  contact_phone: string | null;
+  shipping_address: string | null;
+  is_customer: number;
+  is_supplier: number;
+  payment_mode: CatalogPartner["paymentMode"] | null;
+  supplier_kind: CatalogPartner["supplierKind"];
+  salesperson_id: string | null;
+  brands_json: string;
+  status: string;
+};
+
+type SupplierAllocationRow = {
+  voucherId: string;
+  state: SupplierAllocation["state"];
+  referenceType: SupplierAllocation["referenceType"];
+  referenceId: string;
+  allocatedAmount: number;
+};
+
+type ComponentRow = {
+  product_id: string;
+  material_id: string;
+  quantity_micros: number;
+};
+
+const MATERIAL_COLUMNS =
+  "id, code, name, full_name, material_group, material_unit, kind, status";
+
+const PARTNER_COLUMNS =
+  "id, code, name, full_name, tax_code, contact_phone, shipping_address, is_customer, is_supplier, payment_mode, supplier_kind, " +
+  "salesperson_id, brands_json, status";
+
+const SUPPLIER_ALLOCATIONS_SQL =
+  "select cv.id as voucherId, cv.state as state, cvl.reference_type as referenceType, " +
+  "cvl.reference_id as referenceId, cvl.allocated_amount as allocatedAmount " +
+  "from cash_voucher_line cvl join cash_voucher cv on cv.id = cvl.cash_voucher_id " +
+  "where cv.kind = 'pay' and cv.category = 'supplier_payment' and cv.state in ('draft', 'unapproved', 'posted') " +
+  "and cvl.reference_type in ('purchase_order', 'print_job')";
+
+function parseBrandsJson(value: string): string[] {
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed)
+      ? parsed.filter((brand): brand is string => typeof brand === "string")
+      : [];
+  } catch (error) {
+    throw new Error(`a partner brands column is not JSON: ${value}`, {
+      cause: error,
+    });
+  }
+}
+
+function materialOf(row: MaterialRow): CatalogMaterial {
+  return {
+    id: row.id,
+    code: row.code,
+    name: shortName(row.name, row.full_name),
+    fullName: externalName(row.full_name, "") || null,
+    group: row.material_group,
+    unit: row.material_unit,
+    kind: row.kind,
+    active: row.status === "active",
+  };
+}
+
+function partnerOf(row: PartnerRow): CatalogPartner {
+  return {
+    id: row.id,
+    code: row.code,
+    name: shortName(row.name, row.full_name),
+    fullName: externalName(row.full_name, "") || null,
+    taxCode: row.tax_code,
+    contactPhone: row.contact_phone,
+    shippingAddress: row.shipping_address,
+    paymentMode: row.payment_mode ?? "prepaid",
+    salespersonId: row.salesperson_id,
+    brands: parseBrandsJson(row.brands_json),
+    isCustomer: row.is_customer === 1,
+    isSupplier: row.is_supplier === 1,
+    supplierKind: row.supplier_kind,
+    active: row.status === "active",
+  };
+}
+
 export type PurchaseScreenReads = {
   orders: OrderView[];
   purchaseOrders: PurchaseOrderRecord[];
@@ -78,6 +172,7 @@ export type PurchaseScreenReads = {
   employeeNames: { id: string; name: string }[];
   lineDesignKeys: Map<string, string>;
   context: ViewContext;
+  sentBySalesLine: Map<string, number>;
 };
 
 /** Union of product ids the board needs: confirmed order lines plus print-job lines. */
@@ -135,36 +230,99 @@ function screenSalesOrderLineIds(
 export async function loadPurchaseScreenReads(
   env: Env,
 ): Promise<PurchaseScreenReads> {
-  const [orders, purchaseOrders, printJobs, materials, partners] =
-    await Promise.all([
-      listOrderViews(env),
-      listPurchaseOrderRecords(env),
-      listPrintJobRecords(env),
-      listMaterials(env),
-      listPartners(env),
-    ]);
+  const purchaseOrdersRead = purchaseOrderReadStatements(env);
+  const printJobsRead = printJobReadStatements(env);
+  const catalog = catalogReadStatements(env);
+  const components = env.DB.prepare(
+    "select product_id, material_id, quantity_micros from product_component order by created_at, id",
+  );
+  const [results, orders] = await Promise.all([
+    env.DB.batch([
+      purchaseOrdersRead.orders,
+      purchaseOrdersRead.lines,
+      purchaseOrdersRead.receipts,
+      purchaseOrdersRead.receiptLines,
+      printJobsRead.jobs,
+      printJobsRead.lines,
+      catalog.products,
+      components,
+      env.DB.prepare(`select ${MATERIAL_COLUMNS} from material order by code`),
+      env.DB.prepare(`select ${PARTNER_COLUMNS} from partner order by code`),
+      env.DB.prepare(SUPPLIER_ALLOCATIONS_SQL),
+      env.DB.prepare("select id, name from employee order by name"),
+    ]),
+    listOrderViews(env),
+  ]);
+  const purchaseOrders = purchaseOrderRecordsFromStatements({
+    orders: results[0],
+    lines: results[1],
+    receipts: results[2],
+    receiptLines: results[3],
+  });
+  const printJobs = printJobRecordsFromStatements({
+    jobs: results[4],
+    lines: results[5],
+  });
+  const snapshot = catalogSnapshotFromStatements({
+    customers: undefined,
+    products: results[6],
+    boms: results[7],
+  });
+  const materials = resultRows<MaterialRow>(results[8]).map(materialOf);
+  const partners = resultRows<PartnerRow>(results[9]).map(partnerOf);
+  const allocations = resultRows<SupplierAllocationRow>(results[10]).map(
+    (row): SupplierAllocation => ({
+      ...row,
+      allocatedAmount: Number(row.allocatedAmount),
+    }),
+  );
+  const employeeNames = resultRows<{ id: string; name: string }>(results[11]);
   const salesOrderIds = screenSalesOrderIds(purchaseOrders, printJobs);
   const salesOrderLineIds = screenSalesOrderLineIds(purchaseOrders, printJobs);
   const productIds = screenProductIds(orders, printJobs);
-  const [
-    bom,
-    products,
-    allocations,
-    orderCodes,
-    orderCustomerIds,
-    orderHeaders,
-    employeeNames,
-    lineDesignKeys,
-  ] = await Promise.all([
-    readBomLines(env, productIds),
-    readProducts(env, productIds),
-    listSupplierAllocations(env),
-    readOrderCodes(env, salesOrderIds),
-    readOrderCustomerIds(env, salesOrderIds),
-    readOrderPurchaseHeaders(env, salesOrderIds),
-    listEmployeeNames(env),
-    readOrderLineDesignKeys(env, salesOrderLineIds),
-  ]);
+  const orderIdSet = new Set(salesOrderIds);
+  const lineIdSet = new Set(salesOrderLineIds);
+  const productIdSet = new Set(productIds);
+  const products = new Map<string, CatalogProduct>();
+  for (const product of snapshot.products) {
+    if (productIdSet.has(product.id)) products.set(product.id, product);
+  }
+  const bom = new Map<
+    string,
+    { materialId: string; quantityMicros: number }[]
+  >();
+  for (const row of resultRows<ComponentRow>(results[7])) {
+    if (!productIdSet.has(row.product_id)) continue;
+    const lines = bom.get(row.product_id) ?? [];
+    lines.push({
+      materialId: row.material_id,
+      quantityMicros: Number(row.quantity_micros),
+    });
+    bom.set(row.product_id, lines);
+  }
+  const orderCodes = new Map<string, string>();
+  const orderCustomerIds = new Map<string, string>();
+  const orderHeaders = new Map<string, OrderPurchaseHeader>();
+  const lineDesignKeys = new Map<string, string>();
+  for (const order of orders) {
+    if (orderIdSet.has(order.id)) {
+      orderCodes.set(order.id, order.code);
+      orderCustomerIds.set(order.id, order.customer.id);
+      orderHeaders.set(order.id, {
+        id: order.id,
+        brand: order.brand,
+        orderType: order.orderType,
+        route: order.route,
+        designFileKey: order.designFileKey,
+      });
+    }
+    for (const line of order.lines) {
+      if (!lineIdSet.has(line.id)) continue;
+      const key = (line.designFileKey ?? "").trim();
+      if (key !== "") lineDesignKeys.set(line.id, key);
+    }
+  }
+  const sentBySalesLine = await sentMicrosBySalesLine(env, printJobs);
   const context = buildViewContext({
     partners,
     allocations,
@@ -191,6 +349,7 @@ export async function loadPurchaseScreenReads(
     employeeNames,
     lineDesignKeys,
     context,
+    sentBySalesLine,
   };
 }
 
@@ -300,71 +459,8 @@ export function purchaseBoard(
     request,
     { screen: true, action: "see_supplier_prices_and_payables" },
     async () => {
-      if (reads !== undefined) {
-        return json(
-          boardDataOf({
-            ...reads,
-            sentBySalesLine: await sentMicrosBySalesLine(env, reads.printJobs),
-          }),
-          200,
-        );
-      }
-      const [orders, purchaseOrders, printJobs, materials] = await Promise.all([
-        listOrderViews(env),
-        listPurchaseOrderRecords(env),
-        listPrintJobRecords(env),
-        listMaterials(env),
-      ]);
-      const confirmed = orders.filter((order) => order.state === "sale");
-      const productIds = [
-        ...new Set(
-          confirmed.flatMap((order) =>
-            order.lines.map((line) => line.productId),
-          ),
-        ),
-      ];
-      const [bom, products] = await Promise.all([
-        readBomLines(env, productIds),
-        readProducts(env, productIds),
-      ]);
-      const context = await loadViewContext(
-        env,
-        [
-          ...purchaseOrders.flatMap((record) =>
-            record.salesOrderId === null ? [] : [record.salesOrderId],
-          ),
-          ...printJobs.flatMap((record) =>
-            record.lines.map((line) => line.salesOrderId),
-          ),
-        ],
-        printJobs.flatMap((record) =>
-          record.lines.map((line) => line.productId),
-        ),
-        [
-          ...purchaseOrders.flatMap((record) =>
-            record.lines.flatMap((line) =>
-              line.salesOrderLineId === null ? [] : [line.salesOrderLineId],
-            ),
-          ),
-          ...printJobs.flatMap((record) =>
-            record.lines.map((line) => line.salesOrderLineId),
-          ),
-        ],
-      );
-      const sent = await sentMicrosBySalesLine(env, printJobs);
-      return json(
-        boardDataOf({
-          orders,
-          purchaseOrders,
-          printJobs,
-          materials,
-          bom,
-          products,
-          context,
-          sentBySalesLine: sent,
-        }),
-        200,
-      );
+      const loaded = reads ?? (await loadPurchaseScreenReads(env));
+      return json(boardDataOf(loaded), 200);
     },
   );
 }
@@ -378,10 +474,7 @@ export function purchaseScreen(env: Env, request: Request): Promise<Response> {
       const reads = await loadPurchaseScreenReads(env);
       return json(
         {
-          ...boardDataOf({
-            ...reads,
-            sentBySalesLine: await sentMicrosBySalesLine(env, reads.printJobs),
-          }),
+          ...boardDataOf(reads),
           ...optionsDataOf(reads),
         },
         200,

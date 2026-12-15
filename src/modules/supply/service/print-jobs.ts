@@ -4,6 +4,7 @@ import {
   allocateCode,
   recordChange,
   recordFields,
+  resultRows,
   type Actor,
   type Env,
 } from "../../platform/public.ts";
@@ -89,6 +90,106 @@ function toRecord(job: JobRow, lineRows: readonly LineRow[]): PrintJobRecord {
   };
 }
 
+type PrintJobRawRow = {
+  id: string;
+  code: string;
+  supplier_id: string;
+  state: string;
+  invoiced: number;
+  invoice_number: string | null;
+  note: string | null;
+  sent_at: number | null;
+  created_by: string;
+  created_at: number;
+  updated_at: number;
+};
+
+type PrintJobLineRawRow = {
+  id: string;
+  print_job_id: string;
+  position: number;
+  sales_order_id: string;
+  sales_order_line_id: string;
+  product_id: string;
+  name: string;
+  unit: string;
+  sent_micros: number;
+  returned_micros: number;
+  damaged_micros: number;
+  unit_price: number | null;
+  created_at: number;
+  updated_at: number;
+};
+
+function instantOf(value: number): Date {
+  return new Date(Number(value) * 1000);
+}
+
+function jobRowOf(row: PrintJobRawRow): JobRow {
+  return {
+    id: row.id,
+    code: row.code,
+    supplierId: row.supplier_id,
+    state: row.state,
+    invoiced: Number(row.invoiced) === 1,
+    invoiceNumber: row.invoice_number,
+    note: row.note,
+    sentAt: row.sent_at === null ? null : instantOf(row.sent_at),
+    createdBy: row.created_by,
+    createdAt: instantOf(row.created_at),
+    updatedAt: instantOf(row.updated_at),
+  };
+}
+
+function lineRowOf(row: PrintJobLineRawRow): LineRow {
+  return {
+    id: row.id,
+    printJobId: row.print_job_id,
+    position: Number(row.position),
+    salesOrderId: row.sales_order_id,
+    salesOrderLineId: row.sales_order_line_id,
+    productId: row.product_id,
+    name: row.name,
+    unit: row.unit,
+    sentMicros: Number(row.sent_micros),
+    returnedMicros: Number(row.returned_micros),
+    damagedMicros: Number(row.damaged_micros),
+    unitPrice: row.unit_price === null ? null : Number(row.unit_price),
+    createdAt: instantOf(row.created_at),
+    updatedAt: instantOf(row.updated_at),
+  };
+}
+
+export type PrintJobReadStatements = {
+  jobs: D1PreparedStatement;
+  lines: D1PreparedStatement;
+};
+
+export function printJobReadStatements(env: Env): PrintJobReadStatements {
+  return {
+    jobs: env.DB.prepare(
+      "select id, code, supplier_id, state, invoiced, invoice_number, note, sent_at, created_by, created_at, updated_at from print_job",
+    ),
+    lines: env.DB.prepare(
+      "select id, print_job_id, position, sales_order_id, sales_order_line_id, product_id, name, unit, " +
+        "sent_micros, returned_micros, damaged_micros, unit_price, created_at, updated_at from print_job_line",
+    ),
+  };
+}
+
+export function printJobRecordsFromStatements(input: {
+  jobs: unknown;
+  lines: unknown;
+}): PrintJobRecord[] {
+  const jobs = resultRows<PrintJobRawRow>(input.jobs).map(jobRowOf);
+  const lineRows = resultRows<PrintJobLineRawRow>(input.lines).map(lineRowOf);
+  return jobs
+    .map((job) => toRecord(job, lineRows))
+    .sort(
+      (left, right) => right.createdAt.getTime() - left.createdAt.getTime(),
+    );
+}
+
 async function recordsFor(
   env: Env,
   jobs: readonly JobRow[],
@@ -108,11 +209,12 @@ async function recordsFor(
 }
 
 export async function listPrintJobRecords(env: Env): Promise<PrintJobRecord[]> {
-  const jobs = await dbFor(env).select().from(printJob).all();
-  const records = await recordsFor(env, jobs);
-  return records.sort(
-    (left, right) => right.createdAt.getTime() - left.createdAt.getTime(),
-  );
+  const statements = printJobReadStatements(env);
+  const results = await env.DB.batch([statements.jobs, statements.lines]);
+  return printJobRecordsFromStatements({
+    jobs: results[0],
+    lines: results[1],
+  });
 }
 
 export async function readPrintJobRecord(

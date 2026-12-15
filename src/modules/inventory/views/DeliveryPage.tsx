@@ -14,10 +14,11 @@ export type DeliveryLoaderData =
     };
 
 export async function deliveryLoader(): Promise<DeliveryLoaderData> {
-  const me = await readScreenMe("delivery");
-  if (me === null) return { allowed: false };
-  const response = await apiFetch("/api/inventory/deliveries");
-  if (!response.ok) return { allowed: false };
+  const [me, response] = await Promise.all([
+    readScreenMe("delivery"),
+    apiFetch("/api/inventory/deliveries"),
+  ]);
+  if (me === null || !response.ok) return { allowed: false };
   const board = await readJson<DeliveryBoard>(response);
   return { allowed: true, board };
 }
