@@ -1,5 +1,11 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -55,5 +61,25 @@ describe("check-architecture", () => {
     });
     expect(result.status, result.stderr).toBe(1);
     expect(result.stderr).toContain("cycle");
+  });
+
+  it("caps non-const as casts and ignores as const", () => {
+    const source = readFileSync(script, "utf8");
+    const ceiling = Number(
+      source.match(/const MAX_NON_CONST_AS_CASTS = (\d+);/)?.[1],
+    );
+    const casts = Array.from(
+      { length: ceiling + 1 },
+      (_, index) => `export const c${index} = 0 as number;`,
+    ).join("\n");
+    const refused = run({ "src/modules/a/model/casts.ts": `${casts}\n` });
+    expect(refused.status, refused.stderr).toBe(1);
+    expect(refused.stderr).toContain("exceed the ceiling");
+
+    const allowed = run({
+      "src/modules/a/model/casts.ts": "export const a = [1, 2] as const;\n",
+    });
+    expect(allowed.status, allowed.stderr).toBe(0);
+    expect(allowed.stdout).toContain("non-const as casts 0/");
   });
 });
