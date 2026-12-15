@@ -11,7 +11,7 @@
   "src/modules/money/service/voucher-posted-allocation.ts": "ab3499007407367c",
   "src/modules/production/service/close.ts": "00605c954c305bcc",
   "src/modules/production/service/orders.ts": "1b5825075246b7ba",
-  "src/modules/production/service/stages.ts": "233c1ef8edeef439",
+  "src/modules/production/service/stages.ts": "fe3b05368cd27548",
   "src/modules/sales/model/delivery.ts": "590408f4174ffe9e",
   "src/modules/sales/model/order.ts": "05b0d34bc379f03b",
   "src/modules/sales/service/cancel.ts": "88535e654adfef81",
