@@ -182,7 +182,10 @@ describe("design file R2 upload and read", () => {
       );
       expect(read.status).toBe(200);
       expect(read.headers.get("content-type")).toBe(file.type);
-      expect(read.headers.get("cache-control")).toContain("max-age=3600");
+      expect(read.headers.get("cache-control")).toBe(
+        "private, max-age=31536000, immutable",
+      );
+      expect(read.headers.get("cache-control")).not.toContain("public");
       expect(read.headers.get("content-disposition")).toBe(
         `inline; filename="${key}"`,
       );
