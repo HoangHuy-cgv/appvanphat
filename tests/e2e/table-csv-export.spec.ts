@@ -17,6 +17,7 @@ test(
     const customerReply = await page.request.post("/api/catalog/partners", {
       data: {
         name: customerName,
+        fullName: customerName,
         roles: ["customer"],
         customerPaymentMode: "postpaid",
       },
@@ -27,7 +28,11 @@ test(
     };
 
     const matReply = await page.request.post("/api/catalog/materials", {
-      data: { name: `Màng gốc ${stamp}`, group: "film" },
+      data: {
+        name: `Màng gốc ${stamp}`,
+        fullName: `Màng gốc ${stamp}`,
+        group: "film",
+      },
     });
     expect(matReply.status()).toBe(201);
     const { material } = (await matReply.json()) as {
@@ -37,6 +42,7 @@ test(
     const productReply = await page.request.post("/api/catalog/products", {
       data: {
         name: `Túi NGCS ${stamp}`,
+        fullName: `Túi NGCS ${stamp}`,
         productGroup: "tui_ngcs",
         printType: "silk_screen",
         pouchStyle: "stand_up_pouch",

@@ -16,6 +16,7 @@ test(
     const customerResponse = await page.request.post("/api/catalog/partners", {
       data: {
         name: `KH guard ${stamp}`,
+        fullName: `KH guard ${stamp}`,
         roles: ["customer"],
         customerPaymentMode: "postpaid",
       },
@@ -26,7 +27,12 @@ test(
     ).partner.id;
 
     const filmResponse = await page.request.post("/api/catalog/materials", {
-      data: { name: `Mang guard ${stamp}`, group: "film", unit: "kg" },
+      data: {
+        name: `Mang guard ${stamp}`,
+        fullName: `Mang guard ${stamp}`,
+        group: "film",
+        unit: "kg",
+      },
     });
     expect(filmResponse.status()).toBe(201);
     const filmMaterialId = (
@@ -36,6 +42,7 @@ test(
     const productResponse = await page.request.post("/api/catalog/products", {
       data: {
         name: `Tui NGCS guard ${stamp}`,
+        fullName: `Tui NGCS guard ${stamp}`,
         productGroup: "tui_ngcs",
         printType: "silk_screen",
         pouchStyle: "stand_up_pouch",

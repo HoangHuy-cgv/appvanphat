@@ -84,6 +84,7 @@ test(
 
     const supplier = await api(page, "POST", "/api/catalog/partners", {
       name: `NCC sửa ${stamp}`,
+      fullName: `NCC sửa ${stamp}`,
       roles: ["supplier"],
       supplierKind: "material",
       supplierPaymentMode: "credit",
@@ -96,6 +97,7 @@ test(
 
     const film = await api(page, "POST", "/api/catalog/materials", {
       name: `Màng sửa ${stamp}`,
+      fullName: `Màng sửa ${stamp}`,
       group: "film",
       unit: "meter",
     });
@@ -104,6 +106,7 @@ test(
 
     const customer = await api(page, "POST", "/api/catalog/partners", {
       name: `Khách sửa ${stamp}`,
+      fullName: `Khách sửa ${stamp}`,
       roles: ["customer"],
       customerPaymentMode: "postpaid",
     });
@@ -115,6 +118,7 @@ test(
 
     const product = await api(page, "POST", "/api/catalog/products", {
       name: `Túi sửa ${stamp}`,
+      fullName: `Túi sửa ${stamp}`,
       productGroup: "laminated_pouch",
       printType: "rotogravure",
       pouchStyle: "stand_up_pouch",

@@ -15,7 +15,7 @@ type Partner = {
   id: string;
   code: string;
   name: string;
-  fullName?: string | null;
+  fullName: string;
   taxCode: string | null;
   status: string;
   paymentMode: string;
@@ -26,7 +26,7 @@ type Partner = {
 function inputOf(partner: Partner) {
   return {
     name: partner.name,
-    fullName: partner.fullName ?? partner.name,
+    fullName: partner.fullName,
     taxCode: partner.taxCode ?? "",
     roles: [
       ...(partner.customer === null ? [] : ["customer"]),
@@ -207,6 +207,7 @@ test(
     );
     const directorBoth = await createPartnerRequest(director, {
       name: `Giám đốc tạo hai vai ${Date.now()}`,
+      fullName: `Giám đốc tạo hai vai ${Date.now()}`,
       roles: ["customer", "supplier"],
       paymentMode: "postpaid",
       supplierKind: "material",
@@ -223,6 +224,7 @@ test(
 
     const accountantCustomerCreate = await createPartnerRequest(accountant, {
       name: "Kế toán tạo khách",
+      fullName: "Kế toán tạo khách",
       roles: ["customer"],
     });
     expect(accountantCustomerCreate.status).toBe(201);
@@ -236,6 +238,7 @@ test(
 
     const refusedAccountantBoth = await createPartnerRequest(accountant, {
       name: "Kế toán tạo hai vai",
+      fullName: "Kế toán tạo hai vai",
       roles: ["customer", "supplier"],
       paymentMode: "postpaid",
       supplierKind: "material",
@@ -334,6 +337,7 @@ test(
 
     const noKind = await createPartnerRequest(accountant, {
       name: "Thiếu loại",
+      fullName: "Thiếu loại",
       roles: ["supplier"],
     });
     expect(noKind.status).toBe(400);
@@ -341,6 +345,7 @@ test(
 
     const wrongKind = await createPartnerRequest(accountant, {
       name: "Sai loại",
+      fullName: "Sai loại",
       roles: ["supplier"],
       supplierKind: "cylinder",
       paymentMode: "prepaid",
@@ -350,6 +355,7 @@ test(
 
     const silkPrepaid = await createPartnerRequest(accountant, {
       name: "Lụa sai kỳ hạn",
+      fullName: "Lụa sai kỳ hạn",
       roles: ["supplier"],
       supplierKind: "silk",
       paymentMode: "prepaid",
@@ -362,6 +368,7 @@ test(
 
     const supplierOnly = await createPartnerRequest(accountant, {
       name: `Nhà cung cấp thử ${Date.now()}`,
+      fullName: `Nhà cung cấp thử ${Date.now()}`,
       roles: ["supplier"],
       supplierKind: "material",
       paymentMode: "postpaid",
@@ -407,7 +414,10 @@ test(
             await fetch("/api/catalog/products", {
               method: "POST",
               headers: { "content-type": "application/json" },
-              body: JSON.stringify({ name: "Cam ban hang tao san pham" }),
+              body: JSON.stringify({
+                name: "Cam ban hang tao san pham",
+                fullName: "Cam ban hang tao san pham",
+              }),
             })
           ).status,
       ),
@@ -442,6 +452,7 @@ test(
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           name: `Khach kiem ncc ${Date.now()}`,
+          fullName: `Khach kiem ncc ${Date.now()}`,
           brands: ["Nhan Rieng A"],
           roles: ["customer", "supplier"],
           paymentMode: "prepaid",
@@ -501,6 +512,7 @@ test(
 
     const directorSupplier = await createPartnerRequest(director, {
       name: `Giám đốc tạo nhà cung cấp ${Date.now()}`,
+      fullName: `Giám đốc tạo nhà cung cấp ${Date.now()}`,
       roles: ["supplier"],
       supplierKind: "material",
       paymentMode: "postpaid",

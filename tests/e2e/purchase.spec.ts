@@ -37,6 +37,7 @@ async function ensureCatalogSupplier(
   const created = await page.request.post("/api/catalog/partners", {
     data: {
       name,
+      fullName: name,
       roles: ["supplier"],
       supplierKind: kind,
       supplierPaymentMode: "credit",
@@ -87,6 +88,7 @@ test(
     const customerRes = await page.request.post("/api/catalog/partners", {
       data: {
         name: `KH ${stamp}`,
+        fullName: `KH ${stamp}`,
         roles: ["customer"],
         customerPaymentMode: "postpaid",
       },
@@ -105,6 +107,7 @@ test(
     const silkSupplierRes = await page.request.post("/api/catalog/partners", {
       data: {
         name: `In Thanh Tung ${stamp}`,
+        fullName: `In Thanh Tung ${stamp}`,
         roles: ["supplier"],
         supplierKind: "silk",
         supplierPaymentMode: "credit",
@@ -113,7 +116,12 @@ test(
     expect(silkSupplierRes.status()).toBe(201);
 
     const materialRes = await page.request.post("/api/catalog/materials", {
-      data: { name: `Mang ${stamp}`, group: "film", unit: "kg" },
+      data: {
+        name: `Mang ${stamp}`,
+        fullName: `Mang ${stamp}`,
+        group: "film",
+        unit: "kg",
+      },
     });
     expect(materialRes.status()).toBe(201);
     const { material } = (await materialRes.json()) as {
@@ -123,6 +131,7 @@ test(
     const productRes = await page.request.post("/api/catalog/products", {
       data: {
         name: `Tui don ${stamp}`,
+        fullName: `Tui don ${stamp}`,
         productGroup: "single_film_pouch",
         printType: "silk_screen",
         pouchStyle: "flat_open_bag",
@@ -516,6 +525,7 @@ test(
     const customerRes = await page.request.post("/api/catalog/partners", {
       data: {
         name: `KH Grouped ${stamp}`,
+        fullName: `KH Grouped ${stamp}`,
         roles: ["customer"],
         customerPaymentMode: "postpaid",
       },
@@ -531,7 +541,12 @@ test(
     const stockSupplierId = await ensureCatalogSupplier(page, "SUNGDO");
 
     const materialRes = await page.request.post("/api/catalog/materials", {
-      data: { name: `Mang Grouped ${stamp}`, group: "film", unit: "kg" },
+      data: {
+        name: `Mang Grouped ${stamp}`,
+        fullName: `Mang Grouped ${stamp}`,
+        group: "film",
+        unit: "kg",
+      },
     });
     expect(materialRes.status()).toBe(201);
     const { material } = (await materialRes.json()) as {
@@ -541,6 +556,7 @@ test(
     const productRes = await page.request.post("/api/catalog/products", {
       data: {
         name: `Tui don Grouped ${stamp}`,
+        fullName: `Tui don Grouped ${stamp}`,
         productGroup: "single_film_pouch",
         printType: "silk_screen",
         pouchStyle: "flat_open_bag",
@@ -687,6 +703,7 @@ test(
     const customerRes = await page.request.post("/api/catalog/partners", {
       data: {
         name: `KH Reread ${stamp}`,
+        fullName: `KH Reread ${stamp}`,
         roles: ["customer"],
         customerPaymentMode: "postpaid",
       },
@@ -701,7 +718,12 @@ test(
     };
 
     const materialRes = await page.request.post("/api/catalog/materials", {
-      data: { name: `Mang Reread ${stamp}`, group: "film", unit: "kg" },
+      data: {
+        name: `Mang Reread ${stamp}`,
+        fullName: `Mang Reread ${stamp}`,
+        group: "film",
+        unit: "kg",
+      },
     });
     expect(materialRes.status()).toBe(201);
     const { material } = (await materialRes.json()) as {
@@ -711,6 +733,7 @@ test(
     const productRes = await page.request.post("/api/catalog/products", {
       data: {
         name: `Tui don Reread ${stamp}`,
+        fullName: `Tui don Reread ${stamp}`,
         productGroup: "single_film_pouch",
         printType: "silk_screen",
         pouchStyle: "flat_open_bag",
@@ -876,6 +899,7 @@ test(
     const silkResponse = await page.request.post("/api/catalog/partners", {
       data: {
         name: `In Thanh Tung ${stamp}`,
+        fullName: `In Thanh Tung ${stamp}`,
         roles: ["supplier"],
         supplierKind: "silk",
         supplierPaymentMode: "credit",
@@ -886,6 +910,7 @@ test(
     const customerResponse = await page.request.post("/api/catalog/partners", {
       data: {
         name: `KH in lua ${stamp}`,
+        fullName: `KH in lua ${stamp}`,
         roles: ["customer"],
         customerPaymentMode: "postpaid",
       },
@@ -896,7 +921,12 @@ test(
     ).partner.id;
 
     const filmResponse = await page.request.post("/api/catalog/materials", {
-      data: { name: `Mang in lua ${stamp}`, group: "film", unit: "meter" },
+      data: {
+        name: `Mang in lua ${stamp}`,
+        fullName: `Mang in lua ${stamp}`,
+        group: "film",
+        unit: "meter",
+      },
     });
     expect(filmResponse.status()).toBe(201);
     const filmMaterialId = (
@@ -919,6 +949,7 @@ test(
       const productResponse = await page.request.post("/api/catalog/products", {
         data: {
           name: productName,
+          fullName: productName,
           productGroup: "tui_ngcs",
           printType: "silk_screen",
           pouchStyle: "stand_up_pouch",
@@ -994,6 +1025,7 @@ test(
     const kgProductResponse = await page.request.post("/api/catalog/products", {
       data: {
         name: kgName,
+        fullName: kgName,
         productGroup: "single_film_pouch",
         printType: "silk_screen",
         pouchStyle: "flat_open_bag",
@@ -1263,6 +1295,7 @@ test(
     const silkResponse = await page.request.post("/api/catalog/partners", {
       data: {
         name: `In Thanh Tung ${stamp}`,
+        fullName: `In Thanh Tung ${stamp}`,
         roles: ["supplier"],
         supplierKind: "silk",
         supplierPaymentMode: "credit",
@@ -1273,6 +1306,7 @@ test(
     const customerResponse = await page.request.post("/api/catalog/partners", {
       data: {
         name: `KH A5 ${stamp}`,
+        fullName: `KH A5 ${stamp}`,
         roles: ["customer"],
         customerPaymentMode: "postpaid",
       },
@@ -1287,6 +1321,7 @@ test(
     const pouchResponse = await page.request.post("/api/catalog/products", {
       data: {
         name: pouchName,
+        fullName: pouchName,
         materialSpec: pouchSpec,
         productGroup: "tui_ngcs",
         printType: "silk_screen",
@@ -1311,7 +1346,12 @@ test(
     ).product.id;
 
     const materialResponse = await page.request.post("/api/catalog/materials", {
-      data: { name: `Mang A5 ${stamp}`, group: "film", unit: "kg" },
+      data: {
+        name: `Mang A5 ${stamp}`,
+        fullName: `Mang A5 ${stamp}`,
+        group: "film",
+        unit: "kg",
+      },
     });
     expect(materialResponse.status()).toBe(201);
     const materialId = (
@@ -1363,6 +1403,7 @@ test(
     const filmResponse = await page.request.post("/api/catalog/products", {
       data: {
         name: filmName,
+        fullName: filmName,
         productGroup: "single_film_pouch",
         printType: "silk_screen",
         pouchStyle: "flat_open_bag",

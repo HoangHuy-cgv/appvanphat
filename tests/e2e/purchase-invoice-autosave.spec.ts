@@ -16,6 +16,7 @@ test(
     const supplierRes = await page.request.post("/api/catalog/partners", {
       data: {
         name: `NCC HD ${stamp}`,
+        fullName: `NCC HD ${stamp}`,
         roles: ["supplier"],
         supplierKind: "material",
         supplierPaymentMode: "credit",
@@ -27,7 +28,12 @@ test(
     };
 
     const materialRes = await page.request.post("/api/catalog/materials", {
-      data: { name: `Vat lieu HD ${stamp}`, group: "film", unit: "kg" },
+      data: {
+        name: `Vat lieu HD ${stamp}`,
+        fullName: `Vat lieu HD ${stamp}`,
+        group: "film",
+        unit: "kg",
+      },
     });
     expect(materialRes.status()).toBe(201);
     const { material } = (await materialRes.json()) as {
