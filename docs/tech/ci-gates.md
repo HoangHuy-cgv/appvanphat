@@ -25,23 +25,25 @@ active only if the repo goes public or the account moves to GitHub Pro.
   with a message to open a PR. Override only with `ALLOW_MAIN_PUSH=1`.
 - `scripts/wt-start.mjs` runs `git config core.hooksPath .githooks` idempotently
   for every worktree, so the tracked hook is enabled without per-clone setup.
-- `scripts/safe-merge.mjs` (`pnpm pr:merge <num>`, or add `--dry-run` to inspect)
-  reads `gh pr view <num> --json state,mergeable,statusCheckRollup` and refuses
-  unless the PR is open and mergeable and every non-skipped check has
-  `conclusion === "SUCCESS"` with at least one check run. Only then does it run
-  `gh pr merge <num> --squash --delete-branch`.
+- Use `pnpm pr:merge <num>` for PRs into `main`. Add `--dry-run` to verify
+  without merging. The helper requires `scope`, `check`, `browser_gate`, and
+  `evidence` from the current head's PR workflow runs, plus `tla` for changes in
+  its path scope. `browser_gate` carries the verdict for the scoped matrix.
+  Missing required jobs or runs, pending work, and failed runs block the merge.
+  The helper uses `gh pr merge --match-head-commit <sha>` to bind the squash merge
+  to the verified commit. This guard applies when operators use the helper.
 - The CI `policy` gate still refuses a direct code push to `main` with no merged
   PR behind it. The spec above stays the target once server-side rules work.
 
 ## What each gate proves
 
-| Check          | Answers                                                                                                                              |
-| :------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
-| `scope`        | Which suites the diff needs: `browser` on app changes, `docs-only` when every path is docs/TLA/markdown.                             |
-| `check`        | `node scripts/check.mjs --docs-only` for docs-only, else full `pnpm check`.                                                          |
-| `policy`       | Refuses a direct code push to `main` with no merged PR behind it.                                                                    |
-| `evidence`     | Runs `scripts/check-pr-evidence.mjs`: UI PRs must paste screenshot attachments (`user-attachments`); an Actions run URL alone fails. |
-| `browser_gate` | Carries the browser verdict under one fixed name so a skipped matrix still reads as a pass and a failed shard still fails.           |
+| Check          | Answers                                                                                                                                                                                                                                                 |
+| :------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `scope`        | Which suites the diff needs: `browser` on app changes, `docs-only` when every path is docs/TLA/markdown.                                                                                                                                                |
+| `check`        | `node scripts/check.mjs --docs-only` for docs-only, else full `pnpm check`.                                                                                                                                                                             |
+| `policy`       | Refuses a direct code push to `main` with no merged PR behind it.                                                                                                                                                                                       |
+| `evidence`     | Runs `scripts/check-pr-evidence.mjs`: UI PR descriptions need non-empty `Visual observation:` and `Test result:` entries. Capture and review comparable before/after screenshots locally and share them via MausBot. Description edits rerun this gate. |
+| `browser_gate` | Carries the browser verdict under one fixed name so a skipped matrix still reads as a pass and a failed shard still fails.                                                                                                                              |
 
 ## Scheduled and coverage gates
 
