@@ -236,6 +236,62 @@ describe("GET /api/sales/screen", () => {
     ]);
   });
 
+  it("scopes sales role orders, lines, and child reads in SQL by salesperson", async () => {
+    signIn("sales", SELLER);
+    const tracked = trackQueries(env);
+    const screenResponse = await callRoute(
+      tracked.env,
+      "GET",
+      "/api/sales/screen",
+    );
+    expect(screenResponse.status).toBe(200);
+    const screenBody = (await screenResponse.json()) as {
+      orders: { code: string; lines: { id: string }[] }[];
+    };
+    expect(screenBody.orders.map((order) => order.code)).toEqual(["DH-00001"]);
+    expect(
+      screenBody.orders.map((order) => order.lines.map((line) => line.id)),
+    ).toEqual([["line-1"]]);
+
+    const orderQueries = tracked.log.executedQueries.filter((query) =>
+      /^\s*select \* from sales_order\b/i.test(query.sql),
+    );
+    expect(orderQueries).toHaveLength(1);
+    expect(orderQueries[0]?.sql).toMatch(/where customer_id in/i);
+    expect(orderQueries[0]?.rowsRead).toBe(1);
+
+    const lineQueries = tracked.log.executedQueries.filter((query) =>
+      /^\s*select \* from sales_order_line\b/i.test(query.sql),
+    );
+    expect(lineQueries).toHaveLength(1);
+    expect(lineQueries[0]?.sql).toMatch(/where order_id in/i);
+    expect(lineQueries[0]?.rowsRead).toBe(1);
+
+    const scopedTables = [
+      /\bfrom sales_line_ledger\b/i,
+      /\bfrom delivery_line\b/i,
+      /\bfrom sales_tool_charge\b/i,
+      /\bfrom purchase_order\b/i,
+      /\bfrom print_job_line\b/i,
+      /\bfrom work_order\b/i,
+      /\bfrom delivery\b/i,
+      /\bfrom quotation\b/i,
+      /\bfrom cash_voucher_line\b/i,
+    ];
+    for (const pattern of scopedTables) {
+      const matching = tracked.log.queries.filter((query) =>
+        pattern.test(query.sql),
+      );
+      expect(matching.length).toBeGreaterThanOrEqual(1);
+      for (const query of matching) {
+        expect(query.sql).toMatch(/salesperson_id = \?/);
+      }
+    }
+    expect(tracked.log.queries.every((query) => query.params <= 100)).toBe(
+      true,
+    );
+  });
+
   it("keeps every IN lookup safe above 100 IDs", async () => {
     const insertOrder = db.prepare(
       "insert into sales_order (id, code, customer_id, payment_mode, vat_rate, state, invoiced, created_at, updated_at) values (?, ?, 'customer-own', 'prepaid', 8, 'sale', 0, ?, ?)",

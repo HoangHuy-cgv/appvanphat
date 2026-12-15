@@ -184,6 +184,8 @@ export {
   listUnallocatedCustomerReceipts,
   listVoucherLines,
   paidAmountsForAllOrdersStatement,
+  paidAmountsForSaleOrdersStatement,
+  paidAmountsForSalespersonStatement,
   parsePaidAmountsForOrders,
   readPaidAmountsForOrders,
   readScrapSaleById,

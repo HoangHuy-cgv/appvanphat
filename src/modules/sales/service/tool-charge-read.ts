@@ -59,8 +59,24 @@ const CHARGE_SELECT =
   "c.approved_by as approvedBy, c.approved_at as approvedAt, c.created_at as createdAt, c.updated_at as updatedAt " +
   "from sales_tool_charge c left join print_tool p on p.id = c.print_tool_id ";
 
-export function allChargesStatement(env: Env): D1PreparedStatement {
-  return env.DB.prepare(`${CHARGE_SELECT}order by c.created_at, c.code`);
+export function allChargesStatement(
+  env: Env,
+  salespersonId?: string,
+): D1PreparedStatement {
+  if (salespersonId === undefined)
+    return env.DB.prepare(`${CHARGE_SELECT}order by c.created_at, c.code`);
+  return env.DB.prepare(
+    `${CHARGE_SELECT}where c.sales_order_id in ` +
+      "(select o.id from sales_order o join partner p on p.id = o.customer_id " +
+      "where p.is_customer = 1 and p.salesperson_id = ?) order by c.created_at, c.code",
+  ).bind(salespersonId);
+}
+
+export function saleOrderChargesStatement(env: Env): D1PreparedStatement {
+  return env.DB.prepare(
+    `${CHARGE_SELECT}where c.sales_order_id in ` +
+      "(select id from sales_order where state = 'sale') order by c.created_at, c.code",
+  );
 }
 
 export function chargesFromResult(

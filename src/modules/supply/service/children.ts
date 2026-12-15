@@ -21,16 +21,37 @@ export type LiveSupplyChildStatements = {
   printJobLines: D1PreparedStatement;
 };
 
-export function liveSupplyChildStatements(env: Env): LiveSupplyChildStatements {
+const SALESPERSON_SALES_ORDER_IDS =
+  "select o.id from sales_order o join partner p on p.id = o.customer_id " +
+  "where p.is_customer = 1 and p.salesperson_id = ?";
+
+export function liveSupplyChildStatements(
+  env: Env,
+  salespersonId?: string,
+): LiveSupplyChildStatements {
+  if (salespersonId === undefined) {
+    return {
+      purchaseOrders: env.DB.prepare(
+        "select sales_order_id as salesOrderId, id, code, created_at * 1000 as at " +
+          "from purchase_order where cancelled_at is null and sales_order_id is not null",
+      ),
+      printJobLines: env.DB.prepare(
+        "select pl.sales_order_id as salesOrderId, pl.id as id, pj.code as code, pl.created_at * 1000 as at " +
+          "from print_job_line pl join print_job pj on pj.id = pl.print_job_id where pj.state <> 'cancel'",
+      ),
+    };
+  }
   return {
     purchaseOrders: env.DB.prepare(
       "select sales_order_id as salesOrderId, id, code, created_at * 1000 as at " +
-        "from purchase_order where cancelled_at is null and sales_order_id is not null",
-    ),
+        "from purchase_order where cancelled_at is null and sales_order_id is not null " +
+        `and sales_order_id in (${SALESPERSON_SALES_ORDER_IDS})`,
+    ).bind(salespersonId),
     printJobLines: env.DB.prepare(
       "select pl.sales_order_id as salesOrderId, pl.id as id, pj.code as code, pl.created_at * 1000 as at " +
-        "from print_job_line pl join print_job pj on pj.id = pl.print_job_id where pj.state <> 'cancel'",
-    ),
+        "from print_job_line pl join print_job pj on pj.id = pl.print_job_id where pj.state <> 'cancel' " +
+        `and pl.sales_order_id in (${SALESPERSON_SALES_ORDER_IDS})`,
+    ).bind(salespersonId),
   };
 }
 

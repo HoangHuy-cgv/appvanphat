@@ -213,12 +213,25 @@ export async function readStockPeriodTotals(
 ): Promise<StockPeriodTotal[]> {
   const result = await env.DB.prepare(
     "select material_id, product_id, warehouse, max(unit) as unit, " +
-      "coalesce(sum(case when created_at < ? then quantity_micros else 0 end), 0) as opening, " +
-      "coalesce(sum(case when created_at >= ? and created_at < ? and quantity_micros > 0 then quantity_micros else 0 end), 0) as in_qty, " +
-      "coalesce(sum(case when created_at >= ? and created_at < ? and quantity_micros < 0 then -quantity_micros else 0 end), 0) as out_qty " +
-      "from stock_ledger_entry group by material_id, product_id, warehouse",
+      "coalesce(sum(opening), 0) as opening, coalesce(sum(in_qty), 0) as in_qty, " +
+      "coalesce(sum(out_qty), 0) as out_qty from (" +
+      "select material_id, product_id, warehouse, max(unit) as unit, " +
+      "coalesce(sum(quantity_micros), 0) as opening, 0 as in_qty, 0 as out_qty " +
+      "from stock_ledger_entry indexed by stock_ledger_entry_created " +
+      "where created_at < ? group by material_id, product_id, warehouse " +
+      "union all " +
+      "select material_id, product_id, warehouse, max(unit) as unit, 0 as opening, " +
+      "coalesce(sum(case when quantity_micros > 0 then quantity_micros else 0 end), 0) as in_qty, " +
+      "coalesce(sum(case when quantity_micros < 0 then -quantity_micros else 0 end), 0) as out_qty " +
+      "from stock_ledger_entry indexed by stock_ledger_entry_created " +
+      "where created_at >= ? and created_at < ? group by material_id, product_id, warehouse " +
+      "union all " +
+      "select material_id, product_id, warehouse, max(unit) as unit, 0 as opening, 0 as in_qty, 0 as out_qty " +
+      "from stock_ledger_entry indexed by stock_ledger_entry_created " +
+      "where created_at >= ? group by material_id, product_id, warehouse" +
+      ") group by material_id, product_id, warehouse",
   )
-    .bind(fromSeconds, fromSeconds, toSeconds, fromSeconds, toSeconds)
+    .bind(fromSeconds, fromSeconds, toSeconds, toSeconds)
     .all<{
       material_id: string | null;
       product_id: string | null;

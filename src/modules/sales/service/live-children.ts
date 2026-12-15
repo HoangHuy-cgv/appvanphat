@@ -19,19 +19,42 @@ export type LiveChildrenStatements = {
   deliveries: D1PreparedStatement;
 };
 
-export function liveChildrenStatements(env: Env): LiveChildrenStatements {
-  const supply = liveSupplyChildStatements(env);
+const SALESPERSON_SALES_ORDER_IDS =
+  "select o.id from sales_order o join partner p on p.id = o.customer_id " +
+  "where p.is_customer = 1 and p.salesperson_id = ?";
+
+export function liveChildrenStatements(
+  env: Env,
+  salespersonId?: string,
+): LiveChildrenStatements {
+  const supply = liveSupplyChildStatements(env, salespersonId);
+  if (salespersonId === undefined) {
+    return {
+      purchaseOrders: supply.purchaseOrders,
+      printJobLines: supply.printJobLines,
+      workOrders: env.DB.prepare(
+        "select sales_order_id as salesOrderId, id, code, created_at * 1000 as at " +
+          "from work_order where sales_order_id is not null and state in ('draft', 'ready', 'in_progress')",
+      ),
+      deliveries: env.DB.prepare(
+        "select sales_order_id as salesOrderId, id, code, created_at * 1000 as at " +
+          "from delivery where state in ('delivery_draft', 'delivery_done')",
+      ),
+    };
+  }
   return {
     purchaseOrders: supply.purchaseOrders,
     printJobLines: supply.printJobLines,
     workOrders: env.DB.prepare(
       "select sales_order_id as salesOrderId, id, code, created_at * 1000 as at " +
-        "from work_order where sales_order_id is not null and state in ('draft', 'ready', 'in_progress')",
-    ),
+        "from work_order where sales_order_id is not null and state in ('draft', 'ready', 'in_progress') " +
+        `and sales_order_id in (${SALESPERSON_SALES_ORDER_IDS})`,
+    ).bind(salespersonId),
     deliveries: env.DB.prepare(
       "select sales_order_id as salesOrderId, id, code, created_at * 1000 as at " +
-        "from delivery where state in ('delivery_draft', 'delivery_done')",
-    ),
+        "from delivery where state in ('delivery_draft', 'delivery_done') " +
+        `and sales_order_id in (${SALESPERSON_SALES_ORDER_IDS})`,
+    ).bind(salespersonId),
   };
 }
 
