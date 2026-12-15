@@ -185,62 +185,67 @@ export function WorkOrderDrawer({
           </div>
 
           <div className="production-group">
-            <table className="production-table" data-testid="production-stages">
-              <thead>
-                <tr>
-                  <th scope="col">{labelFor("entity", "job_card")}</th>
-                  <th scope="col" className="num">
-                    {labelFor("field", "stage_total")}
-                  </th>
-                  <th scope="col" className="num">
-                    {labelFor("field", "quantity")}
-                  </th>
-                  <th scope="col" className="center">
-                    {labelFor("field", "status")}
-                  </th>
-                  <th scope="col" className="num">
-                    {labelFor("field", "scrap_kg")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {order.stages.map((stage) => (
-                  <tr
-                    key={stage.id}
-                    data-testid={`production-stage-${stage.stage}`}
-                  >
-                    <td>{labelFor("work_step", stage.stage)}</td>
-                    <td className="num">
-                      {formatQuantity(stage.outputQuantity, order.unit)}
-                    </td>
-                    <td className="num">
-                      {stage.targetQuantity === null
-                        ? "—"
-                        : formatQuantity(stage.targetQuantity, order.unit)}
-                    </td>
-                    <td className="center">
-                      <span
-                        className={`pill ${stage.done ? "pill--success" : stage.claimed ? "pill--info" : "pill--muted"}`}
-                      >
-                        {stage.done
-                          ? labelFor("job_card_state", "finished")
-                          : stage.claimed
-                            ? labelFor("job_card_state", "running")
-                            : labelFor("job_card_state", "open")}
-                      </span>
-                    </td>
-                    <td
-                      className="num"
-                      data-testid={`production-stage-scrap-${stage.stage}`}
-                    >
-                      {stage.scrapQuantity === null
-                        ? "—"
-                        : formatQuantity(stage.scrapQuantity, "kg")}
-                    </td>
+            <div className="table-scroll">
+              <table
+                className="production-table"
+                data-testid="production-stages"
+              >
+                <thead>
+                  <tr>
+                    <th scope="col">{labelFor("entity", "job_card")}</th>
+                    <th scope="col" className="num">
+                      {labelFor("field", "stage_total")}
+                    </th>
+                    <th scope="col" className="num">
+                      {labelFor("field", "quantity")}
+                    </th>
+                    <th scope="col" className="center">
+                      {labelFor("field", "status")}
+                    </th>
+                    <th scope="col" className="num">
+                      {labelFor("field", "scrap_kg")}
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {order.stages.map((stage) => (
+                    <tr
+                      key={stage.id}
+                      data-testid={`production-stage-${stage.stage}`}
+                    >
+                      <td>{labelFor("work_step", stage.stage)}</td>
+                      <td className="num">
+                        {formatQuantity(stage.outputQuantity, order.unit)}
+                      </td>
+                      <td className="num">
+                        {stage.targetQuantity === null
+                          ? "—"
+                          : formatQuantity(stage.targetQuantity, order.unit)}
+                      </td>
+                      <td className="center">
+                        <span
+                          className={`pill ${stage.done ? "pill--success" : stage.claimed ? "pill--info" : "pill--muted"}`}
+                        >
+                          {stage.done
+                            ? labelFor("job_card_state", "finished")
+                            : stage.claimed
+                              ? labelFor("job_card_state", "running")
+                              : labelFor("job_card_state", "open")}
+                        </span>
+                      </td>
+                      <td
+                        className="num"
+                        data-testid={`production-stage-scrap-${stage.stage}`}
+                      >
+                        {stage.scrapQuantity === null
+                          ? "—"
+                          : formatQuantity(stage.scrapQuantity, "kg")}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
             {canCorrect ? (
               <form
@@ -392,69 +397,74 @@ export function WorkOrderDrawer({
           ) : null}
 
           <div className="production-group">
-            <table
-              className="production-table"
-              data-testid="production-materials"
-            >
-              <thead>
-                <tr>
-                  <th scope="col">{labelFor("field", "material_name")}</th>
-                  <th scope="col" className="num">
-                    {labelFor("field", "planned_quantity")}
-                  </th>
-                  <th scope="col" className="num">
-                    {labelFor("field", "issued_quantity")}
-                  </th>
-                  <th scope="col" className="num">
-                    {labelFor("field", "returned_quantity")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {order.materials.map((line) => (
-                  <tr
-                    key={line.id}
-                    data-testid={`production-material-${line.materialId}`}
-                  >
-                    <td>{line.name}</td>
-                    <td className="num">
-                      {order.canApprove ? (
-                        <InlineField size="sm">
-                          <input
-                            className="inline-field__input num"
-                            data-testid={`production-material-qty-${line.materialId}`}
-                            aria-label={labelFor("field", "planned_quantity")}
-                            placeholder={labelFor("field", "planned_quantity")}
-                            value={formatGroupedInput(
-                              materialQtys[line.materialId] ?? "",
-                              true,
-                            )}
-                            onChange={(event) =>
-                              setMaterialQtys((current) => ({
-                                ...current,
-                                [line.materialId]: parseGroupedInput(
-                                  event.target.value,
-                                  true,
-                                ),
-                              }))
-                            }
-                            inputMode="decimal"
-                          />
-                        </InlineField>
-                      ) : (
-                        <>{formatQuantity(line.plannedQuantity, line.unit)}</>
-                      )}
-                    </td>
-                    <td className="num">
-                      {formatQuantity(line.issuedQuantity, line.unit)}
-                    </td>
-                    <td className="num">
-                      {formatQuantity(line.returnedQuantity, line.unit)}
-                    </td>
+            <div className="table-scroll">
+              <table
+                className="production-table"
+                data-testid="production-materials"
+              >
+                <thead>
+                  <tr>
+                    <th scope="col">{labelFor("field", "material_name")}</th>
+                    <th scope="col" className="num">
+                      {labelFor("field", "planned_quantity")}
+                    </th>
+                    <th scope="col" className="num">
+                      {labelFor("field", "issued_quantity")}
+                    </th>
+                    <th scope="col" className="num">
+                      {labelFor("field", "returned_quantity")}
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {order.materials.map((line) => (
+                    <tr
+                      key={line.id}
+                      data-testid={`production-material-${line.materialId}`}
+                    >
+                      <td>{line.name}</td>
+                      <td className="num">
+                        {order.canApprove ? (
+                          <InlineField size="sm">
+                            <input
+                              className="inline-field__input num"
+                              data-testid={`production-material-qty-${line.materialId}`}
+                              aria-label={labelFor("field", "planned_quantity")}
+                              placeholder={labelFor(
+                                "field",
+                                "planned_quantity",
+                              )}
+                              value={formatGroupedInput(
+                                materialQtys[line.materialId] ?? "",
+                                true,
+                              )}
+                              onChange={(event) =>
+                                setMaterialQtys((current) => ({
+                                  ...current,
+                                  [line.materialId]: parseGroupedInput(
+                                    event.target.value,
+                                    true,
+                                  ),
+                                }))
+                              }
+                              inputMode="decimal"
+                            />
+                          </InlineField>
+                        ) : (
+                          <>{formatQuantity(line.plannedQuantity, line.unit)}</>
+                        )}
+                      </td>
+                      <td className="num">
+                        {formatQuantity(line.issuedQuantity, line.unit)}
+                      </td>
+                      <td className="num">
+                        {formatQuantity(line.returnedQuantity, line.unit)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             {order.canApprove && rights.create ? (
               <form
                 id="production-material-form"
@@ -543,73 +553,82 @@ export function WorkOrderDrawer({
           ) : null}
 
           <div className="production-group">
-            <table className="production-table" data-testid="production-issues">
-              <thead>
-                <tr>
-                  <th scope="col">{labelFor("field", "date")}</th>
-                  <th scope="col">{labelFor("field", "status")}</th>
-                  <th scope="col">{labelFor("field", "material_name")}</th>
-                  <th scope="col" className="num">
-                    {labelFor("field", "quantity")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {order.issues.length === 0 ? (
-                  <tr>
-                    <td colSpan={4}>{labelFor("empty", "list")}</td>
-                  </tr>
-                ) : (
-                  order.issues.map((issue) => (
-                    <tr key={issue.id}>
-                      <td>
-                        <SmartDate at={issue.createdAt} />
-                      </td>
-                      <td>
-                        {labelFor(
-                          "stock_move",
-                          issue.kind === "issue" ? "issue" : "issue_return",
-                        )}
-                      </td>
-                      <td>{issue.name}</td>
-                      <td className="num">
-                        {formatQuantity(issue.quantity, issue.unit)}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {order.history.length === 0 ? null : (
-            <div className="production-group">
+            <div className="table-scroll">
               <table
                 className="production-table"
-                data-testid="production-history"
+                data-testid="production-issues"
               >
                 <thead>
                   <tr>
                     <th scope="col">{labelFor("field", "date")}</th>
                     <th scope="col">{labelFor("field", "status")}</th>
-                    <th scope="col">{labelFor("field", "work_order_note")}</th>
+                    <th scope="col">{labelFor("field", "material_name")}</th>
+                    <th scope="col" className="num">
+                      {labelFor("field", "quantity")}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {order.history.map((entry, index) => (
-                    <tr
-                      key={`${entry.field}-${String(index)}`}
-                      data-testid="production-history-row"
-                    >
-                      <td>
-                        <SmartDate at={entry.at} />
-                      </td>
-                      <td>{historyLabel(entry.field)}</td>
-                      <td>{historyValue(entry)}</td>
+                  {order.issues.length === 0 ? (
+                    <tr>
+                      <td colSpan={4}>{labelFor("empty", "list")}</td>
                     </tr>
-                  ))}
+                  ) : (
+                    order.issues.map((issue) => (
+                      <tr key={issue.id}>
+                        <td>
+                          <SmartDate at={issue.createdAt} />
+                        </td>
+                        <td>
+                          {labelFor(
+                            "stock_move",
+                            issue.kind === "issue" ? "issue" : "issue_return",
+                          )}
+                        </td>
+                        <td>{issue.name}</td>
+                        <td className="num">
+                          {formatQuantity(issue.quantity, issue.unit)}
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
+            </div>
+          </div>
+
+          {order.history.length === 0 ? null : (
+            <div className="production-group">
+              <div className="table-scroll">
+                <table
+                  className="production-table"
+                  data-testid="production-history"
+                >
+                  <thead>
+                    <tr>
+                      <th scope="col">{labelFor("field", "date")}</th>
+                      <th scope="col">{labelFor("field", "status")}</th>
+                      <th scope="col">
+                        {labelFor("field", "work_order_note")}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {order.history.map((entry, index) => (
+                      <tr
+                        key={`${entry.field}-${String(index)}`}
+                        data-testid="production-history-row"
+                      >
+                        <td>
+                          <SmartDate at={entry.at} />
+                        </td>
+                        <td>{historyLabel(entry.field)}</td>
+                        <td>{historyValue(entry)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
 

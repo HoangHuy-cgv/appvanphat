@@ -6,6 +6,7 @@ import {
   Outlet,
   redirect,
   useLoaderData,
+  useLocation,
 } from "react-router";
 
 import { apiFetch } from "../../platform/public.ts";
@@ -15,6 +16,12 @@ import { ScreenIcon, SignOutIcon } from "./icons.tsx";
 import { LABEL, SCREEN_LABEL } from "./labels.ts";
 import { clearMeCache, readMe } from "./me-cache.ts";
 import { SCREEN_PATH } from "./screens.ts";
+
+function topbarTitle(pathname: string): string {
+  if (pathname.startsWith("/blowing-documents")) return "Chứng từ";
+  if (pathname.startsWith("/blowing-inventory")) return "Kho máy thổi";
+  return labelFor("accounting_unit", "van_phat");
+}
 
 export type { Me } from "./me.ts";
 
@@ -33,7 +40,19 @@ export async function signOutAction() {
 
 export default function ShellLayout() {
   const me = useLoaderData<typeof shellLoader>();
+  const { pathname } = useLocation();
   const [navOpen, setNavOpen] = useState(false);
+  const currentScreen = me.screens.find((screen) => {
+    const path = SCREEN_PATH[screen];
+    return (
+      path !== undefined &&
+      (pathname === path || pathname.startsWith(`${path}/`))
+    );
+  });
+  const title =
+    currentScreen === undefined
+      ? topbarTitle(pathname)
+      : SCREEN_LABEL[currentScreen];
   return (
     <div
       className="shell"
@@ -65,6 +84,9 @@ export default function ShellLayout() {
         </button>
         <span className="shell__topbar-wordmark">
           {labelFor("accounting_unit", "van_phat")}
+        </span>
+        <span className="shell__topbar-title" data-testid="shell-page-title">
+          {title}
         </span>
       </header>
       {navOpen ? (

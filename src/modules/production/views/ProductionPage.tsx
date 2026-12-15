@@ -127,6 +127,7 @@ export default function ProductionPage() {
   const [createKey, setCreateKey] = useState(0);
   const [filter, setFilter] = useState<FilterKey>("all");
   const [query, setQuery] = useState("");
+  const [mobileStage, setMobileStage] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [report, setReport] = useState<ReportModal | null>(null);
@@ -148,6 +149,11 @@ export default function ProductionPage() {
     localBoard !== null && localBoard.base === data.board
       ? localBoard.board
       : data.board;
+  const activeMobileStage = board.columns.some(
+    (column) => column.column === mobileStage,
+  )
+    ? mobileStage
+    : (board.columns[0]?.column ?? "");
   const needle = query.trim().toLocaleLowerCase("vi");
   const matches = (card: BoardCard): boolean => {
     if (filter === "priority" && !card.priority) return false;
@@ -393,12 +399,48 @@ export default function ProductionPage() {
           ) : null}
         </div>
       </div>
+      <div
+        className="production-stage-tabs"
+        role="tablist"
+        aria-label={labelFor("screen", "production")}
+        data-testid="production-stage-tabs"
+      >
+        {board.columns.map((column) => {
+          const count = column.cards.filter(matches).length;
+          const selected = column.column === activeMobileStage;
+          return (
+            <button
+              key={column.column}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              className={
+                selected
+                  ? "production-stage-tab production-stage-tab--active"
+                  : "production-stage-tab"
+              }
+              data-testid={`production-stage-tab-${column.column}`}
+              onClick={() => setMobileStage(column.column)}
+            >
+              <span className="production-stage-tab__label">
+                {columnTitle(column)}
+              </span>
+              <span className="production-stage-tab__count">{count}</span>
+            </button>
+          );
+        })}
+      </div>
       <section className="production-board" data-testid="production-board">
         {board.columns.map((column) => {
           const cards = column.cards.filter(matches);
+          const active = column.column === activeMobileStage;
           return (
             <div
-              className="production-column"
+              className={
+                active
+                  ? "production-column production-column--active"
+                  : "production-column"
+              }
               key={column.column}
               data-testid={`production-column-${column.column}`}
             >

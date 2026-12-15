@@ -216,56 +216,60 @@ export function StockCardDrawer({
               </div>
             </>
           ) : null}
-          <table
-            className="catalog-table inventory-card-table"
-            data-testid="inventory-card-table"
-          >
-            <thead>
-              <tr>
-                <th scope="col">{labelFor("field", "date")}</th>
-                <th scope="col">{labelFor("field", "stock_move")}</th>
-                <th scope="col" className="num">
-                  {labelFor("field", "quantity")}
-                </th>
-                <th scope="col" className="num">
-                  {labelFor("field", "running_balance")}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {card.rows.length === 0 ? (
+          <div className="table-scroll">
+            <table
+              className="catalog-table inventory-card-table"
+              data-testid="inventory-card-table"
+            >
+              <thead>
                 <tr>
-                  <td colSpan={4} className="catalog-table__empty">
-                    {labelFor("empty", "list")}
-                  </td>
+                  <th scope="col">{labelFor("field", "date")}</th>
+                  <th scope="col">{labelFor("field", "stock_move")}</th>
+                  <th scope="col" className="num">
+                    {labelFor("field", "quantity")}
+                  </th>
+                  <th scope="col" className="num">
+                    {labelFor("field", "running_balance")}
+                  </th>
                 </tr>
-              ) : (
-                card.rows.map((row) => (
-                  <tr
-                    key={`${row.createdAt}-${row.referenceCode}-${String(row.quantity)}`}
-                    data-testid="inventory-card-row"
-                  >
-                    <td>
-                      <SmartDate at={row.createdAt} />
+              </thead>
+              <tbody>
+                {card.rows.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="catalog-table__empty">
+                      {labelFor("empty", "list")}
                     </td>
-                    <td>{labelFor("stock_move", row.move)}</td>
-                    <td className="num">
-                      <span
-                        className={
-                          row.quantity > 0
-                            ? "inventory-qty--in"
-                            : "inventory-qty--out"
-                        }
-                      >
-                        {signed(row.quantity)}
-                      </span>
-                    </td>
-                    <td className="num">{formatNumber(row.runningBalance)}</td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ) : (
+                  card.rows.map((row) => (
+                    <tr
+                      key={`${row.createdAt}-${row.referenceCode}-${String(row.quantity)}`}
+                      data-testid="inventory-card-row"
+                    >
+                      <td>
+                        <SmartDate at={row.createdAt} />
+                      </td>
+                      <td>{labelFor("stock_move", row.move)}</td>
+                      <td className="num">
+                        <span
+                          className={
+                            row.quantity > 0
+                              ? "inventory-qty--in"
+                              : "inventory-qty--out"
+                          }
+                        >
+                          {signed(row.quantity)}
+                        </span>
+                      </td>
+                      <td className="num">
+                        {formatNumber(row.runningBalance)}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
         {counting ? (
           <div className="drawer-footer">

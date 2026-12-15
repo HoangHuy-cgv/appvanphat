@@ -788,3 +788,63 @@
     font-size: 16px;
   }
 }
+
+@media (max-width: 768px) {
+  .money-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .money-kpi {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    padding: 10px 12px;
+  }
+
+  .money-kpi__label {
+    font-size: var(--text-compact);
+    white-space: normal;
+  }
+
+  .money-kpi__value {
+    max-width: 100%;
+    font-size: 16px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .money-alloc-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .money-alloc-row__code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .money-alloc-row > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  .money-alloc-inline {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .money-alloc-inline > .button {
+    grid-column: 1 / -1;
+  }
+
+  .money-cancel-bar {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 360px) {
+  .money-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

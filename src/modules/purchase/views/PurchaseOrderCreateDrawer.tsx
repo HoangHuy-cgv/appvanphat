@@ -328,109 +328,115 @@ export function PurchaseOrderCreateDrawer({
           </div>
         ) : null}
 
-        <table className="purchase-drawer-lines-table">
-          <thead>
-            <tr>
-              <th scope="col">{labelFor("entity", "material")}</th>
-              <th scope="col" className="num">
-                {labelFor("field", "quantity")}
-              </th>
-              <th scope="col" className="num">
-                {labelFor("field", "unit_price")}
-              </th>
-              <th scope="col" className="num">
-                {labelFor("money", "line_amount")}
-              </th>
-              {origin === "stock" && lines.length > 1 ? (
-                <th scope="col"></th>
-              ) : null}
-            </tr>
-          </thead>
-          <tbody>
-            {lines.map((line, idx) => {
-              const qtyNum = Number(line.quantity);
-              const priceNum = Number(line.unitPrice);
-              const lineTotal = qtyNum * priceNum;
-              return (
-                <tr key={`line-${idx}`}>
-                  <td>
-                    {origin === "order" ? (
-                      <span className="purchase-line-name">
-                        {line.name ||
-                          (materials.find((m) => m.id === line.materialId)
-                            ?.name ??
-                            labelFor("entity", "sales_order_line"))}
-                      </span>
-                    ) : (
-                      <InlineField size="sm">
-                        <select
-                          className="inline-field__select"
-                          value={line.materialId}
-                          onChange={(e) =>
-                            handleLineChange(idx, "materialId", e.target.value)
-                          }
-                          aria-label={labelFor("entity", "material")}
-                          data-testid={`po-line-material-${idx}`}
-                        >
-                          {scopedMaterials.map((m) => (
-                            <option key={m.id} value={m.id}>
-                              {m.name}
-                            </option>
-                          ))}
-                        </select>
-                      </InlineField>
-                    )}
-                  </td>
-                  <td className="num purchase-cell--input-sm">
-                    <InlineField size="sm">
-                      <input
-                        type="text"
-                        className="inline-field__input num"
-                        inputMode="decimal"
-                        placeholder={labelFor("field", "quantity")}
-                        aria-label={labelFor("field", "quantity")}
-                        value={formatGroupedInput(line.quantity, true)}
-                        onChange={(e) =>
-                          handleLineChange(idx, "quantity", e.target.value)
-                        }
-                        data-testid={`po-line-qty-${idx}`}
-                      />
-                    </InlineField>
-                  </td>
-                  <td className="num purchase-cell--input">
-                    <InlineField size="sm">
-                      <input
-                        type="text"
-                        className="inline-field__input num"
-                        inputMode="decimal"
-                        placeholder={labelFor("field", "unit_price")}
-                        aria-label={labelFor("field", "unit_price")}
-                        value={formatGroupedInput(line.unitPrice, true)}
-                        onChange={(e) =>
-                          handleLineChange(idx, "unitPrice", e.target.value)
-                        }
-                        data-testid={`po-line-price-${idx}`}
-                      />
-                    </InlineField>
-                  </td>
-                  <td className="num">{formatMoney(lineTotal)}</td>
-                  {origin === "stock" && lines.length > 1 ? (
+        <div className="table-scroll">
+          <table className="purchase-drawer-lines-table">
+            <thead>
+              <tr>
+                <th scope="col">{labelFor("entity", "material")}</th>
+                <th scope="col" className="num">
+                  {labelFor("field", "quantity")}
+                </th>
+                <th scope="col" className="num">
+                  {labelFor("field", "unit_price")}
+                </th>
+                <th scope="col" className="num">
+                  {labelFor("money", "line_amount")}
+                </th>
+                {origin === "stock" && lines.length > 1 ? (
+                  <th scope="col"></th>
+                ) : null}
+              </tr>
+            </thead>
+            <tbody>
+              {lines.map((line, idx) => {
+                const qtyNum = Number(line.quantity);
+                const priceNum = Number(line.unitPrice);
+                const lineTotal = qtyNum * priceNum;
+                return (
+                  <tr key={`line-${idx}`}>
                     <td>
-                      <button
-                        type="button"
-                        className="button button--ghost"
-                        onClick={() => handleRemoveLine(idx)}
-                        aria-label={labelFor("action", "bom_remove_line")}
-                      >
-                        ×
-                      </button>
+                      {origin === "order" ? (
+                        <span className="purchase-line-name">
+                          {line.name ||
+                            (materials.find((m) => m.id === line.materialId)
+                              ?.name ??
+                              labelFor("entity", "sales_order_line"))}
+                        </span>
+                      ) : (
+                        <InlineField size="sm">
+                          <select
+                            className="inline-field__select"
+                            value={line.materialId}
+                            onChange={(e) =>
+                              handleLineChange(
+                                idx,
+                                "materialId",
+                                e.target.value,
+                              )
+                            }
+                            aria-label={labelFor("entity", "material")}
+                            data-testid={`po-line-material-${idx}`}
+                          >
+                            {scopedMaterials.map((m) => (
+                              <option key={m.id} value={m.id}>
+                                {m.name}
+                              </option>
+                            ))}
+                          </select>
+                        </InlineField>
+                      )}
                     </td>
-                  ) : null}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                    <td className="num purchase-cell--input-sm">
+                      <InlineField size="sm">
+                        <input
+                          type="text"
+                          className="inline-field__input num"
+                          inputMode="decimal"
+                          placeholder={labelFor("field", "quantity")}
+                          aria-label={labelFor("field", "quantity")}
+                          value={formatGroupedInput(line.quantity, true)}
+                          onChange={(e) =>
+                            handleLineChange(idx, "quantity", e.target.value)
+                          }
+                          data-testid={`po-line-qty-${idx}`}
+                        />
+                      </InlineField>
+                    </td>
+                    <td className="num purchase-cell--input">
+                      <InlineField size="sm">
+                        <input
+                          type="text"
+                          className="inline-field__input num"
+                          inputMode="decimal"
+                          placeholder={labelFor("field", "unit_price")}
+                          aria-label={labelFor("field", "unit_price")}
+                          value={formatGroupedInput(line.unitPrice, true)}
+                          onChange={(e) =>
+                            handleLineChange(idx, "unitPrice", e.target.value)
+                          }
+                          data-testid={`po-line-price-${idx}`}
+                        />
+                      </InlineField>
+                    </td>
+                    <td className="num">{formatMoney(lineTotal)}</td>
+                    {origin === "stock" && lines.length > 1 ? (
+                      <td>
+                        <button
+                          type="button"
+                          className="button button--ghost"
+                          onClick={() => handleRemoveLine(idx)}
+                          aria-label={labelFor("action", "bom_remove_line")}
+                        >
+                          ×
+                        </button>
+                      </td>
+                    ) : null}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
 
         {origin === "stock" ? (
           <button

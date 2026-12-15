@@ -687,59 +687,63 @@ export function QuotationFormDrawer({
         ) : null}
 
         {draft.lines.length > 0 ? (
-          <table className="order-lines" data-testid="quote-added-lines">
-            <thead>
-              <tr>
-                <th scope="col">{labelFor("entity", "product")}</th>
-                <th scope="col" className="num">
-                  {labelFor("field", "quantity")}
-                </th>
-                <th scope="col" className="num">
-                  {labelFor("field", "unit_price")}
-                </th>
-                <th scope="col" className="num" style={{ width: 32 }}></th>
-              </tr>
-            </thead>
-            <tbody>
-              {draft.lines.map((line, index) => {
-                return (
-                  <tr key={line.key} data-testid={`quote-line-item-${index}`}>
-                    <td className="order-line__name">
-                      <strong>{line.productName}</strong>
-                    </td>
-                    <td className="num">
-                      {Number(line.quantity) > 0
-                        ? quoteQtyLabel(
-                            Number(line.quantity) || 0,
-                            draft.productGroup,
-                          )
-                        : "Chưa có SL"}
-                    </td>
-                    <td className="num">
-                      <span className="sales-hint">
-                        {labelFor("quotation_state", "line_awaits_price")}
-                      </span>
-                    </td>
-                    <td className="num">
-                      <button
-                        type="button"
-                        className="order-line-remove"
-                        aria-label="Xóa dòng xin giá"
-                        onClick={() =>
-                          onDraft({
-                            ...draft,
-                            lines: draft.lines.filter((_, at) => at !== index),
-                          })
-                        }
-                      >
-                        ×
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div className="table-scroll">
+            <table className="order-lines" data-testid="quote-added-lines">
+              <thead>
+                <tr>
+                  <th scope="col">{labelFor("entity", "product")}</th>
+                  <th scope="col" className="num">
+                    {labelFor("field", "quantity")}
+                  </th>
+                  <th scope="col" className="num">
+                    {labelFor("field", "unit_price")}
+                  </th>
+                  <th scope="col" className="num" style={{ width: 32 }}></th>
+                </tr>
+              </thead>
+              <tbody>
+                {draft.lines.map((line, index) => {
+                  return (
+                    <tr key={line.key} data-testid={`quote-line-item-${index}`}>
+                      <td className="order-line__name">
+                        <strong>{line.productName}</strong>
+                      </td>
+                      <td className="num">
+                        {Number(line.quantity) > 0
+                          ? quoteQtyLabel(
+                              Number(line.quantity) || 0,
+                              draft.productGroup,
+                            )
+                          : "Chưa có SL"}
+                      </td>
+                      <td className="num">
+                        <span className="sales-hint">
+                          {labelFor("quotation_state", "line_awaits_price")}
+                        </span>
+                      </td>
+                      <td className="num">
+                        <button
+                          type="button"
+                          className="order-line-remove"
+                          aria-label="Xóa dòng xin giá"
+                          onClick={() =>
+                            onDraft({
+                              ...draft,
+                              lines: draft.lines.filter(
+                                (_, at) => at !== index,
+                              ),
+                            })
+                          }
+                        >
+                          ×
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         ) : null}
 
         {chips.length > 0 ? (

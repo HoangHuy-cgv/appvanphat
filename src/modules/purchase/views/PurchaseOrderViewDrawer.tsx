@@ -262,32 +262,34 @@ export function PurchaseOrderViewDrawer({
         onClose={onClose}
       >
         <div className="purchase-drawer-body">
-          <table className="purchase-drawer-lines-table">
-            <thead>
-              <tr>
-                <th scope="col">{labelFor("entity", "material")}</th>
-                <th scope="col" className="num">
-                  {labelFor("field", "quantity")}
-                </th>
-                <th scope="col" className="num">
-                  {labelFor("field", "unit_price")}
-                </th>
-                <th scope="col" className="num">
-                  {labelFor("money", "line_amount")}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {order.lines.map((line) => (
-                <tr key={line.id}>
-                  <td>{line.name}</td>
-                  <td className="num">{formatNumber(line.quantity)}</td>
-                  <td className="num">{formatMoney(line.unitPrice)}</td>
-                  <td className="num">{formatMoney(line.lineAmount)}</td>
+          <div className="table-scroll">
+            <table className="purchase-drawer-lines-table">
+              <thead>
+                <tr>
+                  <th scope="col">{labelFor("entity", "material")}</th>
+                  <th scope="col" className="num">
+                    {labelFor("field", "quantity")}
+                  </th>
+                  <th scope="col" className="num">
+                    {labelFor("field", "unit_price")}
+                  </th>
+                  <th scope="col" className="num">
+                    {labelFor("money", "line_amount")}
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {order.lines.map((line) => (
+                  <tr key={line.id}>
+                    <td>{line.name}</td>
+                    <td className="num">{formatNumber(line.quantity)}</td>
+                    <td className="num">{formatMoney(line.unitPrice)}</td>
+                    <td className="num">{formatMoney(line.lineAmount)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
           {order.note && order.note.trim() !== "" ? (
             <div className="order-note-inline" data-testid="po-note-strip">
@@ -339,53 +341,55 @@ export function PurchaseOrderViewDrawer({
                   Nhận đủ
                 </button>
               </div>
-              <table className="purchase-drawer-lines-table">
-                <thead>
-                  <tr>
-                    <th scope="col">{labelFor("entity", "material")}</th>
-                    <th scope="col" className="num">
-                      {labelFor("field", "pending_qty")}
-                    </th>
-                    <th scope="col" className="num">
-                      {labelFor("field", "received_qty")}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {order.lines.map((line) => {
-                    const rem = Math.max(0, line.quantity - line.netReceived);
-                    return (
-                      <tr key={`rcv-${line.id}`}>
-                        <td>{line.name}</td>
-                        <td className="num">{formatNumber(rem)}</td>
-                        <td className="num purchase-cell--input">
-                          <InlineField size="sm">
-                            <input
-                              type="text"
-                              className="inline-field__input num"
-                              inputMode="decimal"
-                              value={formatGroupedInput(
-                                receiveLines[line.id] ?? "",
-                                true,
-                              )}
-                              onChange={(e) =>
-                                setReceiveLines((prev) => ({
-                                  ...prev,
-                                  [line.id]: parseGroupedInput(
-                                    e.target.value,
-                                    true,
-                                  ),
-                                }))
-                              }
-                              data-testid={`receive-qty-input-${line.id}`}
-                            />
-                          </InlineField>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+              <div className="table-scroll">
+                <table className="purchase-drawer-lines-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">{labelFor("entity", "material")}</th>
+                      <th scope="col" className="num">
+                        {labelFor("field", "pending_qty")}
+                      </th>
+                      <th scope="col" className="num">
+                        {labelFor("field", "received_qty")}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {order.lines.map((line) => {
+                      const rem = Math.max(0, line.quantity - line.netReceived);
+                      return (
+                        <tr key={`rcv-${line.id}`}>
+                          <td>{line.name}</td>
+                          <td className="num">{formatNumber(rem)}</td>
+                          <td className="num purchase-cell--input">
+                            <InlineField size="sm">
+                              <input
+                                type="text"
+                                className="inline-field__input num"
+                                inputMode="decimal"
+                                value={formatGroupedInput(
+                                  receiveLines[line.id] ?? "",
+                                  true,
+                                )}
+                                onChange={(e) =>
+                                  setReceiveLines((prev) => ({
+                                    ...prev,
+                                    [line.id]: parseGroupedInput(
+                                      e.target.value,
+                                      true,
+                                    ),
+                                  }))
+                                }
+                                data-testid={`receive-qty-input-${line.id}`}
+                              />
+                            </InlineField>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
           ) : null}
 
