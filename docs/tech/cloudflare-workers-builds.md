@@ -76,14 +76,9 @@ copy it into a build secret, and never paste a token value into the repo: the Bu
 - Build caching: **on**
 - Build token: `Workers Builds - 2026-11-30 09:26` (selected in **Settings → Build → API token**; source: Vault `CLOUDFLARE_API_TOKEN`; never paste the token value into the repo)
 
-The production build runs, in order: verify the tree with `pnpm check`,
-bookmark D1, apply D1 migrations, build, deploy, smoke. If the gate, the bookmark
-or a migration fails, no deploy happens. The gate costs about a minute of
-Cloudflare build minutes; that is the price of closing the direct-push path,
-where Cloudflare starts before the GitHub policy job can fail.
+The production build runs `deploy-gate.mjs` (or `pnpm check` if PR proof is missing) and builds the bundle; the deploy step then bookmarks D1, applies D1 migrations, deploys, and runs the smoke check. If the gate, the build, the bookmark, or a migration fails, no deploy happens. The gate costs about a minute of Cloudflare build minutes; that is the price of closing the direct-push path, where Cloudflare starts before the GitHub policy job can fail.
 
-The former test phase used `build-preview.sh` and `pnpm exec cf versions upload`
-before the production trigger was enabled; it is no longer the live path.
+The former test phase used `build-preview.sh` and `pnpm exec cf versions upload` before the production trigger was enabled; `build-preview.sh` has been removed since preview builds are off.
 
 ### 1.5 Build watch paths
 
