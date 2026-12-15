@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 
 import { labelFor } from "../../../labels/index.ts";
-import { SmartDate } from "../../platform/public.ts";
+import { formatNumber, SmartDate } from "../../platform/public.ts";
 import type { OrderView } from "../model/order.ts";
 import { formatAmount, quantityLabel } from "./frame.ts";
 import { ORDER_TYPE_LABEL, PAYMENT_LABEL, ROUTE_LABEL } from "./labels.ts";
@@ -67,11 +67,23 @@ export function MobileOrderDetail({
                 <span className="mobile-order-line__name">
                   {line.productName}
                 </span>
-                <span className="mobile-order-line__meta">
-                  <span>
+                <span className="mobile-order-line__details">
+                  <span>{labelFor("field", "quantity")}</span>
+                  <span className="num-tabular">
                     {quantityLabel(line.ledger.settled, line.productGroup)}
                   </span>
-                  <span className="num">{formatAmount(line.lineAmount)}</span>
+                  <span>{labelFor("field", "unit_price")}</span>
+                  <span className="num-tabular">
+                    {line.unitPrice !== null
+                      ? formatAmount(line.unitPrice)
+                      : "—"}
+                  </span>
+                  <span className="is-strong">
+                    {labelFor("money", "line_amount")}
+                  </span>
+                  <span className="num-tabular is-strong">
+                    {formatAmount(line.lineAmount)}
+                  </span>
                 </span>
               </li>
             ))}
@@ -85,9 +97,27 @@ export function MobileOrderDetail({
                     ? labelFor("work_tool", "plate")
                     : labelFor("entity", "print_tool")}
                 </span>
-                <span className="mobile-order-line__meta">
-                  <span>—</span>
-                  <span className="num">{formatAmount(order.toolAmount)}</span>
+                <span className="mobile-order-line__details">
+                  <span>{labelFor("field", "quantity")}</span>
+                  <span className="num-tabular">
+                    {order.printType !== "offset" &&
+                    order.tool.cylinderQuantity > 0
+                      ? `${formatNumber(order.tool.cylinderQuantity)} trục`
+                      : "—"}
+                  </span>
+                  <span>{labelFor("field", "unit_price")}</span>
+                  <span className="num-tabular">
+                    {order.printType !== "offset" &&
+                    order.tool.cylinderUnitPrice > 0
+                      ? formatAmount(order.tool.cylinderUnitPrice)
+                      : "—"}
+                  </span>
+                  <span className="is-strong">
+                    {labelFor("money", "line_amount")}
+                  </span>
+                  <span className="num-tabular is-strong">
+                    {formatAmount(order.toolAmount)}
+                  </span>
                 </span>
               </li>
             ) : null}

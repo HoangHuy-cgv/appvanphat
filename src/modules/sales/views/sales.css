@@ -1979,17 +1979,22 @@
   overflow-wrap: anywhere;
 }
 
-.mobile-order-line__meta {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
+.mobile-order-line__details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
   color: var(--text-muted);
   font-size: var(--text-compact);
 }
 
-.mobile-order-line__meta .num {
+.mobile-order-line__details .num-tabular {
   color: var(--text);
-  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.mobile-order-line__details .is-strong {
+  font-weight: var(--weight-semibold);
 }
 
 .mobile-order-pay {

@@ -988,6 +988,15 @@ test(
       await expect(page.getByTestId("sales-view-lines")).toContainText(
         productionProductName,
       );
+      const mobileOrderLine = page.getByTestId(
+        `mobile-sales-line-${must(productionOrder.lines[0], "order line").id}`,
+      );
+      await expect(mobileOrderLine).toContainText("Số lượng");
+      await expect(mobileOrderLine).toContainText("1.000 túi");
+      await expect(mobileOrderLine).toContainText("Đơn giá");
+      await expect(mobileOrderLine).toContainText("5.000 đ");
+      await expect(mobileOrderLine).toContainText("Thành tiền");
+      await expect(mobileOrderLine).toContainText("5.000.000 đ");
       await expect(page.getByTestId("sales-money-total")).toContainText(
         "5.400.000",
       );
