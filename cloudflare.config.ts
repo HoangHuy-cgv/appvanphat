@@ -15,6 +15,20 @@ export default defineConfig(({ mode }) => {
       compatibilityDate: "2026-11-01",
       entrypoint,
       ...(production ? { domains: ["app.vanphat.io.vn"] } : {}),
+      workersDev: false,
+      previewUrls: false,
+      placement: { mode: "smart" },
+      observability: {
+        enabled: true,
+        redactQueryString: true,
+        logs: {
+          enabled: true,
+          headSamplingRate: 1,
+          invocationLogs: true,
+          persist: true,
+        },
+        issues: { enabled: true },
+      },
       triggers: [triggers.scheduled({ schedule: "0 3 * * 1" })],
       assets: {
         notFoundHandling: "single-page-application",

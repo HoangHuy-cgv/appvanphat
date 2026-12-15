@@ -49,31 +49,18 @@ function createAuth(env: Env) {
   });
 }
 
-type Auth = ReturnType<typeof createAuth>;
-
-const authByConfiguration = new Map<string, Auth>();
-
-function authFor(env: Env): Auth {
-  const key = `${env.BETTER_AUTH_URL}|${env.BETTER_AUTH_SECRET}`;
-  const cached = authByConfiguration.get(key);
-  if (cached) return cached;
-  const auth = createAuth(env);
-  authByConfiguration.set(key, auth);
-  return auth;
-}
-
 export async function handleAuth(
   env: Env,
   request: Request,
 ): Promise<Response> {
-  return authFor(env).handler(request);
+  return createAuth(env).handler(request);
 }
 
 export async function readSession(
   env: Env,
   request: Request,
 ): Promise<Actor | null> {
-  const session = await authFor(env).api.getSession({
+  const session = await createAuth(env).api.getSession({
     headers: request.headers,
   });
   if (!session) return null;
@@ -90,7 +77,7 @@ export async function createCredentialUser(
   input: { name: string; email: string; password: string; phone: string },
 ): Promise<{ userId: string }> {
   assertPasswordLength(input.password);
-  const signedUp = await authFor(env).api.signUpEmail({
+  const signedUp = await createAuth(env).api.signUpEmail({
     body: { name: input.name, email: input.email, password: input.password },
   });
   const userId = signedUp.user.id;

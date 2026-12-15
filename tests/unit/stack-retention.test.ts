@@ -30,8 +30,8 @@ function mockEnv(
           cursor: undefined,
         };
       },
-      async delete(key: string) {
-        deleted.push(key);
+      async delete(keys: string | string[]) {
+        deleted.push(...(Array.isArray(keys) ? keys : [keys]));
       },
     },
   } as unknown as Env;
