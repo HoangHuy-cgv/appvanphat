@@ -1,12 +1,12 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";
-import { hashPassword } from "better-auth/crypto";
 import { phoneNumber } from "better-auth/plugins/phone-number";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import type { Actor } from "../model/actor.ts";
 import * as schema from "../schema.ts";
+import { hashPassword, verifyPasswordHash } from "./password.ts";
 
 export type Env = {
   DB: D1Database;
@@ -38,22 +38,68 @@ export function sessionCookieAttributes(env: Pick<Env, "BETTER_AUTH_URL">) {
   };
 }
 
-function createAuth(env: Env) {
+type LegacyVerification = { hash: string; password: string };
+
+function createAuth(
+  env: Env,
+  onLegacyVerified?: (verification: LegacyVerification) => void,
+) {
   return betterAuth({
     baseURL: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,
     advanced: { defaultCookieAttributes: sessionCookieAttributes(env) },
     database: drizzleAdapter(dbFor(env), { provider: "sqlite", schema }),
-    emailAndPassword: { enabled: true },
+    emailAndPassword: {
+      enabled: true,
+      password: {
+        hash: (password) => hashPassword(password),
+        verify: async ({ hash, password }) => {
+          const result = await verifyPasswordHash(hash, password);
+          if (result.valid && result.needsRehash) {
+            onLegacyVerified?.({ hash, password });
+          }
+          return result.valid;
+        },
+      },
+    },
     plugins: [phoneNumber({ sendOTP: async () => {} })],
   });
+}
+
+async function upgradeLegacyPasswordHash(
+  env: Env,
+  verification: LegacyVerification,
+): Promise<void> {
+  const upgraded = await hashPassword(verification.password);
+  await dbFor(env)
+    .update(schema.account)
+    .set({ password: upgraded, updatedAt: new Date() })
+    .where(
+      and(
+        eq(schema.account.providerId, "credential"),
+        eq(schema.account.password, verification.hash),
+      ),
+    );
 }
 
 export async function handleAuth(
   env: Env,
   request: Request,
 ): Promise<Response> {
-  return createAuth(env).handler(request);
+  const legacy: { verification: LegacyVerification | null } = {
+    verification: null,
+  };
+  const response = await createAuth(env, (verification) => {
+    legacy.verification = verification;
+  }).handler(request);
+  if (response.status === 200 && legacy.verification) {
+    try {
+      await upgradeLegacyPasswordHash(env, legacy.verification);
+    } catch {
+      // A failed opportunistic upgrade must never turn a valid login into an error.
+    }
+  }
+  return response;
 }
 
 export async function readSession(
