@@ -23,7 +23,7 @@ export function trackQueries(env: Env): { env: Env; log: QueryLog } {
     log.queries.push(record);
     const batchExecute = (
       statement as unknown as {
-        __batchExecute?: () => Promise<unknown>;
+        __batchExecute?: () => unknown;
       }
     ).__batchExecute;
     const unbound = {
