@@ -26,7 +26,8 @@ import {
   parseEmployeeStatus,
   type EmployeeWithLockout,
 } from "../model/employee.ts";
-import { isPhoneLocked } from "./attempt.ts";
+import { lockedPhonesInWindow, normalizePhone } from "./attempt.ts";
+import { guardedAuthOf } from "./request-auth.ts";
 import { resolveEmployeeSession } from "./session.ts";
 
 type EmployeeRef = { id: string; name: string; role: Role };
@@ -40,14 +41,22 @@ function dbFor(env: Env) {
 }
 
 export async function readMe(env: Env, request: Request): Promise<Response> {
-  const actor = await readSession(env, request);
-  if (!actor) return unauthorized();
-  const row = await dbFor(env)
-    .select()
-    .from(employee)
-    .where(eq(employee.userId, actor.userId))
-    .get();
-  if (!row) return unauthorized();
+  const guarded = guardedAuthOf(request);
+  let row: { name: string; role: string; status: string } | undefined;
+  if (guarded !== undefined) {
+    if (guarded.actor === null || guarded.employee === null)
+      return unauthorized();
+    row = guarded.employee;
+  } else {
+    const actor = await readSession(env, request);
+    if (!actor) return unauthorized();
+    row = await dbFor(env)
+      .select()
+      .from(employee)
+      .where(eq(employee.userId, actor.userId))
+      .get();
+    if (!row) return unauthorized();
+  }
   if (row.status !== "active") return json({ error: "inactive_employee" }, 403);
   if (isFactoryRole(row.role)) return json({ error: "no_permission" }, 403);
   const role = parseRoleCode(row.role);
@@ -118,6 +127,12 @@ export async function listSalespeople(
     .orderBy(employee.name);
 }
 
+export function listSalespeopleStatement(env: Env): D1PreparedStatement {
+  return env.DB.prepare(
+    "select id, name from employee where role = 'sales' and status = 'active' order by name",
+  );
+}
+
 export async function listEmployeeNames(
   env: Env,
 ): Promise<{ id: string; name: string }[]> {
@@ -151,27 +166,29 @@ export async function checkAction(
 async function listEmployeesWithLockout(
   env: Env,
 ): Promise<EmployeeWithLockout[]> {
-  const rows = await dbFor(env)
-    .select({
-      id: employee.id,
-      code: employee.code,
-      name: employee.name,
-      fullName: employee.fullName,
-      phone: employee.phone,
-      role: employee.role,
-      status: employee.status,
-    })
-    .from(employee)
-    .orderBy(employee.name);
+  const [rows, lockedPhones] = await Promise.all([
+    dbFor(env)
+      .select({
+        id: employee.id,
+        code: employee.code,
+        name: employee.name,
+        fullName: employee.fullName,
+        phone: employee.phone,
+        role: employee.role,
+        status: employee.status,
+      })
+      .from(employee)
+      .orderBy(employee.name)
+      .all(),
+    lockedPhonesInWindow(env),
+  ]);
 
-  return Promise.all(
-    rows.map(async (row) => ({
-      ...row,
-      status: parseEmployeeStatus(row.status),
-      role: parseEmployeeRoleCode(row.role),
-      isLocked: await isPhoneLocked(env, row.phone),
-    })),
-  );
+  return rows.map((row) => ({
+    ...row,
+    status: parseEmployeeStatus(row.status),
+    role: parseEmployeeRoleCode(row.role),
+    isLocked: lockedPhones.has(normalizePhone(row.phone)),
+  }));
 }
 
 export async function listEmployees(

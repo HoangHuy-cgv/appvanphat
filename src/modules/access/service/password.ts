@@ -9,6 +9,7 @@ import {
   recordChange,
 } from "../../platform/public.ts";
 import { employee } from "../schema.ts";
+import { setGuardedAuth, type GuardedAuth } from "./request-auth.ts";
 
 const MUST_CHANGE_PASSWORD = "must_change_password";
 
@@ -22,33 +23,36 @@ function dbFor(env: Env) {
   return drizzle(env.DB, { schema: { employee } });
 }
 
-async function refuseUntilPasswordChanged(
+async function readGuardedAuth(
   env: Env,
   request: Request,
-): Promise<Response | null> {
+): Promise<GuardedAuth> {
   const actor = await readSession(env, request);
-  if (!actor) return null;
+  if (!actor) return { actor: null, employee: null };
   const row = await dbFor(env)
     .select({
-      mustChangePassword: employee.mustChangePassword,
+      id: employee.id,
+      name: employee.name,
+      role: employee.role,
       status: employee.status,
+      mustChangePassword: employee.mustChangePassword,
     })
     .from(employee)
     .where(eq(employee.userId, actor.userId))
     .get();
-  if (row && row.status !== "active") {
-    return jsonResponse({ error: "inactive_employee" }, 403);
-  }
-  if (!row?.mustChangePassword) return null;
-  return jsonResponse({ error: MUST_CHANGE_PASSWORD }, 409);
+  return { actor, employee: row ?? null };
 }
 
 export const passwordGuard: ApiGate = async (context, next) => {
-  const refused = await refuseUntilPasswordChanged(
-    context.env,
-    context.req.raw,
-  );
-  if (refused) return refused;
+  const request = context.req.raw;
+  const auth = await readGuardedAuth(context.env, request);
+  if (auth.employee && auth.employee.status !== "active") {
+    return jsonResponse({ error: "inactive_employee" }, 403);
+  }
+  if (auth.employee?.mustChangePassword) {
+    return jsonResponse({ error: MUST_CHANGE_PASSWORD }, 409);
+  }
+  setGuardedAuth(request, auth);
   await next();
   return;
 };

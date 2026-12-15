@@ -2,11 +2,12 @@ import { eq } from "drizzle-orm";
 
 import { can } from "../../access/public.ts";
 import {
-  listCustomers,
   listPrintTools,
-  listProducts,
+  readCatalogSnapshot,
   readCustomer,
   readProducts,
+  type CatalogPartner,
+  type CatalogProduct,
 } from "../../catalog/public.ts";
 import {
   listOrderVouchers,
@@ -21,7 +22,14 @@ import {
 } from "../../platform/public.ts";
 import { salesOrder, salesOrderLine } from "../schema.ts";
 import { SalesError, parseRoute, type OrderView } from "../model/order.ts";
-import { dbFor, fail, loadBundle, reloadOrder, viewOf } from "./orders.ts";
+import {
+  dbFor,
+  fail,
+  loadBundle,
+  readSalesScreenData,
+  reloadOrder,
+  viewOf,
+} from "./orders.ts";
 import { ownOrder } from "./session.ts";
 import { resolveDesignFileKey } from "./uploads.ts";
 import {
@@ -450,15 +458,11 @@ export async function orderHistory(
   return json({ history, lines }, 200);
 }
 
-export async function salesOptions(
-  env: Env,
-  request: Request,
-): Promise<Response> {
-  const session = await sessionFor(env, request);
-  if (!session) return unauthorized();
-  if (!mayOpen(session.role) && !mayOpenQuotations(session.role))
-    return forbidden();
-  const customers = (await listCustomers(env))
+function optionCustomers(
+  customers: readonly CatalogPartner[],
+  session: { role: string; employeeId: string },
+) {
+  return customers
     .filter((entry) => entry.active)
     .filter((entry) =>
       ownOrder(session.role, session.employeeId, entry.salespersonId),
@@ -470,7 +474,10 @@ export async function salesOptions(
       paymentMode: entry.paymentMode,
       brands: entry.brands,
     }));
-  const products = (await listProducts(env))
+}
+
+function optionProducts(products: readonly CatalogProduct[]) {
+  return products
     .filter((entry) => entry.active)
     .map((entry) => ({
       id: entry.id,
@@ -485,5 +492,43 @@ export async function salesOptions(
       hasTag: entry.hasTag,
       spec: entry.spec,
     }));
-  return json({ customers, products }, 200);
+}
+
+export async function salesScreen(
+  env: Env,
+  request: Request,
+): Promise<Response> {
+  const session = await sessionFor(env, request);
+  if (!session) return unauthorized();
+  if (!mayOpen(session.role)) return forbidden();
+  const data = await readSalesScreenData(
+    env,
+    session.role === "sales" ? session.employeeId : undefined,
+  );
+  return json(
+    {
+      orders: data.orders,
+      customers: optionCustomers(data.customers, session),
+      products: optionProducts(data.products),
+    },
+    200,
+  );
+}
+
+export async function salesOptions(
+  env: Env,
+  request: Request,
+): Promise<Response> {
+  const session = await sessionFor(env, request);
+  if (!session) return unauthorized();
+  if (!mayOpen(session.role) && !mayOpenQuotations(session.role))
+    return forbidden();
+  const snapshot = await readCatalogSnapshot(env);
+  return json(
+    {
+      customers: optionCustomers(snapshot.customers, session),
+      products: optionProducts(snapshot.products),
+    },
+    200,
+  );
 }

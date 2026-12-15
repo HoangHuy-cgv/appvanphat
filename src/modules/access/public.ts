@@ -9,6 +9,7 @@ export { resolveEmployeeSession } from "./service/session.ts";
 export {
   listEmployeeNames,
   listSalespeople,
+  listSalespeopleStatement,
   readEmployeeById,
   readEmployeeByUserId,
 } from "./service/employee.ts";

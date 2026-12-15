@@ -40,7 +40,13 @@ export {
   type StockWarehouse,
   type SupplyErrorCode,
 } from "./model/supply.ts";
-export { liveSupplyChildren, type SupplyChild } from "./service/children.ts";
+export {
+  liveSupplyChildren,
+  liveSupplyChildStatements,
+  liveSupplyChildrenFromStatements,
+  type LiveSupplyChildStatements,
+  type SupplyChild,
+} from "./service/children.ts";
 export {
   listSupplierDocuments,
   readSupplierDocumentCodes,

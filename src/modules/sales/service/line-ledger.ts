@@ -1,4 +1,4 @@
-import type { Env } from "../../platform/public.ts";
+import { chunked, type Env } from "../../platform/public.ts";
 import type { LineProduction } from "../model/order.ts";
 
 export type { LineProduction } from "../model/order.ts";
@@ -16,18 +16,20 @@ export async function readLineProduction(
   const rows = new Map<string, LineProduction>();
   const unique = [...new Set(lineIds.filter((id) => id !== ""))];
   if (unique.length === 0) return rows;
-  const marks = unique.map(() => "?").join(",");
-  const result = await env.DB.prepare(
-    "select sales_order_line_id as lineId, produced_micros as producedMicros, open_work_orders as openWorkOrders " +
-      `from sales_line_ledger where sales_order_line_id in (${marks})`,
-  )
-    .bind(...unique)
-    .all<LedgerDbRow>();
-  for (const row of result.results ?? []) {
-    rows.set(row.lineId, {
-      producedMicros: Number(row.producedMicros),
-      openWorkOrders: Number(row.openWorkOrders),
-    });
+  for (const chunk of chunked(unique)) {
+    const marks = chunk.map(() => "?").join(",");
+    const result = await env.DB.prepare(
+      "select sales_order_line_id as lineId, produced_micros as producedMicros, open_work_orders as openWorkOrders " +
+        `from sales_line_ledger where sales_order_line_id in (${marks})`,
+    )
+      .bind(...chunk)
+      .all<LedgerDbRow>();
+    for (const row of result.results ?? []) {
+      rows.set(row.lineId, {
+        producedMicros: Number(row.producedMicros),
+        openWorkOrders: Number(row.openWorkOrders),
+      });
+    }
   }
   return rows;
 }

@@ -56,6 +56,27 @@ export async function isPhoneLocked(env: Env, phone: string): Promise<boolean> {
   return isLocked(recent.map((row) => parseOutcome(row.outcome)));
 }
 
+export async function lockedPhonesInWindow(env: Env): Promise<Set<string>> {
+  const rows = await accessDb(env)
+    .select({ phone: signInAttempt.phone, outcome: signInAttempt.outcome })
+    .from(signInAttempt)
+    .where(gte(signInAttempt.attemptedAt, lockoutCutoff()))
+    .orderBy(desc(signInAttempt.id))
+    .all();
+  const recentByPhone = new Map<string, Outcome[]>();
+  for (const row of rows) {
+    const outcomes = recentByPhone.get(row.phone) ?? [];
+    if (outcomes.length >= RECENT_ATTEMPT_LIMIT) continue;
+    outcomes.push(parseOutcome(row.outcome));
+    recentByPhone.set(row.phone, outcomes);
+  }
+  const locked = new Set<string>();
+  for (const [phone, outcomes] of recentByPhone) {
+    if (isLocked(outcomes)) locked.add(phone);
+  }
+  return locked;
+}
+
 export type SignInReservation =
   { reserved: true; attemptId: number } | { reserved: false };
 

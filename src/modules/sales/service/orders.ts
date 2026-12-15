@@ -1,18 +1,31 @@
-import { asc, eq, inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
-import { listSalespeople } from "../../access/public.ts";
 import {
+  listSalespeople,
+  listSalespeopleStatement,
+} from "../../access/public.ts";
+import {
+  catalogReadStatements,
+  catalogSnapshotFromStatements,
   listCustomers,
   readCustomer,
   readProducts,
+  type CatalogPartner,
+  type CatalogProduct,
 } from "../../catalog/public.ts";
-import { readPaidAmountsForOrders } from "../../cash/public.ts";
+import {
+  paidAmountsForAllOrdersStatement,
+  parsePaidAmountsForOrders,
+  readPaidAmountsForOrders,
+} from "../../cash/public.ts";
 import {
   InputError,
+  chunked,
   isInputError,
   allocateCode,
   readBody,
+  resultRows,
   type Env,
 } from "../../platform/public.ts";
 import {
@@ -49,8 +62,16 @@ import {
 import { parseCreateInput, type CreateInput } from "./order-create-input.ts";
 import { readDeliveredMicros } from "./delivered.ts";
 import { readLineProduction } from "./line-ledger.ts";
-import { liveChildrenForSalesOrders } from "./live-children.ts";
-import { readChargesForOrders } from "./tool-charge-read.ts";
+import {
+  liveChildrenForSalesOrders,
+  liveChildrenFromStatements,
+  liveChildrenStatements,
+} from "./live-children.ts";
+import {
+  allChargesStatement,
+  chargesFromResult,
+  readChargesForOrders,
+} from "./tool-charge-read.ts";
 import { resolveDesignFileKey } from "./uploads.ts";
 import {
   allowed,
@@ -63,16 +84,6 @@ import {
 } from "./session.ts";
 
 const DRAFT_ACTION = "create_or_edit_draft" as const;
-
-const D1_MAX_PARAMS = 100;
-
-function chunkOf(values: string[], size: number): string[][] {
-  const chunks: string[][] = [];
-  for (let start = 0; start < values.length; start += size) {
-    chunks.push(values.slice(start, start + size));
-  }
-  return chunks;
-}
 
 export function dbFor(env: Env) {
   return drizzle(env.DB, {
@@ -162,12 +173,14 @@ async function quotationCodesFor(
 ): Promise<Map<string, string>> {
   const map = new Map<string, string>();
   if (quotationIds.length === 0) return map;
-  const rows = await dbFor(env)
-    .select({ id: quotation.id, code: quotation.code })
-    .from(quotation)
-    .where(inArray(quotation.id, quotationIds))
-    .all();
-  for (const row of rows) map.set(row.id, row.code);
+  for (const chunk of chunked(quotationIds)) {
+    const rows = await dbFor(env)
+      .select({ id: quotation.id, code: quotation.code })
+      .from(quotation)
+      .where(inArray(quotation.id, chunk))
+      .all();
+    for (const row of rows) map.set(row.id, row.code);
+  }
   return map;
 }
 
@@ -394,7 +407,7 @@ export async function readOrderCodes(
   const out = new Map<string, string>();
   const unique = [...new Set(orderIds.filter((id) => id !== ""))];
   if (unique.length === 0) return out;
-  for (const chunk of chunkOf(unique, D1_MAX_PARAMS)) {
+  for (const chunk of chunked(unique)) {
     const rows = await dbFor(env)
       .select({ id: salesOrder.id, code: salesOrder.code })
       .from(salesOrder)
@@ -421,28 +434,44 @@ export async function readOrderPurchaseHeaders(
   const unique = [...new Set(orderIds.filter((id) => id !== ""))];
   if (unique.length === 0) return out;
   const db = dbFor(env);
-  const [orders, lines] = await Promise.all([
-    db
-      .select({
-        id: salesOrder.id,
-        brand: salesOrder.brand,
-        orderType: salesOrder.orderType,
-        designFileKey: salesOrder.designFileKey,
-      })
-      .from(salesOrder)
-      .where(inArray(salesOrder.id, unique))
-      .all(),
-    db
-      .select({
-        orderId: salesOrderLine.orderId,
-        productGroup: salesOrderLine.productGroup,
-        printType: salesOrderLine.printType,
-        route: salesOrderLine.route,
-      })
-      .from(salesOrderLine)
-      .where(inArray(salesOrderLine.orderId, unique))
-      .all(),
-  ]);
+  const orders: {
+    id: string;
+    brand: string | null;
+    orderType: string | null;
+    designFileKey: string | null;
+  }[] = [];
+  const lines: {
+    orderId: string;
+    productGroup: string;
+    printType: string;
+    route: string | null;
+  }[] = [];
+  for (const chunk of chunked(unique)) {
+    const [foundOrders, foundLines] = await Promise.all([
+      db
+        .select({
+          id: salesOrder.id,
+          brand: salesOrder.brand,
+          orderType: salesOrder.orderType,
+          designFileKey: salesOrder.designFileKey,
+        })
+        .from(salesOrder)
+        .where(inArray(salesOrder.id, chunk))
+        .all(),
+      db
+        .select({
+          orderId: salesOrderLine.orderId,
+          productGroup: salesOrderLine.productGroup,
+          printType: salesOrderLine.printType,
+          route: salesOrderLine.route,
+        })
+        .from(salesOrderLine)
+        .where(inArray(salesOrderLine.orderId, chunk))
+        .all(),
+    ]);
+    orders.push(...foundOrders);
+    lines.push(...foundLines);
+  }
   const byOrder = new Map<
     string,
     { productGroup: ProductGroup; printType: PrintType; route: Route | null }[]
@@ -481,12 +510,14 @@ export async function readOrderCustomerIds(
   const out = new Map<string, string>();
   const unique = [...new Set(orderIds.filter((id) => id !== ""))];
   if (unique.length === 0) return out;
-  const rows = await dbFor(env)
-    .select({ id: salesOrder.id, customerId: salesOrder.customerId })
-    .from(salesOrder)
-    .where(inArray(salesOrder.id, unique))
-    .all();
-  for (const row of rows) out.set(row.id, row.customerId);
+  for (const chunk of chunked(unique)) {
+    const rows = await dbFor(env)
+      .select({ id: salesOrder.id, customerId: salesOrder.customerId })
+      .from(salesOrder)
+      .where(inArray(salesOrder.id, chunk))
+      .all();
+    for (const row of rows) out.set(row.id, row.customerId);
+  }
   return out;
 }
 
@@ -497,17 +528,19 @@ export async function readOrderLineDesignKeys(
   const out = new Map<string, string>();
   const unique = [...new Set(lineIds.filter((id) => id !== ""))];
   if (unique.length === 0) return out;
-  const rows = await dbFor(env)
-    .select({
-      id: salesOrderLine.id,
-      designFileKey: salesOrderLine.designFileKey,
-    })
-    .from(salesOrderLine)
-    .where(inArray(salesOrderLine.id, unique))
-    .all();
-  for (const row of rows) {
-    const key = (row.designFileKey ?? "").trim();
-    if (key !== "") out.set(row.id, key);
+  for (const chunk of chunked(unique)) {
+    const rows = await dbFor(env)
+      .select({
+        id: salesOrderLine.id,
+        designFileKey: salesOrderLine.designFileKey,
+      })
+      .from(salesOrderLine)
+      .where(inArray(salesOrderLine.id, chunk))
+      .all();
+    for (const row of rows) {
+      const key = (row.designFileKey ?? "").trim();
+      if (key !== "") out.set(row.id, key);
+    }
   }
   return out;
 }
@@ -537,76 +570,205 @@ async function persistOrder(env: Env, input: CreateInput): Promise<string> {
   return created.id;
 }
 
-export async function listOrderViews(
+type RawSalesOrderRow = {
+  id: string;
+  code: string;
+  quotation_id: string | null;
+  customer_id: string;
+  brand: string | null;
+  payment_mode: string;
+  vat_rate: number;
+  order_type: string | null;
+  design_file_key: string | null;
+  state: string;
+  invoiced: number;
+  invoice_number: string | null;
+  note: string | null;
+  cylinder_quantity: number;
+  cylinder_unit_price: number;
+  plate_fee: number;
+  created_at: number;
+  updated_at: number;
+};
+
+type RawSalesOrderLineRow = {
+  id: string;
+  order_id: string;
+  product_id: string;
+  product_name: string;
+  product_group: string;
+  print_type: string;
+  route: string | null;
+  quantity_micros: number;
+  unit_price: number | null;
+  delivery_date: string | null;
+  design_file_key: string | null;
+  spec_json: string;
+  bom_version: number | null;
+};
+
+function storedOrderFromRaw(
+  row: RawSalesOrderRow,
+  liveChildren: LiveChild[],
+): StoredOrder {
+  return {
+    id: row.id,
+    code: row.code,
+    quotationId: row.quotation_id ?? null,
+    customerId: row.customer_id,
+    brand: row.brand,
+    paymentMode: parsePaymentMode(row.payment_mode),
+    vatRate: row.vat_rate,
+    orderType: row.order_type === null ? null : parseOrderType(row.order_type),
+    designFileKey: row.design_file_key,
+    state: parseOrderState(row.state),
+    createdAt: new Date(Number(row.created_at) * 1000),
+    liveChildren,
+    invoiced: Boolean(row.invoiced),
+    invoiceNumber: row.invoice_number ?? null,
+    note: row.note ?? null,
+    cylinderQuantity: row.cylinder_quantity,
+    cylinderUnitPrice: row.cylinder_unit_price,
+    plateFee: row.plate_fee,
+    updatedAt: new Date(Number(row.updated_at) * 1000),
+  };
+}
+
+function storedLineFromRaw(row: RawSalesOrderLineRow): StoredLine {
+  return {
+    id: row.id,
+    orderId: row.order_id,
+    productId: row.product_id,
+    productName: row.product_name,
+    productGroup: parseProductGroup(row.product_group),
+    printType: parsePrintType(row.print_type),
+    route: parseRoute(row.route),
+    quantity: microsToQuantity(row.quantity_micros),
+    quantityMicros: row.quantity_micros,
+    unitPrice: row.unit_price,
+    deliveryDate: row.delivery_date,
+    designFileKey: row.design_file_key ?? null,
+    specJson: row.spec_json,
+    bomVersion: row.bom_version,
+  };
+}
+
+export async function readSalesScreenData(
   env: Env,
   onlySalesperson?: string,
-): Promise<OrderView[]> {
-  const db = dbFor(env);
-  const rows = await db
-    .select()
-    .from(salesOrder)
-    .orderBy(asc(salesOrder.code))
-    .all();
-  const customers = await listCustomers(env);
-  const byCustomer = new Map(customers.map((entry) => [entry.id, entry]));
-  const visible = rows.reverse().filter((row) => {
-    const customer = byCustomer.get(row.customerId);
+): Promise<{
+  orders: OrderView[];
+  customers: CatalogPartner[];
+  products: CatalogProduct[];
+}> {
+  const catalog = catalogReadStatements(env);
+  const children = liveChildrenStatements(env);
+  const results = await env.DB.batch([
+    env.DB.prepare("select * from sales_order order by code asc"),
+    env.DB.prepare("select * from sales_order_line"),
+    catalog.customers,
+    catalog.products,
+    catalog.boms,
+    listSalespeopleStatement(env),
+    env.DB.prepare("select id, code from quotation"),
+    paidAmountsForAllOrdersStatement(env),
+    children.purchaseOrders,
+    children.printJobLines,
+    children.workOrders,
+    children.deliveries,
+    env.DB.prepare(
+      "select sales_order_line_id as lineId, produced_micros as producedMicros, open_work_orders as openWorkOrders from sales_line_ledger",
+    ),
+    env.DB.prepare(
+      "select dl.sales_order_line_id as lineId, coalesce(sum(dl.quantity_micros), 0) as delivered " +
+        "from delivery_line dl join delivery d on d.id = dl.delivery_id " +
+        "where d.state = 'delivery_done' and d.is_return = 0 group by dl.sales_order_line_id",
+    ),
+    allChargesStatement(env),
+  ]);
+  const rawOrders = resultRows<RawSalesOrderRow>(results[0]);
+  const rawLines = resultRows<RawSalesOrderLineRow>(results[1]);
+  const snapshot = catalogSnapshotFromStatements({
+    customers: results[2],
+    products: results[3],
+    boms: results[4],
+  });
+  const salespeople = resultRows<{ id: string; name: string }>(results[5]);
+  const quoteCodes = new Map(
+    resultRows<{ id: string; code: string }>(results[6]).map((row) => [
+      row.id,
+      row.code,
+    ]),
+  );
+  const paidByOrder = parsePaidAmountsForOrders(results[7]);
+  const childrenByOrder = liveChildrenFromStatements({
+    purchaseOrders: results[8],
+    printJobLines: results[9],
+    workOrders: results[10],
+    deliveries: results[11],
+  });
+  const production = new Map(
+    resultRows<{
+      lineId: string;
+      producedMicros: number;
+      openWorkOrders: number;
+    }>(results[12]).map((row) => [
+      row.lineId,
+      {
+        producedMicros: Number(row.producedMicros),
+        openWorkOrders: Number(row.openWorkOrders),
+      },
+    ]),
+  );
+  const delivered = new Map(
+    resultRows<{ lineId: string; delivered: number }>(results[13]).map(
+      (row) => [row.lineId, Number(row.delivered)],
+    ),
+  );
+  const chargesByOrder = chargesFromResult(results[14]);
+
+  const byCustomer = new Map(
+    snapshot.customers.map((entry) => [entry.id, entry]),
+  );
+  const visible = [...rawOrders].reverse().filter((row) => {
+    const customer = byCustomer.get(row.customer_id);
     if (onlySalesperson !== undefined)
       return customer?.salespersonId === onlySalesperson;
     return true;
   });
-  const orderIds = visible.map((row) => row.id);
-  const paidByOrder = await readPaidAmountsForOrders(env, orderIds);
-  const childrenByOrder = await liveChildrenForSalesOrders(env, orderIds);
-  const quotationIds = visible
-    .map((row) => row.quotationId)
-    .filter((id): id is string => typeof id === "string" && id !== "");
-  const quoteCodes = await quotationCodesFor(env, quotationIds);
-  const people = await listSalespeople(env);
-  const allLineRows =
-    orderIds.length === 0
-      ? []
-      : await db
-          .select()
-          .from(salesOrderLine)
-          .where(inArray(salesOrderLine.orderId, orderIds))
-          .all();
-  const allProducts = await readProducts(env, [
-    ...new Set(allLineRows.map((line) => line.productId)),
-  ]);
-  const production = await readLineProduction(
-    env,
-    allLineRows.map((line) => line.id),
-  );
-  const delivered = await readDeliveredMicros(
-    env,
-    allLineRows.map((line) => line.id),
-  );
+  const visibleOrderIds = new Set(visible.map((row) => row.id));
   const linesByOrder = new Map<string, StoredLine[]>();
-  for (const row of allLineRows) {
-    const list = linesByOrder.get(row.orderId) ?? [];
-    list.push(asLine(row));
-    linesByOrder.set(row.orderId, list);
+  for (const row of rawLines) {
+    if (!visibleOrderIds.has(row.order_id)) continue;
+    const list = linesByOrder.get(row.order_id) ?? [];
+    list.push(storedLineFromRaw(row));
+    linesByOrder.set(row.order_id, list);
   }
+  const productsById = new Map(
+    snapshot.products.map((product) => [product.id, product]),
+  );
   const productCodes = new Map<string, string>();
   const productFullNames = new Map<string, string | null>();
   const productNames = new Map<string, string>();
-  for (const [id, product] of allProducts) {
-    productCodes.set(id, product.code);
-    productFullNames.set(id, product.fullName);
-    productNames.set(id, product.name);
+  for (const product of snapshot.products) {
+    productCodes.set(product.id, product.code);
+    productFullNames.set(product.id, product.fullName);
+    productNames.set(product.id, product.name);
   }
-  const chargesByOrder = await readChargesForOrders(env, orderIds);
+  const salespersonName = new Map(
+    salespeople.map((person) => [person.id, person.name]),
+  );
 
-  const out: OrderView[] = visible.map((row) => {
-    const order = asOrder(row, childrenByOrder.get(row.id) ?? []);
+  const orders = visible.map((row) => {
+    const order = storedOrderFromRaw(row, childrenByOrder.get(row.id) ?? []);
     const customer = byCustomer.get(order.customerId);
     const salesperson =
-      people.find((person) => person.id === customer?.salespersonId)?.name ??
-      null;
+      customer?.salespersonId === undefined || customer?.salespersonId === null
+        ? null
+        : (salespersonName.get(customer.salespersonId) ?? null);
     const lines = linesByOrder.get(order.id) ?? [];
     const hasPendingPlateFee = lines.some(
-      (line) => (allProducts.get(line.productId)?.pendingPlateFee ?? 0) > 0,
+      (line) => (productsById.get(line.productId)?.pendingPlateFee ?? 0) > 0,
     );
     return buildOrderView(
       order,
@@ -636,7 +798,15 @@ export async function listOrderViews(
       },
     );
   });
-  return out;
+  return { orders, customers: snapshot.customers, products: snapshot.products };
+}
+
+export async function listOrderViews(
+  env: Env,
+  onlySalesperson?: string,
+): Promise<OrderView[]> {
+  const { orders } = await readSalesScreenData(env, onlySalesperson);
+  return orders;
 }
 
 export async function listOrders(
