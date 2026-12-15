@@ -31,12 +31,19 @@ import {
   saveProductBom,
   updateProductMaster,
 } from "./service/products.ts";
+import { catalogScreen } from "./service/catalog-screen.ts";
 
 export const gates: ApiGateEntry[] = [
   { path: "/api/catalog/*", handler: passwordGuard },
 ];
 
 export const routes: ApiRoute[] = [
+  {
+    method: "GET",
+    path: "/api/catalog/screen",
+    access: "employee",
+    handler: (c) => catalogScreen(c.env, c.req.raw),
+  },
   {
     method: "GET",
     path: "/api/catalog/partners",

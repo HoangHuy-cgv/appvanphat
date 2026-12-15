@@ -1,6 +1,5 @@
 import { useRef, useState } from "react";
 import {
-  redirect,
   useActionData,
   useLoaderData,
   useNavigation,
@@ -10,20 +9,14 @@ import {
 
 import { labelFor } from "../../../labels/index.ts";
 
-import {
-  loadEmployees,
-  readScreenMe,
-  ScreenRefusal,
-  type EmployeeWithLockout,
-  type Me,
-} from "../../access/public.ts";
-import { apiFetch, ChangeLog, readJson } from "../../platform/public.ts";
-import type { MaterialRow } from "../model/material.ts";
-import type { PartnerRow } from "../model/partner.ts";
-import type { PrintToolRow } from "../model/print-tool.ts";
-import type { ProductRow } from "../model/product.ts";
+import { readScreenMe, ScreenRefusal, type Me } from "../../access/public.ts";
+import { ChangeLog } from "../../platform/public.ts";
 import { ActionStrip } from "./ActionStrip.tsx";
 import { catalogAction } from "./catalog-action.ts";
+import {
+  readCatalogScreen,
+  type CatalogScreenData,
+} from "./catalog-screen-cache.ts";
 import {
   nextCatalogParams,
   readCatalogQuery,
@@ -44,80 +37,16 @@ import { ProductToolbar } from "./product/Toolbar.tsx";
 
 export { catalogAction } from "./catalog-action.ts";
 
-type PartnerBody = {
-  partners: PartnerRow[];
-  salespeople: { id: string; name: string }[];
-};
-
 type CatalogData =
-  | {
-      screen: "ok";
-      partners: PartnerRow[];
-      salespeople: { id: string; name: string }[];
-      materials: MaterialRow[];
-      products: ProductRow[];
-      printTools: PrintToolRow[];
-      employees: EmployeeWithLockout[];
-    }
-  | { screen: "refused" };
-
-async function loadList(path: string): Promise<Response> {
-  const response = await apiFetch(path);
-  if (response.status === 401) throw redirect("/sign-in");
-  if (response.status === 409) throw redirect("/change-password");
-  if (!response.ok) throw new Response(null, { status: response.status });
-  return response;
-}
+  ({ screen: "ok" } & CatalogScreenData) | { screen: "refused" };
 
 export async function catalogLoader(): Promise<CatalogData> {
-  const me = await readScreenMe("catalog");
-  if (!me) return { screen: "refused" };
-  if (me.employee.role === "sales") {
-    const partnerResponse = await loadList("/api/catalog/partners");
-    const partnerBody = await readJson<PartnerBody>(partnerResponse);
-    return {
-      screen: "ok",
-      partners: partnerBody.partners,
-      salespeople: partnerBody.salespeople,
-      materials: [],
-      products: [],
-      printTools: [],
-      employees: [],
-    };
-  }
-  const [
-    partnerResponse,
-    materialResponse,
-    productResponse,
-    printToolResponse,
-    employees,
-  ] = await Promise.all([
-    loadList("/api/catalog/partners"),
-    loadList("/api/catalog/materials"),
-    loadList("/api/catalog/products"),
-    loadList("/api/catalog/print-tools"),
-    loadEmployees(),
+  const [me, screen] = await Promise.all([
+    readScreenMe("catalog"),
+    readCatalogScreen(),
   ]);
-  const partnerBody = await readJson<PartnerBody>(partnerResponse);
-  const materialBody = await readJson<{ materials: MaterialRow[] }>(
-    materialResponse,
-  );
-  const productBody = await readJson<{ products: ProductRow[] }>(
-    productResponse,
-  );
-  const printToolBody = await readJson<{ printTools: PrintToolRow[] }>(
-    printToolResponse,
-  );
-
-  return {
-    screen: "ok",
-    partners: partnerBody.partners,
-    salespeople: partnerBody.salespeople,
-    materials: materialBody.materials,
-    products: productBody.products,
-    printTools: printToolBody.printTools,
-    employees,
-  };
+  if (me === null || !screen.ok) return { screen: "refused" };
+  return { screen: "ok", ...screen.data };
 }
 
 const CATALOG_TABS = [
