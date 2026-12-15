@@ -1052,7 +1052,7 @@ describe("blowing document names: short on UI and CSV", () => {
 
     const { toCsv } = await import("../../platform/public.ts");
     const { blowingDocumentsCsvColumns } =
-      await import("../views/blowing/DocumentsTable.tsx");
+      await import("../views/blowing/csv-columns.ts");
     const csv = toCsv(blowingDocumentsCsvColumns, [
       {
         kind: "sale",

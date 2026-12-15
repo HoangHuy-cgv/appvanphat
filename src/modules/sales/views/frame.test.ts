@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { toCsv } from "../../platform/public.ts";
+import { salesCsvColumns } from "./csv-columns.ts";
 import {
   QUANTITY_MICROS_SCALE,
   type OrderLineView,
@@ -492,9 +494,7 @@ describe("sales frame projection and role gates", () => {
 });
 
 describe("don-hang.csv export columns", () => {
-  it("exports partner and product short names with a Sản phẩm column", async () => {
-    const { toCsv } = await import("../../platform/public.ts");
-    const { salesCsvColumns } = await import("./SalesFrame.tsx");
+  it("exports partner and product short names with a Sản phẩm column", () => {
     const order = makeOrder({
       customer: {
         id: "c1",

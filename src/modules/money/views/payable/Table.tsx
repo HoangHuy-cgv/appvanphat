@@ -5,12 +5,12 @@ import {
   SmartDate,
   formatTableMoney,
   useTablePage,
-  type CsvColumn,
 } from "../../../platform/public.ts";
 import type { PayableDocument, PayablePartner } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import { InvoiceNumberCell } from "../InvoiceNumberCell.tsx";
 import { supplierKindLabel } from "../labels.ts";
+import { payableCsvColumns, type PayableExportRow } from "../csv-columns.ts";
 
 function partnerInvoiceSummary(docs: readonly PayableDocument[]): {
   label: string;
@@ -28,45 +28,6 @@ function partnerInvoiceSummary(docs: readonly PayableDocument[]): {
     tone: "muted",
   };
 }
-
-export type PayableExportRow = {
-  partner: PayablePartner;
-  document: PayableDocument | null;
-};
-
-export const payableCsvColumns: CsvColumn<PayableExportRow>[] = [
-  {
-    header: "Đối tác",
-    value: (row) => row.partner.name,
-  },
-  {
-    header: "Loại NCC",
-    value: (row) => supplierKindLabel(row.partner.supplierKind),
-  },
-  {
-    header: "Đơn mua",
-    value: (row) => (row.document === null ? null : row.document.summary),
-  },
-  {
-    header: "Tổng phát sinh",
-    value: (row) =>
-      row.document === null ? row.partner.totalBilled : row.document.amount,
-  },
-  {
-    header: labelFor("money", "paid_amount"),
-    value: (row) =>
-      row.document === null ? row.partner.totalPaid : row.document.paid,
-  },
-  {
-    header: labelFor("money", "payable"),
-    value: (row) =>
-      row.document === null ? row.partner.payable : row.document.payable,
-  },
-  {
-    header: labelFor("invoice", "invoice_number"),
-    value: (row) => row.document?.invoiceNumber ?? null,
-  },
-];
 
 function payableExportRows(
   partners: readonly PayablePartner[],

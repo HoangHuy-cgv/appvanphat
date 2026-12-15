@@ -7,9 +7,9 @@ import {
   Pagination,
   SmartDate,
   useTablePage,
-  type CsvColumn,
 } from "../../platform/public.ts";
 import { formatNumber, printJobTone } from "./format.ts";
+import { silkPurchaseCsvColumns } from "./csv-columns.ts";
 import type { SilkQueueItem, SilkQueueOrderLine } from "./types.ts";
 
 export function filterSilkQueue(
@@ -35,54 +35,6 @@ export function filterSilkQueue(
     return matchSupplier || matchLines;
   });
 }
-
-export const silkPurchaseCsvColumns: CsvColumn<SilkQueueItem>[] = [
-  {
-    header: labelFor("field", "date"),
-    value: (item) => item.createdAt.slice(0, 10),
-  },
-  {
-    header: labelFor("entity", "customer"),
-    value: (item) => {
-      if (item.kind === "order_line") return item.salesOrder.customer.name;
-      const first = item.printJob.lines[0];
-      return first?.customer?.name ?? item.printJob.supplier.name;
-    },
-  },
-  {
-    header: labelFor("entity", "product"),
-    value: (item) =>
-      item.kind === "order_line"
-        ? item.productName
-        : item.printJob.lines.map((line) => line.name).join(", "),
-  },
-  {
-    header: labelFor("field", "quantity"),
-    value: (item) =>
-      item.kind === "order_line"
-        ? item.quantity
-        : item.printJob.lines.reduce((sum, line) => sum + line.sent, 0),
-  },
-  {
-    header: labelFor("field", "unit_price"),
-    value: (item) =>
-      item.kind === "order_line"
-        ? item.unitPrice
-        : (item.printJob.lines[0]?.unitPrice ?? null),
-  },
-  {
-    header: labelFor("money", "line_amount"),
-    value: (item) =>
-      item.kind === "order_line" ? item.lineAmount : item.printJob.amount,
-  },
-  {
-    header: labelFor("field", "status"),
-    value: (item) =>
-      item.kind === "order_line"
-        ? null
-        : labelFor("print_job_state", item.printJob.state),
-  },
-];
 
 export function SilkPurchaseExport({
   items,

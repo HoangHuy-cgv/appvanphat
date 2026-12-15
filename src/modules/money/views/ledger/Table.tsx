@@ -5,7 +5,6 @@ import {
   SmartDate,
   formatTableMoney,
   useTablePage,
-  type CsvColumn,
   pillClassName,
 } from "../../../platform/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
@@ -16,37 +15,7 @@ import {
   ledgerSubject,
   stateLabel,
 } from "../labels.ts";
-
-export const ledgerCsvColumns: CsvColumn<LedgerRow>[] = [
-  {
-    header: labelFor("field", "date"),
-    value: (row) => row.createdAt.slice(0, 10),
-  },
-  {
-    header: "Đối tượng / Nội dung",
-    value: (row) => ledgerSubject(row),
-  },
-  {
-    header: labelFor("field", "cash_category"),
-    value: (row) => categoryLabel(row.category, row.kind),
-  },
-  {
-    header: labelFor("cash_kind", "receive"),
-    value: (row) => (row.kind === "receive" ? row.amount : null),
-  },
-  {
-    header: labelFor("cash_kind", "pay"),
-    value: (row) => (row.kind === "pay" ? row.amount : null),
-  },
-  {
-    header: labelFor("field", "account"),
-    value: (row) => accountLabel(row.account),
-  },
-  {
-    header: labelFor("field", "status"),
-    value: (row) => stateLabel(row.state),
-  },
-];
+import { ledgerCsvColumns } from "../csv-columns.ts";
 
 export function LedgerExport({ rows }: { rows: readonly LedgerRow[] }) {
   return (

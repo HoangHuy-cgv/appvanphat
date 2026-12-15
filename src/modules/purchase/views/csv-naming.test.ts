@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { toCsv } from "../../platform/public.ts";
-import { orderPurchaseCsvColumns } from "./OrderPurchaseTab.tsx";
-import { silkPurchaseCsvColumns } from "./SilkPurchaseTab.tsx";
-import { stockPurchaseCsvColumns } from "./StockPurchaseTab.tsx";
+import {
+  orderPurchaseCsvColumns,
+  silkPurchaseCsvColumns,
+  stockPurchaseCsvColumns,
+} from "./csv-columns.ts";
 import type {
   OrderQueueItem,
   PurchaseOrderView,

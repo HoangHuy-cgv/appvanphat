@@ -6,10 +6,13 @@ import type {
   PayablePartner,
   ReceivablePartner,
 } from "../../cash/public.ts";
-import { accountExportRows, accountsCsvColumns } from "./accounts/Table.tsx";
-import { ledgerCsvColumns } from "./ledger/Table.tsx";
-import { payableCsvColumns } from "./payable/Table.tsx";
-import { receivableCsvColumns } from "./receivable/Table.tsx";
+import {
+  accountExportRows,
+  accountsCsvColumns,
+  ledgerCsvColumns,
+  payableCsvColumns,
+  receivableCsvColumns,
+} from "./csv-columns.ts";
 
 const RECEIVABLE: ReceivablePartner = {
   partnerId: "p1",

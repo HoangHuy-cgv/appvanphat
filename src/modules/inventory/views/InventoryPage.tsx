@@ -20,7 +20,6 @@ import {
   SearchField,
   tryReadJson,
   useTablePage,
-  type CsvColumn,
 } from "../../platform/public.ts";
 import {
   INVENTORY_PERIODS,
@@ -35,6 +34,7 @@ import {
   type StockStatus,
 } from "../model/inventory.ts";
 import { ScrapSaleExport, ScrapSalePanel } from "./ScrapSalePanel.tsx";
+import { stockBalanceCsvColumns } from "./csv-columns.ts";
 import { StockCardDrawer, stockErrorLabel } from "./StockCardDrawer.tsx";
 import type {
   ScrapSaleView,
@@ -399,49 +399,6 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
     </div>
   );
 }
-
-export const stockBalanceCsvColumns: CsvColumn<StockBalanceRow>[] = [
-  {
-    header: labelFor("field", "stock_item"),
-    value: (row) => row.name,
-  },
-  {
-    header: labelFor("field", "unit"),
-    value: (row) => labelFor("unit", row.unit),
-  },
-  {
-    header: labelFor("field", "opening_quantity"),
-    value: (row) => row.openingQuantity,
-  },
-  {
-    header: labelFor("field", "in_quantity"),
-    value: (row) => row.inQuantity,
-  },
-  {
-    header: labelFor("field", "out_quantity"),
-    value: (row) => row.outQuantity,
-  },
-  {
-    header: labelFor("field", "closing_quantity"),
-    value: (row) => row.closingQuantity,
-  },
-  {
-    header: labelFor("field", "incoming_quantity"),
-    value: (row) => row.incomingQuantity,
-  },
-  {
-    header: labelFor("field", "unit_price"),
-    value: (row) => row.unitPrice,
-  },
-  {
-    header: labelFor("field", "closing_value"),
-    value: (row) => row.closingValue,
-  },
-  {
-    header: labelFor("field", "status"),
-    value: (row) => labelFor("stock_status", row.status),
-  },
-];
 
 export function StockBalanceExport({ rows }: { rows: StockBalanceRow[] }) {
   return (

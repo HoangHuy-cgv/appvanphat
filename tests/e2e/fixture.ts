@@ -135,6 +135,10 @@ function catalogFetchInitScript(): void {
 function attachRuntimeGuard(page: Page): void {
   if (guardedPages.has(page)) return;
   guardedPages.add(page);
+  Object.defineProperty(page, "request", {
+    value: wrapRequestContext(page.request),
+    configurable: true,
+  });
   page.on("pageerror", (error) => {
     runtimeErrors.push(`[pageerror] ${error.message}`);
   });
@@ -193,10 +197,6 @@ export const test = base.extend<{ guard: void }>({
   ],
   page: async ({ page }, use) => {
     attachRuntimeGuard(page);
-    Object.defineProperty(page, "request", {
-      value: wrapRequestContext(page.request),
-      configurable: true,
-    });
     await use(page);
   },
 });

@@ -4,9 +4,9 @@ import { toCsv } from "../../platform/public.ts";
 import {
   deliveryCandidatesCsvColumns,
   deliveryNotesCsvColumns,
-} from "./DeliveryPanel.tsx";
-import { stockBalanceCsvColumns } from "./InventoryPage.tsx";
-import { scrapSaleCsvColumns } from "./ScrapSalePanel.tsx";
+  scrapSaleCsvColumns,
+  stockBalanceCsvColumns,
+} from "./csv-columns.ts";
 import type {
   DeliveryCandidate,
   DeliveryNoteView,
