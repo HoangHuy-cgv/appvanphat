@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { shellLoader, signOutAction } from "./ShellLayout.tsx";
 import { changePasswordAction } from "./ChangePasswordPage.tsx";
@@ -27,6 +27,45 @@ function stubFetch(handler: (request: Request) => Response) {
 }
 
 describe("route data functions", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([
+    {
+      mobile: false,
+      queueStatus: 200,
+      queueBody: { count: 2 },
+      count: undefined,
+    },
+    { mobile: true, queueStatus: 200, queueBody: { count: 2 }, count: 2 },
+    { mobile: true, queueStatus: 200, queueBody: {}, count: 0 },
+    { mobile: true, queueStatus: 503, queueBody: {}, count: undefined },
+  ])(
+    "loads the Director approval badge on mobile=$mobile with queue status $queueStatus and body $queueBody",
+    async ({ mobile, queueStatus, queueBody, count }) => {
+      const director = {
+        ...me,
+        employee: { name: "Giám đốc", role: "director", roleLabel: "Giám đốc" },
+        screens: ["money"],
+      };
+      vi.stubGlobal("window", { matchMedia: () => ({ matches: mobile }) });
+      const calls = stubFetch((request) =>
+        new URL(request.url).pathname === "/api/access/me"
+          ? Response.json(director)
+          : Response.json(queueBody, { status: queueStatus }),
+      );
+
+      await expect(shellLoader()).resolves.toEqual(
+        count === undefined
+          ? director
+          : { ...director, pendingApprovalCount: count },
+      );
+      expect(calls.map((request) => new URL(request.url).pathname)).toEqual(
+        mobile
+          ? ["/api/access/me", "/api/money/approval-queue"]
+          : ["/api/access/me"],
+      );
+    },
+  );
   it("sends an unauthorized home load to sign-in", async () => {
     stubFetch(
       () =>
@@ -37,13 +76,11 @@ describe("route data functions", () => {
     const thrown = await shellLoader().catch((error: unknown) => error);
     expect(thrown).toBeInstanceOf(Response);
     expect((thrown as Response).headers.get("location")).toBe("/sign-in");
-    vi.unstubAllGlobals();
   });
 
   it("returns the employee payload for an authorized home load", async () => {
     stubFetch(() => new Response(JSON.stringify(me), { status: 200 }));
     await expect(shellLoader()).resolves.toEqual(me);
-    vi.unstubAllGlobals();
   });
 
   it("sends a first sign-in to change-password", async () => {
@@ -58,7 +95,6 @@ describe("route data functions", () => {
     expect((thrown as Response).headers.get("location")).toBe(
       "/change-password",
     );
-    vi.unstubAllGlobals();
   });
 
   it("posts the password change and redirects home on 200", async () => {
@@ -87,7 +123,6 @@ describe("route data functions", () => {
       newPassword: "VanPhat!2026-doi",
       revokeOtherSessions: true,
     });
-    vi.unstubAllGlobals();
   });
 
   it("refuses a mismatched confirmation without calling the password route", async () => {
@@ -107,7 +142,6 @@ describe("route data functions", () => {
       } as never),
     ).resolves.toEqual({ error: "password_mismatch" });
     expect(calls).toHaveLength(0);
-    vi.unstubAllGlobals();
   });
 
   it("posts the form as JSON and redirects home on 200", async () => {
@@ -132,7 +166,6 @@ describe("route data functions", () => {
       phoneNumber: "0901000002",
       password: "VanPhat!2026",
     });
-    vi.unstubAllGlobals();
   });
 
   it("maps a locked sign-in to the account_locked label key", async () => {
@@ -154,7 +187,6 @@ describe("route data functions", () => {
       context: {},
     } as never);
     expect(result).toEqual({ error: "account_locked" });
-    vi.unstubAllGlobals();
   });
 
   it("maps a factory-role refusal to the no_permission label key", async () => {
@@ -176,8 +208,28 @@ describe("route data functions", () => {
       context: {},
     } as never);
     expect(result).toEqual({ error: "no_permission" });
-    vi.unstubAllGlobals();
   });
+
+  it.each([
+    [JSON.stringify({ error: "inactive_employee" }), 403, "inactive_employee"],
+    ["unavailable", 503, "wrong_credentials"],
+  ])(
+    "returns the sign-in label for response %s",
+    async (body, status, error) => {
+      const calls = stubFetch(() => new Response(body, { status }));
+      await expect(
+        signInAction({
+          request: new Request("http://localhost:5173/sign-in", {
+            method: "POST",
+            body: new FormData(),
+          }),
+          params: {},
+          context: {},
+        } as never),
+      ).resolves.toEqual({ error });
+      expect(await calls[0]?.json()).toEqual({ phoneNumber: "", password: "" });
+    },
+  );
 
   it("signs out through the API then returns to sign-in", async () => {
     const calls = stubFetch(
@@ -188,6 +240,5 @@ describe("route data functions", () => {
     expect((result as Response).headers.get("location")).toBe("/sign-in");
     expect(calls[0]?.url).toBe("http://localhost:5173/api/auth/sign-out");
     expect(calls[0]?.method).toBe("POST");
-    vi.unstubAllGlobals();
   });
 });

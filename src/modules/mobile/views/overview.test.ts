@@ -342,6 +342,10 @@ describe("mobile overview data", () => {
     });
   });
 
+  it("returns no attention items when neither feed is available", () => {
+    expect(attentionItems({ production: null, orders: null })).toEqual([]);
+  });
+
   it("loads only sources permitted by the employee's screens", () => {
     expect(overviewSources(["sales"])).toEqual({
       money: false,
