@@ -27,7 +27,6 @@ jobs:
     if: >-
       !cancelled() &&
       !(github.event_name == 'pull_request' && github.event.pull_request.draft) &&
-      github.event.action != 'edited' &&
       (needs.scope.result != 'success' || needs.scope.outputs.verify != 'false')
     timeout-minutes: 20
     defaults:
@@ -40,13 +39,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 1
-      - uses: pnpm/action-setup@v6
-        with:
-          dest: ${{ runner.temp }}/setup-pnpm
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
+      - uses: ./.github/actions/setup-node-pnpm
       - if: needs.scope.outputs.docs-only != 'true'
         run: pnpm install --frozen-lockfile
       - if: needs.scope.outputs.docs-only == 'true'
@@ -65,7 +58,6 @@ jobs:
     if: >-
       !cancelled() &&
       !(github.event_name == 'pull_request' && github.event.pull_request.draft) &&
-      github.event.action != 'edited' &&
       needs.scope.result == 'success' &&
       needs.scope.outputs.verify != 'false' &&
       needs.scope.outputs.browser == 'true'
@@ -87,13 +79,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 1
-      - uses: pnpm/action-setup@v6
-        with:
-          dest: ${{ runner.temp }}/setup-pnpm
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
+      - uses: ./.github/actions/setup-node-pnpm
       - run: pnpm install --frozen-lockfile
       - name: Write the dev bindings
         run: |
@@ -186,13 +172,14 @@ jobs:
             docs_only=true
           fi
           if [ "$EVENT_NAME" != "workflow_dispatch" ] && [ -n "$changed" ]; then
-            # Drop pure unit-test edits (outside tests/e2e), then look for a
-            # runtime/config/e2e touch. Docs and TLA-only diffs stay browser-free.
+            # Always run browser tests when tests/e2e/ changes; otherwise drop
+            # pure unit-test edits and check for runtime/config/CI touches.
+            e2e=$(printf '%s\n' "$changed" | grep -E '^tests/e2e/' | head -n 1 || true)
             candidates=$(printf '%s\n' "$changed" | grep -Ev '\.(test|spec)\.[cm]?[jt]sx?$' || true)
             candidates=$(printf '%s\n' "$candidates" | grep -Ev '^tests/e2e/' || true)
             runtime=$(printf '%s\n' "$candidates" | grep -Ev '^(\.agents/|docs/|specs/tla/)|\.md$' || true)
-            app=$(printf '%s\n' "$runtime" | grep -E '^(src/|api/|app/|public/|tests/e2e/|drizzle/)|^(package\.json|pnpm-lock\.yaml|vite\.config\.|tsconfig\.json|playwright\.config\.ts|vitest\.config\.ts|cloudflare\.config\.ts|\.github/workflows/check\.yml|scripts/(run-e2e|e2e-shards)\.mjs)$' | head -n 1 || true)
-            if [ -n "$app" ]; then
+            app=$(printf '%s\n' "$runtime" | grep -E '^(src/|api/|app/|public/|drizzle/)|^(package\.json|pnpm-lock\.yaml|vite\.config\.|tsconfig\.json|playwright\.config\.ts|vitest\.config\.ts|cloudflare\.config\.ts|\.github/workflows/check\.yml|\.github/actions/|scripts/(run-e2e|e2e-shards)\.mjs)' | head -n 1 || true)
+            if [ -n "$e2e" ] || [ -n "$app" ]; then
               browser=true
             else
               echo "No app change, so the browser suite is skipped."
@@ -262,7 +249,6 @@ jobs:
     needs: [scope]
     if: >-
       !cancelled() &&
-      github.event.action != 'edited' &&
       needs.scope.result == 'success' &&
       needs.scope.outputs.code-push == 'true' &&
       needs.scope.outputs.verify == 'true'
@@ -289,14 +275,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 1
-      - uses: pnpm/action-setup@v6
-        with:
-          dest: ${{ runner.temp }}/setup-pnpm
       - id: setup-node
-        uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
+        uses: ./.github/actions/setup-node-pnpm
       - name: Check whether pnpm-lock.yaml changed
         id: lockfile
         env:

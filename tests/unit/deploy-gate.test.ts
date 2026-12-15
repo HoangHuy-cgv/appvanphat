@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   browserShardFailures,
+  findMergedPr,
   namedCheckFailures,
   REQUIRED_GATE_CHECKS,
 } from "../../scripts/cloudflare/deploy-gate.mjs";
@@ -72,6 +73,22 @@ describe("namedCheckFailures", () => {
     );
     expect(namedCheckFailures(runs)).toEqual(["scope"]);
   });
+
+  it("reads the newest run when a named check re-ran", () => {
+    const runs = [
+      run("check", "failure", "2026-12-02T16:20:00Z"),
+      ...greenHead(),
+    ];
+    expect(namedCheckFailures(runs)).toEqual([]);
+  });
+
+  it("fails when the newest named check re-run failed", () => {
+    const runs = [
+      ...greenHead(),
+      run("evidence", "failure", "2026-12-02T16:30:00Z"),
+    ];
+    expect(namedCheckFailures(runs)).toEqual(["evidence"]);
+  });
 });
 
 describe("browserShardFailures", () => {
@@ -119,5 +136,47 @@ describe("browserShardFailures", () => {
 
   it("accepts a single-shard browser run", () => {
     expect(browserShardFailures([run("browser", "success")])).toEqual([]);
+  });
+});
+
+describe("findMergedPr", () => {
+  const sha = "abc1234567890";
+  const matchedPr = {
+    number: 321,
+    merged_at: "2026-12-10T01:00:00Z",
+    merge_commit_sha: sha,
+    head: { sha: "head999" },
+  };
+
+  it("resolves from closed PRs first without hitting commits/{sha}/pulls", async () => {
+    const calls: string[] = [];
+    const get = async (path: string) => {
+      calls.push(path);
+      if (path.includes("/pulls?")) return [matchedPr];
+      throw new Error(`unexpected fallback call: ${path}`);
+    };
+    const pr = await findMergedPr(get, "o", "r", sha);
+    expect(pr).toEqual(matchedPr);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toContain("/pulls?state=closed");
+  });
+
+  it("falls back to commits/{sha}/pulls when absent from closed PRs", async () => {
+    const calls: string[] = [];
+    const get = async (path: string) => {
+      calls.push(path);
+      if (path.includes("/pulls?")) return [];
+      if (path.includes(`/commits/${sha}/pulls`)) return [matchedPr];
+      return [];
+    };
+    const pr = await findMergedPr(get, "o", "r", sha);
+    expect(pr).toEqual(matchedPr);
+    expect(calls).toHaveLength(2);
+  });
+
+  it("returns undefined when neither endpoint records the commit", async () => {
+    const get = async () => [];
+    const pr = await findMergedPr(get, "o", "r", sha);
+    expect(pr).toBeUndefined();
   });
 });

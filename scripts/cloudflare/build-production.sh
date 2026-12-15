@@ -3,9 +3,9 @@ set -euo pipefail
 
 if command -v corepack >/dev/null 2>&1; then
   corepack enable
-  corepack prepare pnpm@12.16.1 --activate
+  corepack prepare --activate
 else
-  npm install -g pnpm@12.16.1
+  npm install -g "$(node -p "require('./package.json').packageManager")"
 fi
 
 pnpm install --frozen-lockfile
@@ -18,8 +18,6 @@ if node scripts/cloudflare/deploy-gate.mjs; then
 else
   pnpm check
 fi
-node scripts/cloudflare/d1-bookmark.mjs
-node scripts/d1-migrate-production.mjs
 # Stamp public/version.json so production can prove which commit it serves.
 node scripts/cloudflare/build-version.mjs
 # Mode pinned: dev bypass/seed secret bind only in development mode.

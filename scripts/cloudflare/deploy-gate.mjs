@@ -20,9 +20,21 @@ export const REQUIRED_GATE_CHECKS = [
 
 const green = (run) => ["success", "skipped"].includes(run.conclusion);
 
+function latestRunsByName(runs) {
+  const newest = new Map();
+  for (const entry of runs) {
+    const prev = newest.get(entry.name);
+    if (!prev || entry.started_at >= prev.started_at) {
+      newest.set(entry.name, entry);
+    }
+  }
+  return newest;
+}
+
 export function namedCheckFailures(runs) {
+  const newest = latestRunsByName(runs);
   return REQUIRED_GATE_CHECKS.filter((name) => {
-    const run = runs.find((entry) => entry.name === name);
+    const run = newest.get(name);
     if (!run) return true;
     if (name === "check") return run.conclusion !== "success";
     return !green(run);
@@ -40,12 +52,7 @@ export function browserShardFailures(runs) {
   if (!shards.length) {
     return ["browser"];
   }
-  const newest = new Map();
-  for (const entry of shards) {
-    const prev = newest.get(entry.name);
-    if (!prev || entry.started_at >= prev.started_at)
-      newest.set(entry.name, entry);
-  }
+  const newest = latestRunsByName(shards);
   const exact = newest.get("browser");
   if (exact && !green(exact)) return ["browser"];
   const numbered = [...newest.values()].filter(
@@ -80,6 +87,26 @@ const runCheck = (reason) => {
   process.exit(1);
 };
 
+// Query closed PRs first because commits/{sha}/pulls can lag for minutes right
+// after a merge lands; fall back to the commit-association endpoint if needed.
+export async function findMergedPr(get, ownerName, repoName, sha) {
+  const sameCommit = (value) =>
+    typeof value === "string" && (value === sha || value.startsWith(sha));
+  const isMatch = (entry) =>
+    Boolean(entry.merged_at && sameCommit(entry.merge_commit_sha));
+
+  const closed = await get(
+    `/repos/${ownerName}/${repoName}/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=30`,
+  );
+  const direct = closed.find(isMatch);
+  if (direct) return direct;
+
+  const pulls = await get(
+    `/repos/${ownerName}/${repoName}/commits/${sha}/pulls`,
+  );
+  return pulls.find(isMatch);
+}
+
 async function main() {
   const sha = process.env.WORKERS_CI_COMMIT_SHA || "";
   const token = process.env.GITHUB_READ_TOKEN || "";
@@ -105,11 +132,7 @@ async function main() {
   };
 
   try {
-    const pulls = await get(`/repos/${owner}/${repo}/commits/${sha}/pulls`);
-    const sameCommit = (value) => value === sha || value.startsWith(sha);
-    const pr = pulls.find(
-      (entry) => entry.merged_at && sameCommit(entry.merge_commit_sha),
-    );
+    const pr = await findMergedPr(get, owner, repo, sha);
     if (!pr)
       runCheck(`deploy gate: ${sha} is not a merged PR commit; run pnpm check`);
 
