@@ -27,6 +27,21 @@ describe("parseMaterialInput", () => {
       "invalid_name",
     );
   });
+
+  it("defaults the short name from fullName when name is blank or omitted", () => {
+    const omitted = parseMaterialInput({
+      group: "film",
+      fullName: "Màng PET Đầy Đủ",
+    });
+    expect(omitted.name).toBe("Màng PET Đầy Đủ");
+    expect(omitted.fullName).toBe("Màng PET Đầy Đủ");
+    const blank = parseMaterialInput({
+      name: "   ",
+      group: "film",
+      fullName: "Màng PET Đầy Đủ",
+    });
+    expect(blank.name).toBe("Màng PET Đầy Đủ");
+  });
 });
 
 describe("materialChanges", () => {

@@ -107,7 +107,7 @@ export function workOrderView(
     state: order.state,
     origin: order.origin,
     productId: order.productId,
-    productName: order.productName,
+    productName: context.product?.name ?? order.productName,
     salesOrderLineId: order.salesOrderLineId,
     productGroup: order.productGroup,
     printType: order.printType,

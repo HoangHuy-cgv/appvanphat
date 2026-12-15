@@ -9,6 +9,7 @@ import {
 } from "../../../platform/public.ts";
 import type { PayableDocument, PayablePartner } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
+import { externalName } from "../../../catalog/public.ts";
 import { InvoiceNumberCell } from "../InvoiceNumberCell.tsx";
 import { supplierKindLabel } from "../labels.ts";
 
@@ -29,10 +30,44 @@ function partnerInvoiceSummary(docs: readonly PayableDocument[]): {
   };
 }
 
-type PayableExportRow = {
+export type PayableExportRow = {
   partner: PayablePartner;
   document: PayableDocument | null;
 };
+
+export const payableCsvColumns: CsvColumn<PayableExportRow>[] = [
+  {
+    header: "Đối tác",
+    value: (row) => externalName(row.partner.fullName, row.partner.name),
+  },
+  {
+    header: "Loại NCC",
+    value: (row) => supplierKindLabel(row.partner.supplierKind),
+  },
+  {
+    header: "Đơn mua",
+    value: (row) => (row.document === null ? null : row.document.summary),
+  },
+  {
+    header: "Tổng phát sinh",
+    value: (row) =>
+      row.document === null ? row.partner.totalBilled : row.document.amount,
+  },
+  {
+    header: labelFor("money", "paid_amount"),
+    value: (row) =>
+      row.document === null ? row.partner.totalPaid : row.document.paid,
+  },
+  {
+    header: labelFor("money", "payable"),
+    value: (row) =>
+      row.document === null ? row.partner.payable : row.document.payable,
+  },
+  {
+    header: labelFor("invoice", "invoice_number"),
+    value: (row) => row.document?.invoiceNumber ?? null,
+  },
+];
 
 function payableExportRows(
   partners: readonly PayablePartner[],
@@ -57,43 +92,7 @@ export function PayableExport({
       testId="export-payable-csv"
       filename="phai-tra.csv"
       rows={payableExportRows(partners)}
-      columns={
-        [
-          { header: "Đối tác", value: (row) => row.partner.name },
-          {
-            header: "Loại NCC",
-            value: (row) => supplierKindLabel(row.partner.supplierKind),
-          },
-          {
-            header: "Đơn mua",
-            value: (row) =>
-              row.document === null ? null : row.document.summary,
-          },
-          {
-            header: "Tổng phát sinh",
-            value: (row) =>
-              row.document === null
-                ? row.partner.totalBilled
-                : row.document.amount,
-          },
-          {
-            header: labelFor("money", "paid_amount"),
-            value: (row) =>
-              row.document === null ? row.partner.totalPaid : row.document.paid,
-          },
-          {
-            header: labelFor("money", "payable"),
-            value: (row) =>
-              row.document === null
-                ? row.partner.payable
-                : row.document.payable,
-          },
-          {
-            header: labelFor("invoice", "invoice_number"),
-            value: (row) => row.document?.invoiceNumber ?? null,
-          },
-        ] satisfies CsvColumn<PayableExportRow>[]
-      }
+      columns={payableCsvColumns}
     />
   );
 }

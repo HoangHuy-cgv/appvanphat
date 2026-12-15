@@ -5,8 +5,12 @@ import {
 } from "../../cash/public.ts";
 import { listEmployeeNames } from "../../access/public.ts";
 import {
+  externalName,
+  listMaterials,
   listPartners,
   readProducts,
+  shortName,
+  type CatalogMaterial,
   type CatalogPartner,
 } from "../../catalog/public.ts";
 import type { Env } from "../../platform/public.ts";
@@ -17,6 +21,7 @@ import {
   readOrderPurchaseHeaders,
   type OrderPurchaseHeader,
 } from "../../sales/public.ts";
+import { printedFilmNames } from "./suggest.ts";
 import {
   lineAmount,
   printOutstandingMicros,
@@ -28,11 +33,18 @@ import {
   type ReceiptRecord,
 } from "../../supply/public.ts";
 
+type NamedCatalog = { name: string; fullName: string | null };
+
 type ViewContext = {
   partners: Map<string, CatalogPartner>;
+  products: Map<string, NamedCatalog>;
+  materials: Map<string, NamedCatalog>;
   paid: Map<string, number>;
   orderCodes: Map<string, string>;
-  orderCustomers: Map<string, { id: string; name: string }>;
+  orderCustomers: Map<
+    string,
+    { id: string; name: string; fullName: string | null }
+  >;
   orderHeaders: Map<string, OrderPurchaseHeader>;
   creatorNames: Map<string, string>;
   lineDesignKeys: Map<string, string>;
@@ -46,7 +58,15 @@ export type ViewContextPreload = {
   allocations: SupplierAllocation[];
   orderCodes: Map<string, string>;
   orderCustomerIds: Map<string, string>;
-  products: Map<string, { spec: { materialSpec: string | null } }>;
+  products: Map<
+    string,
+    {
+      name: string;
+      fullName: string | null;
+      spec: { materialSpec: string | null };
+    }
+  >;
+  materials: readonly CatalogMaterial[];
   orderHeaders: Map<string, OrderPurchaseHeader>;
   employeeNames: { id: string; name: string }[];
   lineDesignKeys: Map<string, string>;
@@ -56,10 +76,31 @@ export function buildViewContext(preloaded: ViewContextPreload): ViewContext {
   const partnersMap = new Map(
     preloaded.partners.map((partner) => [partner.id, partner]),
   );
+  const products = new Map<string, NamedCatalog>();
+  for (const [id, product] of preloaded.products) {
+    products.set(id, {
+      name: shortName(product.name, product.fullName),
+      fullName: externalName(product.fullName, "") || null,
+    });
+  }
+  const materials = new Map<string, NamedCatalog>();
+  for (const material of preloaded.materials) {
+    materials.set(material.id, {
+      name: shortName(material.name, material.fullName),
+      fullName: externalName(material.fullName, "") || null,
+    });
+  }
   const orderCustomers = new Map(
     [...preloaded.orderCustomerIds.entries()].map(([orderId, customerId]) => {
       const partner = partnersMap.get(customerId);
-      return [orderId, { id: customerId, name: partner?.name ?? "" }];
+      return [
+        orderId,
+        {
+          id: customerId,
+          name: partner?.name ?? "",
+          fullName: partner?.fullName ?? null,
+        },
+      ];
     }),
   );
   const materialSpecs = new Map(
@@ -70,6 +111,8 @@ export function buildViewContext(preloaded: ViewContextPreload): ViewContext {
   );
   return {
     partners: partnersMap,
+    products,
+    materials,
     paid: postedSupplierPaid(preloaded.allocations),
     orderCodes: preloaded.orderCodes,
     orderCustomers,
@@ -94,6 +137,7 @@ export async function loadViewContext(
     orderCodes,
     customerIds,
     products,
+    materials,
     orderHeaders,
     employeeNames,
     lineDesignKeys,
@@ -103,6 +147,7 @@ export async function loadViewContext(
     readOrderCodes(env, [...new Set(salesOrderIds)]),
     readOrderCustomerIds(env, [...new Set(salesOrderIds)]),
     readProducts(env, [...new Set(productIds)]),
+    listMaterials(env),
     readOrderPurchaseHeaders(env, [...new Set(salesOrderIds)]),
     listEmployeeNames(env),
     readOrderLineDesignKeys(env, [...new Set(salesOrderLineIds)]),
@@ -113,6 +158,7 @@ export async function loadViewContext(
     orderCodes,
     orderCustomerIds: customerIds,
     products,
+    materials,
     orderHeaders,
     employeeNames,
     lineDesignKeys,
@@ -121,7 +167,12 @@ export async function loadViewContext(
 
 function partyOf(context: ViewContext, id: string) {
   const partner = context.partners.get(id);
-  return { id, code: partner?.code ?? "", name: partner?.name ?? "" };
+  return {
+    id,
+    code: partner?.code ?? "",
+    name: partner?.name ?? "",
+    fullName: partner?.fullName ?? null,
+  };
 }
 
 export function photoUrl(key: string): string {
@@ -205,8 +256,7 @@ export function purchaseOrderView(
         line.salesOrderLineId === null
           ? null
           : (context.lineDesignKeys.get(line.salesOrderLineId) ?? null),
-      name: line.name,
-      fullName: line.fullName,
+      ...resolvedLineNames(line, context),
       unit: line.unit,
       quantity: toQuantity(line.orderedMicros),
       received: toQuantity(line.receivedMicros),
@@ -236,6 +286,62 @@ export function purchaseOrderView(
   };
 }
 
+function resolvedLineNames(
+  line: {
+    kind: string;
+    materialId: string | null;
+    productId: string | null;
+    salesOrderLineId: string | null;
+    name: string;
+    fullName: string | null;
+  },
+  context: ViewContext,
+): { name: string; fullName: string } {
+  const product =
+    line.productId === null ? undefined : context.products.get(line.productId);
+  const material =
+    line.materialId === null
+      ? undefined
+      : context.materials.get(line.materialId);
+  if (line.kind === "printed_film") {
+    if (material !== undefined && product !== undefined) {
+      if (line.salesOrderLineId !== null) {
+        return printedFilmNames(material, product);
+      }
+      return {
+        name: material.name,
+        fullName: externalName(material.fullName, material.name),
+      };
+    }
+    if (material !== undefined) {
+      return {
+        name: material.name,
+        fullName: externalName(material.fullName, material.name),
+      };
+    }
+    if (product !== undefined) {
+      return {
+        name: product.name,
+        fullName: externalName(product.fullName, product.name),
+      };
+    }
+  } else if (product !== undefined) {
+    return {
+      name: product.name,
+      fullName: externalName(product.fullName, product.name),
+    };
+  } else if (material !== undefined) {
+    return {
+      name: material.name,
+      fullName: externalName(material.fullName, material.name),
+    };
+  }
+  return {
+    name: shortName(line.name, line.fullName),
+    fullName: externalName(line.fullName, line.name),
+  };
+}
+
 export function printJobView(record: PrintJobRecord, context: ViewContext) {
   const paid = context.paid.get(`print_job:${record.id}`) ?? 0;
   const untouched = record.lines.every(
@@ -254,25 +360,33 @@ export function printJobView(record: PrintJobRecord, context: ViewContext) {
     amount: record.amount,
     paid,
     payable: record.state === "cancel" ? 0 : record.amount - paid,
-    lines: record.lines.map((line) => ({
-      id: line.id,
-      salesOrderId: line.salesOrderId,
-      salesOrderCode: context.orderCodes.get(line.salesOrderId) ?? null,
-      customer: context.orderCustomers.get(line.salesOrderId) ?? null,
-      salesOrderLineId: line.salesOrderLineId,
-      productId: line.productId,
-      designFileKey: context.lineDesignKeys.get(line.salesOrderLineId) ?? null,
-      name: line.name,
-      brand: context.orderHeaders.get(line.salesOrderId)?.brand ?? null,
-      materialSpec: context.materialSpecs.get(line.productId) ?? null,
-      unit: line.unit,
-      sent: toQuantity(line.sentMicros),
-      returned: toQuantity(line.returnedMicros),
-      damaged: toQuantity(line.damagedMicros),
-      outstanding: toQuantity(printOutstandingMicros(line)),
-      unitPrice: line.unitPrice,
-      lineAmount: lineAmount(line.returnedMicros, line.unitPrice ?? 0),
-    })),
+    lines: record.lines.map((line) => {
+      const product = context.products.get(line.productId);
+      return {
+        id: line.id,
+        salesOrderId: line.salesOrderId,
+        salesOrderCode: context.orderCodes.get(line.salesOrderId) ?? null,
+        customer: context.orderCustomers.get(line.salesOrderId) ?? null,
+        salesOrderLineId: line.salesOrderLineId,
+        productId: line.productId,
+        designFileKey:
+          context.lineDesignKeys.get(line.salesOrderLineId) ?? null,
+        name: product?.name ?? line.name,
+        fullName:
+          product === undefined
+            ? line.name
+            : externalName(product.fullName, product.name),
+        brand: context.orderHeaders.get(line.salesOrderId)?.brand ?? null,
+        materialSpec: context.materialSpecs.get(line.productId) ?? null,
+        unit: line.unit,
+        sent: toQuantity(line.sentMicros),
+        returned: toQuantity(line.returnedMicros),
+        damaged: toQuantity(line.damagedMicros),
+        outstanding: toQuantity(printOutstandingMicros(line)),
+        unitPrice: line.unitPrice,
+        lineAmount: lineAmount(line.returnedMicros, line.unitPrice ?? 0),
+      };
+    }),
     actions: {
       send: record.state === "job_draft",
       return: record.state === "sent" || record.state === "partial",

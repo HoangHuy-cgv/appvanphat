@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { labelFor } from "../../../labels/index.ts";
-import { isThanhTung } from "../../catalog/public.ts";
+import { hasBrandInName, isThanhTung } from "../../catalog/public.ts";
 import {
   Drawer,
   formatGroupedInput,
@@ -113,7 +113,7 @@ export function SilkDispatchDrawer({
             {selectedLines.map((line) => (
               <tr key={line.salesOrderLineId}>
                 <td>
-                  {line.brand
+                  {line.brand && !hasBrandInName(line.productName, line.brand)
                     ? `${line.productName} · ${line.brand}`
                     : line.productName}
                 </td>

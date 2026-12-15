@@ -414,3 +414,84 @@ describe("purchaseReceiptPdfSpec", () => {
     expect(Math.round(page.getHeight())).toBe(420);
   }, 20_000);
 });
+
+describe("purchase PDFs use partner and product full names", () => {
+  it("prints supplier, customer, and product full names on PO, silk slip, and receipt", () => {
+    const fullOrder: PurchaseOrderView = {
+      ...ORDER,
+      customer: {
+        id: "c-1",
+        name: "Khách Ngắn",
+        fullName: "CÔNG TY TNHH KHÁCH ĐẦY ĐỦ",
+      },
+      supplier: {
+        ...ORDER.supplier,
+        name: "NCC Ngắn",
+        fullName: "CÔNG TY TNHH NHÀ CUNG CẤP ĐẦY ĐỦ",
+      },
+      lines: [
+        {
+          ...ORDER.lines[0]!,
+          name: "Minh Râu Tím 3.2kg",
+          fullName: "Túi Nước Giặt Minh Râu Tím 3.2kg",
+        },
+      ],
+    };
+    const poTypst = buildTypstDocument(purchaseOrderPdfSpec(fullOrder), null);
+    expect(poTypst).toContain(
+      escapeTypst("CÔNG TY TNHH NHÀ CUNG CẤP ĐẦY ĐỦ (ANHTUNG)"),
+    );
+    expect(poTypst).toContain(escapeTypst("Túi Nước Giặt Minh Râu Tím 3.2kg"));
+    expect(poTypst).not.toContain(escapeTypst("NCC Ngắn"));
+
+    const receipt: ReceiptView = {
+      id: "rc-1",
+      code: "PN-2612-001",
+      state: "receipt_done",
+      isReturn: false,
+      returnAgainst: null,
+      returnReason: null,
+      proofPhotoKey: null,
+      proofPhotoUrl: null,
+      note: null,
+      createdAt: "2026-12-07T00:00:00.000Z",
+      postedAt: "2026-12-07T00:00:00.000Z",
+      lines: [{ purchaseOrderLineId: "line-1", quantity: 1000 }],
+    };
+    const receiptTypst = buildTypstDocument(
+      purchaseReceiptPdfSpec(fullOrder, receipt),
+      null,
+    );
+    expect(receiptTypst).toContain(
+      escapeTypst("CÔNG TY TNHH NHÀ CUNG CẤP ĐẦY ĐỦ"),
+    );
+    expect(receiptTypst).toContain(
+      escapeTypst("Túi Nước Giặt Minh Râu Tím 3.2kg"),
+    );
+
+    const fullJob: PrintJobView = {
+      ...PRINT_JOB,
+      supplier: {
+        ...PRINT_JOB.supplier,
+        name: "Xưởng Ngắn",
+        fullName: "CÔNG TY TNHH XƯỞNG IN ĐẦY ĐỦ",
+      },
+      lines: [
+        {
+          ...PRINT_JOB.lines[0]!,
+          name: "Túi Ngắn",
+          fullName: "Túi NGCS In Lụa Đầy Đủ",
+          customer: {
+            id: "c-1",
+            name: "Khách Ngắn",
+            fullName: "CÔNG TY TNHH KHÁCH ĐẦY ĐỦ",
+          },
+        },
+      ],
+    };
+    const jobTypst = buildTypstDocument(printJobPdfSpec(fullJob), null);
+    expect(jobTypst).toContain(escapeTypst("CÔNG TY TNHH XƯỞNG IN ĐẦY ĐỦ"));
+    expect(jobTypst).toContain(escapeTypst("CÔNG TY TNHH KHÁCH ĐẦY ĐỦ"));
+    expect(jobTypst).toContain(escapeTypst("Túi NGCS In Lụa Đầy Đủ"));
+  });
+});

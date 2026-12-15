@@ -1,4 +1,5 @@
 import { labelFor } from "../../../labels/index.ts";
+import { externalName } from "../../catalog/public.ts";
 import {
   CatalogTable,
   ExportCsvButton,
@@ -35,6 +36,42 @@ export function filterStockOrders(
     });
 }
 
+export const stockPurchaseCsvColumns: CsvColumn<PurchaseOrderView>[] = [
+  {
+    header: labelFor("field", "date"),
+    value: (order) => order.createdAt.slice(0, 10),
+  },
+  {
+    header: labelFor("entity", "material"),
+    value: (order) =>
+      order.lines.map((line) => line.fullName ?? line.name).join(", "),
+  },
+  {
+    header: labelFor("field", "quantity"),
+    value: (order) => order.lines.reduce((sum, line) => sum + line.quantity, 0),
+  },
+  {
+    header: labelFor("entity", "supplier"),
+    value: (order) =>
+      externalName(order.supplier.fullName, order.supplier.name),
+  },
+  {
+    header: labelFor("field", "amount"),
+    value: (order) => order.amount,
+  },
+  {
+    header: labelFor("accounting_unit", "unit"),
+    value: (order) =>
+      order.unit === "blowing_machine"
+        ? labelFor("accounting_unit", "blowing_machine")
+        : labelFor("accounting_unit", "van_phat"),
+  },
+  {
+    header: labelFor("field", "status"),
+    value: (order) => labelFor("purchase_order_state", order.state),
+  },
+];
+
 export function StockPurchaseExport({
   orders,
   query,
@@ -49,42 +86,7 @@ export function StockPurchaseExport({
       testId="export-stock-purchase-csv"
       filename="mua-vat-tu-kho.csv"
       rows={filterStockOrders(orders, query, unitFilter)}
-      columns={
-        [
-          {
-            header: labelFor("field", "date"),
-            value: (order) => order.createdAt.slice(0, 10),
-          },
-          {
-            header: labelFor("entity", "material"),
-            value: (order) => order.lines.map((line) => line.name).join(", "),
-          },
-          {
-            header: labelFor("field", "quantity"),
-            value: (order) =>
-              order.lines.reduce((sum, line) => sum + line.quantity, 0),
-          },
-          {
-            header: labelFor("entity", "supplier"),
-            value: (order) => order.supplier.name,
-          },
-          {
-            header: labelFor("field", "amount"),
-            value: (order) => order.amount,
-          },
-          {
-            header: labelFor("accounting_unit", "unit"),
-            value: (order) =>
-              order.unit === "blowing_machine"
-                ? labelFor("accounting_unit", "blowing_machine")
-                : labelFor("accounting_unit", "van_phat"),
-          },
-          {
-            header: labelFor("field", "status"),
-            value: (order) => labelFor("purchase_order_state", order.state),
-          },
-        ] satisfies CsvColumn<PurchaseOrderView>[]
-      }
+      columns={stockPurchaseCsvColumns}
     />
   );
 }

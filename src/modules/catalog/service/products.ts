@@ -17,6 +17,7 @@ import {
   type Env,
 } from "../../platform/public.ts";
 import { isNameKeyConflict, nameKey } from "../model/name.ts";
+import { externalName, shortName } from "../model/naming.ts";
 import {
   BomError,
   formatBomQuantity,
@@ -77,12 +78,20 @@ async function materialLookup(
 ): Promise<MaterialLookup> {
   if (ids.length === 0) return new Map();
   const rows = await dbFor(env)
-    .select({ id: material.id, code: material.code, name: material.name })
+    .select({
+      id: material.id,
+      code: material.code,
+      name: material.name,
+      fullName: material.fullName,
+    })
     .from(material)
     .where(inArray(material.id, ids))
     .all();
   return new Map(
-    rows.map((row) => [row.id, { code: row.code, name: row.name }]),
+    rows.map((row) => [
+      row.id,
+      { code: row.code, name: shortName(row.name, row.fullName) },
+    ]),
   );
 }
 
@@ -140,8 +149,8 @@ function failed(error: ProductError | InputError): Response {
 
 function inputOf(row: typeof product.$inferSelect): ProductInput {
   return {
-    name: row.name,
-    fullName: row.fullName ?? null,
+    name: shortName(row.name, row.fullName),
+    fullName: externalName(row.fullName, "") || null,
     productGroup: row.productGroup,
     printType: row.printType,
     pouchStyle: row.pouchStyle,

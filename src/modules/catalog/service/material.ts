@@ -14,6 +14,7 @@ import {
   type Env,
 } from "../../platform/public.ts";
 import { isNameKeyConflict, nameKey } from "../model/name.ts";
+import { externalName, shortName } from "../model/naming.ts";
 import {
   MATERIAL_ATTRIBUTE_KEYS,
   MaterialError,
@@ -46,8 +47,8 @@ function toRow(row: typeof material.$inferSelect): MaterialRow {
   return {
     id: row.id,
     code: row.code,
-    name: row.name,
-    fullName: row.fullName,
+    name: shortName(row.name, row.fullName),
+    fullName: externalName(row.fullName, "") || null,
     group: row.materialGroup,
     spec: row.materialSpec,
     unit: row.materialUnit,
@@ -67,8 +68,8 @@ function toRow(row: typeof material.$inferSelect): MaterialRow {
 
 function inputOf(row: typeof material.$inferSelect): MaterialInput {
   return {
-    name: row.name,
-    fullName: row.fullName,
+    name: shortName(row.name, row.fullName),
+    fullName: externalName(row.fullName, "") || null,
     group: row.materialGroup,
     spec: row.materialSpec,
     unit: row.materialUnit,

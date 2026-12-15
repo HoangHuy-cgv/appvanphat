@@ -1,4 +1,4 @@
-import type { CatalogMaterial, CatalogProduct } from "../../catalog/public.ts";
+import type { CatalogMaterial } from "../../catalog/public.ts";
 import { MICROS } from "../../platform/public.ts";
 import type { OrderLineView } from "../../sales/public.ts";
 import { type PurchaseLineKind, type StockUnit } from "../../supply/public.ts";
@@ -54,14 +54,14 @@ function printedFilmMicros(orderedMicros: number, bomMicros: number): number {
   );
 }
 
-function printedFilmNames(
+export function printedFilmNames(
   material: Pick<CatalogMaterial, "name" | "fullName">,
-  product: Pick<CatalogProduct, "name">,
+  product: { name: string; fullName?: string | null },
 ): { name: string; fullName: string } {
   const base = material.name.trim().split(/\s+/)[0] ?? material.name;
   return {
     name: `${base} ${product.name}`,
-    fullName: `${material.fullName ?? material.name} · ${product.name}`,
+    fullName: `${material.fullName?.trim() || material.name} · ${product.fullName?.trim() || product.name}`,
   };
 }
 
@@ -89,7 +89,7 @@ export function suggestLines(
         productId: line.productId,
         materialId: null,
         name: line.productName,
-        fullName: null,
+        fullName: line.productFullName?.trim() || line.productName,
         unit: need.unit,
         quantity: line.quantityMicros / MICROS,
       });
@@ -102,7 +102,10 @@ export function suggestLines(
         ? undefined
         : bom.find((item) => item.materialId === film.id);
     if (film === undefined || entry === undefined) continue;
-    const names = printedFilmNames(film, { name: line.productName });
+    const names = printedFilmNames(film, {
+      name: line.productName,
+      fullName: line.productFullName,
+    });
     suggested.push({
       kind: "printed_film",
       salesOrderLineId: line.id,

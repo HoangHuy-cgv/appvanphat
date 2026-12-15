@@ -76,6 +76,7 @@ function viewLine(
   production: LineProduction,
   deliveredMicros: number,
   productFullNames?: ReadonlyMap<string, string | null>,
+  productNames?: ReadonlyMap<string, string>,
 ): OrderLineView {
   const ordered = microsToQuantity(line.quantityMicros);
   const ledger = lineLedger(
@@ -96,11 +97,12 @@ function viewLine(
     line.unitPrice === null
       ? 0
       : lineGoodsFromMicros(settledMicros, line.unitPrice);
+  const liveName = productNames?.get(line.productId)?.trim() ?? "";
   return {
     id: line.id,
     productId: line.productId,
     productCode: products.get(line.productId) ?? "",
-    productName: line.productName,
+    productName: liveName === "" ? line.productName : liveName,
     productFullName: productFullNames?.get(line.productId) ?? null,
     productGroup: line.productGroup,
     printType: line.printType,
@@ -123,6 +125,7 @@ export function buildOrderView(
     id: string;
     code: string;
     name: string;
+    fullName?: string | null;
     taxCode: string | null;
     contactPhone: string | null;
     shippingAddress: string | null;
@@ -138,6 +141,7 @@ export function buildOrderView(
     delivered?: ReadonlyMap<string, number>;
     toolCharges?: readonly ToolChargeView[];
     productFullNames?: ReadonlyMap<string, string | null>;
+    productNames?: ReadonlyMap<string, string>;
   } = {},
 ): OrderView {
   const tool = {
@@ -192,6 +196,7 @@ export function buildOrderView(
       productionOf(line.id),
       deliveredOf(line.id),
       options.productFullNames,
+      options.productNames,
     ),
   );
   const amountToCollect = settlement;
@@ -213,7 +218,7 @@ export function buildOrderView(
     code: order.code,
     quotationId: order.quotationId,
     quotationCode: options.quotationCode ?? null,
-    customer,
+    customer: { ...customer, fullName: customer.fullName ?? null },
     salesperson,
     brand: order.brand,
     paymentMode: order.paymentMode,

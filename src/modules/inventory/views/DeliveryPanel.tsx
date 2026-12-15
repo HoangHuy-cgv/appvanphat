@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { labelFor } from "../../../labels/index.ts";
+import { externalName } from "../../catalog/public.ts";
 import {
   apiFetch,
   CatalogTable,
@@ -208,6 +209,7 @@ function buildCreatedNoteView(
     salesOrderId: created.salesOrderId,
     orderCode: candidate.orderCode,
     customerName: candidate.customerName,
+    customerFullName: candidate.customerFullName ?? null,
     state: created.state,
     photoKey: created.photoKey,
     postedBy: created.postedBy,
@@ -360,6 +362,79 @@ export function DeliveryPanel({
   );
 }
 
+export const deliveryCandidatesCsvColumns: CsvColumn<DeliveryCandidate>[] = [
+  {
+    header: labelFor("field", "order_code"),
+    value: (entry) => entry.orderCode,
+  },
+  {
+    header: labelFor("entity", "customer"),
+    value: (entry) => externalName(entry.customerFullName, entry.customerName),
+  },
+  {
+    header: labelFor("field", "payment_mode"),
+    value: (entry) => labelFor("payment_mode", entry.paymentMode),
+  },
+  {
+    header: labelFor("entity", "product"),
+    value: (entry) => lineProductsExternal(entry.lines),
+  },
+  {
+    header: labelFor("field", "quantity"),
+    value: (entry) => quantities(entry.lines.map((line) => line.ordered)),
+  },
+  {
+    header: labelFor("field", "produced_quantity"),
+    value: (entry) => quantities(entry.lines.map((line) => line.produced)),
+  },
+  {
+    header: labelFor("field", "delivered_quantity"),
+    value: (entry) => quantities(entry.lines.map((line) => line.delivered)),
+  },
+  {
+    header: labelFor("field", "deliverable_quantity"),
+    value: (entry) => quantities(entry.lines.map((line) => line.deliverable)),
+  },
+  {
+    header: labelFor("field", "status"),
+    value: (entry) =>
+      entry.blocked === null
+        ? labelFor("delivery_block", "ready")
+        : labelFor("delivery_block", entry.blocked),
+  },
+];
+
+export const deliveryNotesCsvColumns: CsvColumn<DeliveryNoteView>[] = [
+  {
+    header: labelFor("field", "delivery_code"),
+    value: (entry) => entry.code,
+  },
+  {
+    header: labelFor("field", "order_code"),
+    value: (entry) => entry.orderCode,
+  },
+  {
+    header: labelFor("entity", "customer"),
+    value: (entry) => externalName(entry.customerFullName, entry.customerName),
+  },
+  {
+    header: labelFor("entity", "product"),
+    value: (entry) => noteProductsExternal(entry.lines),
+  },
+  {
+    header: labelFor("field", "status"),
+    value: (entry) => labelFor("delivery_state", entry.state),
+  },
+  {
+    header: labelFor("field", "created_date"),
+    value: (entry) => entry.createdAt.slice(0, 10),
+  },
+  {
+    header: labelFor("field", "proof_photo"),
+    value: (entry) => (entry.photoKey === null ? null : entry.photoKey),
+  },
+];
+
 export function DeliveryCandidatesExport({
   candidates,
 }: {
@@ -370,53 +445,7 @@ export function DeliveryCandidatesExport({
       testId="export-delivery-candidates-csv"
       filename="giao-hang-ung-vien.csv"
       rows={candidates}
-      columns={
-        [
-          {
-            header: labelFor("field", "order_code"),
-            value: (entry) => entry.orderCode,
-          },
-          {
-            header: labelFor("entity", "customer"),
-            value: (entry) => entry.customerName,
-          },
-          {
-            header: labelFor("field", "payment_mode"),
-            value: (entry) => labelFor("payment_mode", entry.paymentMode),
-          },
-          {
-            header: labelFor("entity", "product"),
-            value: (entry) => lineProductsExternal(entry.lines),
-          },
-          {
-            header: labelFor("field", "quantity"),
-            value: (entry) =>
-              quantities(entry.lines.map((line) => line.ordered)),
-          },
-          {
-            header: labelFor("field", "produced_quantity"),
-            value: (entry) =>
-              quantities(entry.lines.map((line) => line.produced)),
-          },
-          {
-            header: labelFor("field", "delivered_quantity"),
-            value: (entry) =>
-              quantities(entry.lines.map((line) => line.delivered)),
-          },
-          {
-            header: labelFor("field", "deliverable_quantity"),
-            value: (entry) =>
-              quantities(entry.lines.map((line) => line.deliverable)),
-          },
-          {
-            header: labelFor("field", "status"),
-            value: (entry) =>
-              entry.blocked === null
-                ? labelFor("delivery_block", "ready")
-                : labelFor("delivery_block", entry.blocked),
-          },
-        ] satisfies CsvColumn<DeliveryCandidate>[]
-      }
+      columns={deliveryCandidatesCsvColumns}
     />
   );
 }
@@ -427,38 +456,7 @@ export function DeliveryNotesExport({ notes }: { notes: DeliveryNoteView[] }) {
       testId="export-delivery-notes-csv"
       filename="phieu-giao.csv"
       rows={notes}
-      columns={
-        [
-          {
-            header: labelFor("field", "delivery_code"),
-            value: (entry) => entry.code,
-          },
-          {
-            header: labelFor("field", "order_code"),
-            value: (entry) => entry.orderCode,
-          },
-          {
-            header: labelFor("entity", "customer"),
-            value: (entry) => entry.customerName,
-          },
-          {
-            header: labelFor("entity", "product"),
-            value: (entry) => noteProductsExternal(entry.lines),
-          },
-          {
-            header: labelFor("field", "status"),
-            value: (entry) => labelFor("delivery_state", entry.state),
-          },
-          {
-            header: labelFor("field", "created_date"),
-            value: (entry) => entry.createdAt.slice(0, 10),
-          },
-          {
-            header: labelFor("field", "proof_photo"),
-            value: (entry) => (entry.photoKey === null ? null : entry.photoKey),
-          },
-        ] satisfies CsvColumn<DeliveryNoteView>[]
-      }
+      columns={deliveryNotesCsvColumns}
     />
   );
 }

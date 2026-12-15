@@ -14,8 +14,40 @@ import {
   accountLabel,
   categoryLabel,
   ledgerSubject,
+  ledgerSubjectExternal,
   stateLabel,
 } from "../labels.ts";
+
+export const ledgerCsvColumns: CsvColumn<LedgerRow>[] = [
+  {
+    header: labelFor("field", "date"),
+    value: (row) => row.createdAt.slice(0, 10),
+  },
+  {
+    header: "Đối tượng / Nội dung",
+    value: (row) => ledgerSubjectExternal(row),
+  },
+  {
+    header: labelFor("field", "cash_category"),
+    value: (row) => categoryLabel(row.category, row.kind),
+  },
+  {
+    header: labelFor("cash_kind", "receive"),
+    value: (row) => (row.kind === "receive" ? row.amount : null),
+  },
+  {
+    header: labelFor("cash_kind", "pay"),
+    value: (row) => (row.kind === "pay" ? row.amount : null),
+  },
+  {
+    header: labelFor("field", "account"),
+    value: (row) => accountLabel(row.account),
+  },
+  {
+    header: labelFor("field", "status"),
+    value: (row) => stateLabel(row.state),
+  },
+];
 
 export function LedgerExport({ rows }: { rows: readonly LedgerRow[] }) {
   return (
@@ -23,38 +55,7 @@ export function LedgerExport({ rows }: { rows: readonly LedgerRow[] }) {
       testId="export-ledger-csv"
       filename="so-quy.csv"
       rows={rows}
-      columns={
-        [
-          {
-            header: labelFor("field", "date"),
-            value: (row) => row.createdAt.slice(0, 10),
-          },
-          {
-            header: "Đối tượng / Nội dung",
-            value: (row) => ledgerSubject(row),
-          },
-          {
-            header: labelFor("field", "cash_category"),
-            value: (row) => categoryLabel(row.category, row.kind),
-          },
-          {
-            header: labelFor("cash_kind", "receive"),
-            value: (row) => (row.kind === "receive" ? row.amount : null),
-          },
-          {
-            header: labelFor("cash_kind", "pay"),
-            value: (row) => (row.kind === "pay" ? row.amount : null),
-          },
-          {
-            header: labelFor("field", "account"),
-            value: (row) => accountLabel(row.account),
-          },
-          {
-            header: labelFor("field", "status"),
-            value: (row) => stateLabel(row.state),
-          },
-        ] satisfies CsvColumn<LedgerRow>[]
-      }
+      columns={ledgerCsvColumns}
     />
   );
 }

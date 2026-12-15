@@ -17,6 +17,7 @@ export type LedgerRow = {
   category: VoucherCategory;
   partnerId: string | null;
   partnerName: string | null;
+  partnerFullName?: string | null;
   employeeId: string | null;
   employeeName: string | null;
   account: FinancialAccount;
@@ -74,6 +75,7 @@ export type ReceivablePartner = {
   partnerId: string;
   code: string;
   name: string;
+  fullName?: string | null;
   role: "customer" | "supplier" | "both";
   paymentMode: PartnerPaymentMode;
   totalBilled: number;
@@ -100,6 +102,7 @@ export type PayablePartner = {
   partnerId: string;
   code: string;
   name: string;
+  fullName?: string | null;
   supplierKind: "printed_film" | "material" | "silk";
   paymentMode: PartnerPaymentMode;
   totalBilled: number;
@@ -134,6 +137,7 @@ export type BlowingReceivablePartner = {
   partnerId: string;
   code: string;
   name: string;
+  fullName?: string | null;
   role: "customer" | "supplier" | "both";
   paymentMode: PartnerPaymentMode;
   channel: "van_phat" | "tue_nhi";

@@ -1,4 +1,5 @@
 import { labelFor } from "../../../labels/index.ts";
+import { externalName, hasBrandInName } from "../../catalog/public.ts";
 import {
   CatalogTable,
   ExportCsvButton,
@@ -35,6 +36,66 @@ export function filterSilkQueue(
   });
 }
 
+export const silkPurchaseCsvColumns: CsvColumn<SilkQueueItem>[] = [
+  {
+    header: labelFor("field", "date"),
+    value: (item) => item.createdAt.slice(0, 10),
+  },
+  {
+    header: labelFor("entity", "customer"),
+    value: (item) => {
+      if (item.kind === "order_line") {
+        return externalName(
+          item.salesOrder.customer.fullName,
+          item.salesOrder.customer.name,
+        );
+      }
+      const first = item.printJob.lines[0];
+      return first?.customer
+        ? externalName(first.customer.fullName, first.customer.name)
+        : externalName(
+            item.printJob.supplier.fullName,
+            item.printJob.supplier.name,
+          );
+    },
+  },
+  {
+    header: labelFor("entity", "product"),
+    value: (item) =>
+      item.kind === "order_line"
+        ? externalName(item.productFullName, item.productName)
+        : item.printJob.lines
+            .map((line) => line.fullName ?? line.name)
+            .join(", "),
+  },
+  {
+    header: labelFor("field", "quantity"),
+    value: (item) =>
+      item.kind === "order_line"
+        ? item.quantity
+        : item.printJob.lines.reduce((sum, line) => sum + line.sent, 0),
+  },
+  {
+    header: labelFor("field", "unit_price"),
+    value: (item) =>
+      item.kind === "order_line"
+        ? item.unitPrice
+        : (item.printJob.lines[0]?.unitPrice ?? null),
+  },
+  {
+    header: labelFor("money", "line_amount"),
+    value: (item) =>
+      item.kind === "order_line" ? item.lineAmount : item.printJob.amount,
+  },
+  {
+    header: labelFor("field", "status"),
+    value: (item) =>
+      item.kind === "order_line"
+        ? null
+        : labelFor("print_job_state", item.printJob.state),
+  },
+];
+
 export function SilkPurchaseExport({
   items,
   query,
@@ -47,57 +108,7 @@ export function SilkPurchaseExport({
       testId="export-silk-purchase-csv"
       filename="gia-cong-in-lua.csv"
       rows={filterSilkQueue(items, query)}
-      columns={
-        [
-          {
-            header: labelFor("field", "date"),
-            value: (item) => item.createdAt.slice(0, 10),
-          },
-          {
-            header: labelFor("entity", "customer"),
-            value: (item) =>
-              item.kind === "order_line"
-                ? item.salesOrder.customer.name
-                : (item.printJob.lines[0]?.customer?.name ??
-                  item.printJob.supplier.name),
-          },
-          {
-            header: labelFor("entity", "product"),
-            value: (item) =>
-              item.kind === "order_line"
-                ? item.productName
-                : item.printJob.lines.map((line) => line.name).join(", "),
-          },
-          {
-            header: labelFor("field", "quantity"),
-            value: (item) =>
-              item.kind === "order_line"
-                ? item.quantity
-                : item.printJob.lines.reduce((sum, line) => sum + line.sent, 0),
-          },
-          {
-            header: labelFor("field", "unit_price"),
-            value: (item) =>
-              item.kind === "order_line"
-                ? item.unitPrice
-                : (item.printJob.lines[0]?.unitPrice ?? null),
-          },
-          {
-            header: labelFor("money", "line_amount"),
-            value: (item) =>
-              item.kind === "order_line"
-                ? item.lineAmount
-                : item.printJob.amount,
-          },
-          {
-            header: labelFor("field", "status"),
-            value: (item) =>
-              item.kind === "order_line"
-                ? null
-                : labelFor("print_job_state", item.printJob.state),
-          },
-        ] satisfies CsvColumn<SilkQueueItem>[]
-      }
+      columns={silkPurchaseCsvColumns}
     />
   );
 }
@@ -179,7 +190,11 @@ export function SilkPurchaseTab({
         {visible.map((item) => {
           if (item.kind === "order_line") {
             const isSelected = selectedLineIds.has(item.salesOrderLineId);
-            const productLabel = item.salesOrder.brand
+            const showBrand =
+              item.salesOrder.brand !== null &&
+              item.salesOrder.brand.trim() !== "" &&
+              !hasBrandInName(item.productName, item.salesOrder.brand);
+            const productLabel = showBrand
               ? `${item.productName} · ${item.salesOrder.brand}`
               : item.productName;
             return (
@@ -237,7 +252,11 @@ export function SilkPurchaseTab({
             job.lines[0]?.customer?.name ?? job.supplier.name;
           const unit = job.lines[0]?.unit ?? "piece";
           const productNames = job.lines
-            .map((l) => (l.brand ? `${l.name} · ${l.brand}` : l.name))
+            .map((l) =>
+              l.brand && !hasBrandInName(l.name, l.brand)
+                ? `${l.name} · ${l.brand}`
+                : l.name,
+            )
             .join(", ");
           const unitLabel = labelFor("unit", unit);
 

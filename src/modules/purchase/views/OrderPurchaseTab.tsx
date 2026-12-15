@@ -1,4 +1,5 @@
 import { labelFor } from "../../../labels/index.ts";
+import { externalName } from "../../catalog/public.ts";
 import {
   CatalogTable,
   ExportCsvButton,
@@ -39,6 +40,62 @@ export function filterOrderQueue(
   });
 }
 
+export const orderPurchaseCsvColumns: CsvColumn<OrderQueueItem>[] = [
+  {
+    header: labelFor("field", "date"),
+    value: (item) => item.createdAt.slice(0, 10),
+  },
+  {
+    header: labelFor("entity", "customer"),
+    value: (item) =>
+      item.kind === "need"
+        ? externalName(
+            item.salesOrder.customer.fullName,
+            item.salesOrder.customer.name,
+          )
+        : item.order.customer === null
+          ? null
+          : externalName(
+              item.order.customer.fullName,
+              item.order.customer.name,
+            ),
+  },
+  {
+    header: labelFor("entity", "product"),
+    value: (item) =>
+      item.kind === "need"
+        ? item.lines.map((line) => line.fullName ?? line.name).join(", ")
+        : item.order.lines.map((line) => line.fullName ?? line.name).join(", "),
+  },
+  {
+    header: labelFor("field", "quantity"),
+    value: (item) =>
+      item.kind === "need"
+        ? item.lines.reduce((sum, line) => sum + line.quantity, 0)
+        : item.order.lines.reduce((sum, line) => sum + line.quantity, 0),
+  },
+  {
+    header: labelFor("entity", "supplier"),
+    value: (item) =>
+      item.kind === "need"
+        ? null
+        : externalName(item.order.supplier.fullName, item.order.supplier.name),
+  },
+  {
+    header: labelFor("field", "amount"),
+    value: (item) => (item.kind === "need" ? null : item.order.amount),
+  },
+  {
+    header: labelFor("field", "status"),
+    value: (item) =>
+      item.kind === "need"
+        ? item.blockedBy === "missing_route"
+          ? labelFor("error", "missing_route")
+          : labelFor("action", "create_purchase_order")
+        : labelFor("purchase_order_state", item.order.state),
+  },
+];
+
 export function OrderPurchaseExport({
   items,
   query,
@@ -51,56 +108,7 @@ export function OrderPurchaseExport({
       testId="export-order-purchase-csv"
       filename="mua-theo-don.csv"
       rows={filterOrderQueue(items, query)}
-      columns={
-        [
-          {
-            header: labelFor("field", "date"),
-            value: (item) => item.createdAt.slice(0, 10),
-          },
-          {
-            header: labelFor("entity", "customer"),
-            value: (item) =>
-              item.kind === "need"
-                ? item.salesOrder.customer.name
-                : (item.order.customer?.name ?? null),
-          },
-          {
-            header: labelFor("entity", "product"),
-            value: (item) =>
-              item.kind === "need"
-                ? item.lines.map((line) => line.name).join(", ")
-                : item.order.lines.map((line) => line.name).join(", "),
-          },
-          {
-            header: labelFor("field", "quantity"),
-            value: (item) =>
-              item.kind === "need"
-                ? item.lines.reduce((sum, line) => sum + line.quantity, 0)
-                : item.order.lines.reduce(
-                    (sum, line) => sum + line.quantity,
-                    0,
-                  ),
-          },
-          {
-            header: labelFor("entity", "supplier"),
-            value: (item) =>
-              item.kind === "need" ? null : item.order.supplier.name,
-          },
-          {
-            header: labelFor("field", "amount"),
-            value: (item) => (item.kind === "need" ? null : item.order.amount),
-          },
-          {
-            header: labelFor("field", "status"),
-            value: (item) =>
-              item.kind === "need"
-                ? item.blockedBy === "missing_route"
-                  ? labelFor("error", "missing_route")
-                  : labelFor("action", "create_purchase_order")
-                : labelFor("purchase_order_state", item.order.state),
-          },
-        ] satisfies CsvColumn<OrderQueueItem>[]
-      }
+      columns={orderPurchaseCsvColumns}
     />
   );
 }

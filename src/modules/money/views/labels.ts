@@ -1,6 +1,6 @@
 import { labelFor, labelMap, type TextOf } from "../../../labels/index.ts";
 import { formatDong } from "../../platform/public.ts";
-import type { SupplierKind } from "../../catalog/public.ts";
+import { externalName, type SupplierKind } from "../../catalog/public.ts";
 import {
   ACCOUNTS,
   ACCOUNTING_UNITS,
@@ -252,6 +252,15 @@ export function ledgerSubject(row: LedgerRow): string {
     return row.employeeName;
   if (row.partnerName !== null && row.partnerName !== "")
     return row.partnerName;
+  return row.note ?? "";
+}
+
+/** CSV/export subject: partner shows `full_name || name`, other rows unchanged. */
+export function ledgerSubjectExternal(row: LedgerRow): string {
+  if (row.employeeName !== null && row.employeeName !== "")
+    return row.employeeName;
+  if (row.partnerName !== null && row.partnerName !== "")
+    return externalName(row.partnerFullName, row.partnerName);
   return row.note ?? "";
 }
 

@@ -9,6 +9,7 @@ export type StockBalanceRow = {
   id: string;
   warehouse: StockWarehouse;
   name: string;
+  fullName?: string;
   group: StockGroup;
   unit: StockUnit;
   openingQuantity: number;
@@ -65,6 +66,7 @@ export type ScrapSaleView = {
   materialId: string;
   materialCode: string;
   materialName: string;
+  materialFullName?: string | null;
   warehouse: StockWarehouse;
   quantity: number;
   amount: number;

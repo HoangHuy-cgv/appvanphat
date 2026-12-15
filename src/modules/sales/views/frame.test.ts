@@ -108,6 +108,34 @@ function makeOrder(overrides: Partial<OrderView> = {}): OrderView {
   };
 }
 
+describe("sales frame live names and export fields", () => {
+  it("projects the live short product name on UI and full names for CSV", () => {
+    const order = makeOrder({
+      customer: {
+        id: "c1",
+        code: "DT-00001",
+        name: "An Phát",
+        fullName: "CÔNG TY TNHH BAO BÌ AN PHÁT",
+        taxCode: null,
+        contactPhone: null,
+        shippingAddress: null,
+      },
+      lines: [
+        makeLine({
+          id: "line-new",
+          productName: "Minh Râu Tím 3.2kg",
+          productFullName: "Túi Nước Giặt Minh Râu Tím 3.2kg",
+        }),
+      ],
+    });
+    const [row] = projectOrders([order], "");
+    expect(row?.customerName).toBe("An Phát");
+    expect(row?.customerFullName).toBe("CÔNG TY TNHH BAO BÌ AN PHÁT");
+    expect(row?.lines[0]?.name).toBe("Minh Râu Tím 3.2kg");
+    expect(row?.productNames).toBe("Túi Nước Giặt Minh Râu Tím 3.2kg");
+  });
+});
+
 describe("sales frame projection and role gates", () => {
   it("places orders into tabs and Chờ cọc / Nháp / Đã giao (chờ thu) / Hoàn thành / Đã hủy faces", () => {
     expect(
@@ -461,5 +489,36 @@ describe("sales frame projection and role gates", () => {
     expect(JSON.parse(postCreate.linesJson)).toEqual([
       { productId: "p1", quantity: 500, unitPrice: 9400, deliveryDate: null },
     ]);
+  });
+});
+
+describe("don-hang.csv export columns", () => {
+  it("exports partner and product full names with a Sản phẩm column", async () => {
+    const { toCsv } = await import("../../platform/public.ts");
+    const { salesCsvColumns } = await import("./SalesFrame.tsx");
+    const order = makeOrder({
+      customer: {
+        id: "c1",
+        code: "DT-00001",
+        name: "An Phát",
+        fullName: "CÔNG TY TNHH BAO BÌ AN PHÁT",
+        taxCode: null,
+        contactPhone: null,
+        shippingAddress: null,
+      },
+      lines: [
+        makeLine({
+          id: "line-new",
+          productName: "Minh Râu Tím 3.2kg",
+          productFullName: "Túi Nước Giặt Minh Râu Tím 3.2kg",
+        }),
+      ],
+    });
+    const [row] = projectOrders([order], "");
+    if (row === undefined) throw new Error("missing row");
+    const csv = toCsv(salesCsvColumns, [row]);
+    expect(csv).toContain("CÔNG TY TNHH BAO BÌ AN PHÁT");
+    expect(csv).toContain("Sản phẩm");
+    expect(csv).toContain("Túi Nước Giặt Minh Râu Tím 3.2kg");
   });
 });

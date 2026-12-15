@@ -13,6 +13,7 @@ import {
   type Env,
 } from "../../platform/public.ts";
 import { isNameKeyConflict, nameKey } from "../model/name.ts";
+import { externalName, shortName } from "../model/naming.ts";
 import {
   PartnerError,
   fieldOwner,
@@ -63,8 +64,8 @@ function toRow(
   return {
     id: row.id,
     code: row.code,
-    name: row.name,
-    fullName: row.fullName,
+    name: shortName(row.name, row.fullName),
+    fullName: externalName(row.fullName, "") || null,
     taxCode: row.taxCode,
     contactName: row.contactName,
     contactPhone: row.contactPhone,

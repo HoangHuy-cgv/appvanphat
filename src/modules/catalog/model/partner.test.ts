@@ -209,6 +209,22 @@ describe("parsePartnerInput", () => {
     ).toBe("An Phát");
   });
 
+  it("defaults the short name from fullName when name is blank or omitted", () => {
+    const omitted = parsePartnerInput({
+      ...customerOnly,
+      name: undefined,
+      fullName: "Công ty TNHH Bao Bì ABC",
+    });
+    expect(omitted.name).toBe("CÔNG TY TNHH BAO BÌ ABC");
+    expect(omitted.fullName).toBe("CÔNG TY TNHH BAO BÌ ABC");
+    const blank = parsePartnerInput({
+      ...customerOnly,
+      name: "   ",
+      fullName: "Công ty TNHH Bao Bì ABC",
+    });
+    expect(blank.name).toBe("CÔNG TY TNHH BAO BÌ ABC");
+  });
+
   it("refuses an empty name", () => {
     expect(
       refusal(() => parsePartnerInput({ ...customerOnly, name: "   " })),

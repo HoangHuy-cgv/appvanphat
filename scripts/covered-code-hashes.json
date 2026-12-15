@@ -13,8 +13,8 @@
   "src/modules/production/service/orders.ts": "1b5825075246b7ba",
   "src/modules/production/service/stages.ts": "233c1ef8edeef439",
   "src/modules/sales/model/delivery.ts": "590408f4174ffe9e",
-  "src/modules/sales/model/order.ts": "aa22990cb4ccf6ba",
+  "src/modules/sales/model/order.ts": "05b0d34bc379f03b",
   "src/modules/sales/service/cancel.ts": "88535e654adfef81",
-  "src/modules/sales/service/deliveries.ts": "bf2dd6e206e38a72",
+  "src/modules/sales/service/deliveries.ts": "fc48e62e459b154d",
   "src/modules/supply/service/stock.ts": "11af87b7b3f36a05"
 }

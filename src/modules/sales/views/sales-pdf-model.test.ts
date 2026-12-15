@@ -939,3 +939,74 @@ describe("Typst compilation for all 7 sales sheets", () => {
     }
   }, 30_000);
 });
+
+describe("external PDFs use partner and product full names", () => {
+  const fullCustomer = {
+    ...ORDER.customer,
+    name: "Khách Ngắn",
+    fullName: "CÔNG TY TNHH KHÁCH HÀNG ĐẦY ĐỦ",
+  };
+
+  it("prints the partner full name on quotation, order, contract, and payment notice", () => {
+    const fullQuote: QuotationView = {
+      ...QUOTE,
+      customer: {
+        ...QUOTE.customer,
+        name: "Khách Ngắn",
+        fullName: fullCustomer.fullName,
+      },
+    };
+    const quoteTypst = buildTypstDocument(quotationPdfSpec(fullQuote), null);
+    expect(quoteTypst).toContain(escapeTypst("CÔNG TY TNHH KHÁCH HÀNG ĐẦY ĐỦ"));
+    expect(quoteTypst).not.toContain(escapeTypst("Khách Ngắn"));
+
+    const fullOrder: OrderView = {
+      ...ORDER,
+      customer: fullCustomer,
+      lines: [
+        {
+          ...ORDER.lines[0]!,
+          productName: "Minh Râu Tím 3.2kg",
+          productFullName: "Túi Nước Giặt Minh Râu Tím 3.2kg",
+        },
+      ],
+    };
+    for (const doc of ["order", "contract", "payment_request"] as const) {
+      const spec = orderSheetPdfSpec(doc, fullOrder);
+      const typst = buildTypstDocument(spec, null);
+      expect(typst).toContain(escapeTypst("CÔNG TY TNHH KHÁCH HÀNG ĐẦY ĐỦ"));
+      expect(typst).toContain(escapeTypst("Túi Nước Giặt Minh Râu Tím 3.2kg"));
+      expect(typst).not.toContain(escapeTypst("Khách Ngắn"));
+    }
+  });
+
+  it("prints the partner full name and product full name on the delivery note", () => {
+    const note: DeliveryNoteView = {
+      ...NOTE,
+      customerName: "Khách Ngắn",
+      customerFullName: "CÔNG TY TNHH KHÁCH HÀNG ĐẦY ĐỦ",
+      lines: [
+        {
+          ...NOTE.lines[0]!,
+          productName: "Minh Râu Tím 3.2kg",
+          productFullName: "Túi Nước Giặt Minh Râu Tím 3.2kg",
+        },
+      ],
+    };
+    const spec = deliveryNotePdfSpec(note);
+    expect(spec.infoBlocks?.[0]).toMatchObject({
+      kind: "kv",
+      rows: [
+        {
+          label: "Khách hàng:",
+          value: "CÔNG TY TNHH KHÁCH HÀNG ĐẦY ĐỦ",
+        },
+        expect.anything(),
+      ],
+    });
+    const typst = buildTypstDocument(spec, null);
+    expect(typst).toContain(escapeTypst("CÔNG TY TNHH KHÁCH HÀNG ĐẦY ĐỦ"));
+    expect(typst).toContain(escapeTypst("Túi Nước Giặt Minh Râu Tím 3.2kg"));
+    expect(typst).not.toContain(escapeTypst("Khách Ngắn"));
+  });
+});

@@ -19,6 +19,7 @@ import {
   type PdfSectionItem,
   type PdfSheetSpec,
 } from "../../platform/public.ts";
+import { externalName } from "../../catalog/public.ts";
 import type { OrderView, ProductGroup } from "../model/order.ts";
 import { externalProductName } from "../model/order.ts";
 import type { DeliveryNoteView } from "../public.ts";
@@ -439,7 +440,10 @@ export const quotationPdfSpec = (quote: QuotationView): PdfSheetSpec => {
     infoBlocks: [
       {
         kind: "quotation-intro",
-        customerName: quote.customer.name,
+        customerName: externalName(
+          quote.customer.fullName,
+          quote.customer.name,
+        ),
         intro:
           "Công ty TNHH SXTM Bao Bì Vạn Phát trân trọng gửi đến Quý khách hàng bảng báo giá bao bì như sau:",
       },
@@ -488,7 +492,11 @@ export const quotationPdfSpec = (quote: QuotationView): PdfSheetSpec => {
 /** Build the Typst sheet spec for the PX delivery-note Phiếu xuất kho (Giao hàng drawer, A5 landscape). */
 export const deliveryNotePdfSpec = (note: DeliveryNoteView): PdfSheetSpec => {
   const date = formatDocumentDate(note.createdAt);
-  const customer = note.customerName.trim() === "" ? "—" : note.customerName;
+  const externalCustomer = externalName(
+    note.customerFullName,
+    note.customerName,
+  );
+  const customer = externalCustomer.trim() === "" ? "—" : externalCustomer;
   return {
     filename: pdfFilenameFor("delivery", note.code),
     pageSetup: "a5-landscape",
@@ -623,7 +631,11 @@ export const orderSheetPdfSpec = (
         {
           kind: "kv",
           rows: [
-            { label: "Bên mua:", value: order.customer.name, boldValue: true },
+            {
+              label: "Bên mua:",
+              value: externalName(order.customer.fullName, order.customer.name),
+              boldValue: true,
+            },
             { label: "Mã đơn hàng:", value: order.code, boldValue: true },
           ],
         },
@@ -733,7 +745,13 @@ export const orderSheetPdfSpec = (
           ],
           rightTitle: "BÊN B (BÊN MUA)",
           rightLines: [
-            { label: "Đơn vị:", value: order.customer.name.toUpperCase() },
+            {
+              label: "Đơn vị:",
+              value: externalName(
+                order.customer.fullName,
+                order.customer.name,
+              ).toUpperCase(),
+            },
             {
               label: "Mã số thuế:",
               value: `${order.customer.taxCode ?? "—"} | Điện thoại: ${order.customer.contactPhone ?? "—"}`,
@@ -817,7 +835,11 @@ export const orderSheetPdfSpec = (
       {
         kind: "grid-4",
         rows: [
-          { label: "Khách hàng:", value: order.customer.name, span: true },
+          {
+            label: "Khách hàng:",
+            value: externalName(order.customer.fullName, order.customer.name),
+            span: true,
+          },
           {
             label: "Mã số thuế:",
             value: order.customer.taxCode ?? "—",

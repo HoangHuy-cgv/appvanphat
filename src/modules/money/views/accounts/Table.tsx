@@ -24,6 +24,7 @@ import {
   accountLabel,
   categoryLabel,
   ledgerSubject,
+  ledgerSubjectExternal,
   moneyErrorLabel,
 } from "../labels.ts";
 
@@ -74,7 +75,7 @@ function txnsForAccount(
   return result;
 }
 
-type AccountExportRow = {
+export type AccountExportRow = {
   account: FinancialAccount;
   date: string;
   subject: string;
@@ -83,7 +84,28 @@ type AccountExportRow = {
   outbound: number | null;
 };
 
-function accountExportRows(
+export const accountsCsvColumns: CsvColumn<AccountExportRow>[] = [
+  {
+    header: labelFor("field", "account"),
+    value: (row) => accountLabel(row.account),
+  },
+  { header: labelFor("field", "date"), value: (row) => row.date },
+  { header: "Nội dung", value: (row) => row.subject },
+  {
+    header: labelFor("field", "cash_category"),
+    value: (row) => row.category,
+  },
+  {
+    header: labelFor("cash_kind", "receive"),
+    value: (row) => row.inbound,
+  },
+  {
+    header: labelFor("cash_kind", "pay"),
+    value: (row) => row.outbound,
+  },
+];
+
+export function accountExportRows(
   accounts: readonly AccountBalance[],
   vouchers: readonly LedgerRow[],
   transfers: readonly TransferView[],
@@ -106,7 +128,7 @@ function accountExportRows(
         rows.push({
           account: item.account,
           date: voucher.createdAt.slice(0, 10),
-          subject: ledgerSubject(voucher) || "—",
+          subject: ledgerSubjectExternal(voucher) || "—",
           category: categoryLabel(voucher.category, voucher.kind),
           inbound: voucher.kind === "receive" ? voucher.amount : null,
           outbound: voucher.kind === "pay" ? voucher.amount : null,
@@ -149,28 +171,7 @@ export function AccountsExport({
       testId="export-accounts-csv"
       filename="tai-khoan.csv"
       rows={accountExportRows(accounts, vouchers, transfers)}
-      columns={
-        [
-          {
-            header: labelFor("field", "account"),
-            value: (row) => accountLabel(row.account),
-          },
-          { header: labelFor("field", "date"), value: (row) => row.date },
-          { header: "Nội dung", value: (row) => row.subject },
-          {
-            header: labelFor("field", "cash_category"),
-            value: (row) => row.category,
-          },
-          {
-            header: labelFor("cash_kind", "receive"),
-            value: (row) => row.inbound,
-          },
-          {
-            header: labelFor("cash_kind", "pay"),
-            value: (row) => row.outbound,
-          },
-        ] satisfies CsvColumn<AccountExportRow>[]
-      }
+      columns={accountsCsvColumns}
     />
   );
 }

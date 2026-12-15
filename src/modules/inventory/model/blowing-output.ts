@@ -3,6 +3,7 @@ export type BlowingOutputView = {
   code: string;
   materialId: string;
   materialName: string;
+  materialFullName?: string | null;
   quantity: number;
   note: string | null;
   createdBy: string;

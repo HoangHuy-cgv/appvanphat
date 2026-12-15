@@ -2,6 +2,7 @@ import { Fragment, useRef, useState, type ReactNode } from "react";
 import { Form, useNavigation, useSearchParams } from "react-router";
 
 import type { Role } from "../../access/public.ts";
+import { externalName, hasBrandInName } from "../../catalog/public.ts";
 import {
   CatalogTable,
   ChangeLog,
@@ -233,49 +234,53 @@ function OrderThumbContent({
   );
 }
 
+export const salesCsvColumns: CsvColumn<OrderRowView>[] = [
+  {
+    header: labelFor("field", "date"),
+    value: (row) => row.createdAt.slice(0, 10),
+  },
+  { header: "Mã đơn", value: (row) => row.code },
+  {
+    header: labelFor("entity", "customer"),
+    value: (row) => externalName(row.customerFullName, row.customerName),
+  },
+  {
+    header: labelFor("entity", "product"),
+    value: (row) => row.productNames,
+  },
+  {
+    header: labelFor("entity", "brand"),
+    value: (row) => row.brandDisplay,
+  },
+  {
+    header: labelFor("field", "quantity"),
+    value: (row) => row.quantityLabel,
+  },
+  {
+    header: labelFor("field", "status"),
+    value: (row) => row.faceLabel,
+  },
+  {
+    header: labelFor("money", "goods_amount"),
+    value: (row) => row.amountToCollectValue,
+  },
+  {
+    header: labelFor("money", "order_paid"),
+    value: (row) => row.orderPaidValue,
+  },
+  {
+    header: labelFor("invoice", "invoice_number"),
+    value: (row) => row.invoiceNumber,
+  },
+];
+
 function SalesExport({ rows }: { rows: readonly OrderRowView[] }) {
   return (
     <ExportCsvButton
       testId="export-sales-csv"
       filename="don-hang.csv"
       rows={rows}
-      columns={
-        [
-          {
-            header: labelFor("field", "date"),
-            value: (row) => row.createdAt.slice(0, 10),
-          },
-          { header: "Mã đơn", value: (row) => row.code },
-          {
-            header: labelFor("entity", "customer"),
-            value: (row) => row.customerName,
-          },
-          {
-            header: labelFor("entity", "brand"),
-            value: (row) => row.brandDisplay,
-          },
-          {
-            header: labelFor("field", "quantity"),
-            value: (row) => row.quantityLabel,
-          },
-          {
-            header: labelFor("field", "status"),
-            value: (row) => row.faceLabel,
-          },
-          {
-            header: labelFor("money", "goods_amount"),
-            value: (row) => row.amountToCollectValue,
-          },
-          {
-            header: labelFor("money", "order_paid"),
-            value: (row) => row.orderPaidValue,
-          },
-          {
-            header: labelFor("invoice", "invoice_number"),
-            value: (row) => row.invoiceNumber,
-          },
-        ] satisfies CsvColumn<OrderRowView>[]
-      }
+      columns={salesCsvColumns}
     />
   );
 }
@@ -867,10 +872,9 @@ export function SalesFrame({
                       <tr>
                         <td className="order-line__name">
                           <div>
-                            {activeOrder.brand &&
-                            !line.productName
-                              .toLowerCase()
-                              .includes(activeOrder.brand.toLowerCase())
+                            {activeOrder.needsBrand &&
+                            activeOrder.brand &&
+                            !hasBrandInName(line.productName, activeOrder.brand)
                               ? `${line.productName} · ${activeOrder.brand}`
                               : line.productName}
                           </div>

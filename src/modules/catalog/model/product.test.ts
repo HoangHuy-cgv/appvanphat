@@ -85,6 +85,22 @@ describe("parseProductInput", () => {
     ).toBe(null);
   });
 
+  it("defaults the short name from fullName when name is blank or omitted", () => {
+    const { name: _name, ...withoutName } = stockProduct;
+    const omitted = parseProductInput({
+      ...withoutName,
+      fullName: "Công ty TNHH Bao Bì ABC",
+    });
+    expect(omitted.name).toBe("Công ty TNHH Bao Bì ABC");
+    expect(omitted.fullName).toBe("Công ty TNHH Bao Bì ABC");
+    const blank = parseProductInput({
+      ...stockProduct,
+      name: "   ",
+      fullName: "Túi Nước Giặt Minh Râu Tím 3.2kg",
+    });
+    expect(blank.name).toBe("Túi Nước Giặt Minh Râu Tím 3.2kg");
+  });
+
   it("stores a natural external full name distinct from the short name", () => {
     const parsed = parseProductInput({
       ...stockProduct,

@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { labelFor } from "../../../labels/index.ts";
+import { externalName } from "../../catalog/public.ts";
 import {
   apiFetch,
   CatalogTable,
@@ -34,45 +35,45 @@ type ScrapMaterial = {
 
 const ACCOUNTS = ["sacom", "acb", "vietcom", "cash"] as const;
 
+export const scrapSaleCsvColumns: CsvColumn<ScrapSaleView>[] = [
+  {
+    header: labelFor("field", "date"),
+    value: (row) => row.createdAt.slice(0, 10),
+  },
+  {
+    header: labelFor("field", "warehouse"),
+    value: (row) => labelFor("accounting_unit", row.warehouse),
+  },
+  {
+    header: labelFor("field", "stock_item"),
+    value: (row) => externalName(row.materialFullName, row.materialName),
+  },
+  {
+    header: labelFor("field", "quantity"),
+    value: (row) => row.quantity,
+  },
+  { header: labelFor("field", "amount"), value: (row) => row.amount },
+  {
+    header: labelFor("field", "scrap_stock_code"),
+    value: (row) => row.stockCode,
+  },
+  {
+    header: labelFor("field", "scrap_voucher_code"),
+    value: (row) => row.voucherCode,
+  },
+  {
+    header: labelFor("field", "status"),
+    value: (row) => labelFor("cash_voucher_state", row.state),
+  },
+];
+
 export function ScrapSaleExport({ sales }: { sales: ScrapSaleView[] }) {
   return (
     <ExportCsvButton
       testId="export-scrap-csv"
       filename="ban-phe-lieu.csv"
       rows={sales}
-      columns={
-        [
-          {
-            header: labelFor("field", "date"),
-            value: (row) => row.createdAt.slice(0, 10),
-          },
-          {
-            header: labelFor("field", "warehouse"),
-            value: (row) => labelFor("accounting_unit", row.warehouse),
-          },
-          {
-            header: labelFor("field", "stock_item"),
-            value: (row) => row.materialName,
-          },
-          {
-            header: labelFor("field", "quantity"),
-            value: (row) => row.quantity,
-          },
-          { header: labelFor("field", "amount"), value: (row) => row.amount },
-          {
-            header: labelFor("field", "scrap_stock_code"),
-            value: (row) => row.stockCode,
-          },
-          {
-            header: labelFor("field", "scrap_voucher_code"),
-            value: (row) => row.voucherCode,
-          },
-          {
-            header: labelFor("field", "status"),
-            value: (row) => labelFor("cash_voucher_state", row.state),
-          },
-        ] satisfies CsvColumn<ScrapSaleView>[]
-      }
+      columns={scrapSaleCsvColumns}
     />
   );
 }

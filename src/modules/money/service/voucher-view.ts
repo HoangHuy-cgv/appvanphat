@@ -242,9 +242,7 @@ export async function listCashVouchers(env: Env): Promise<VoucherRow[]> {
     listPartners(env),
     listEmployeeNames(env),
   ]);
-  const partners = new Map(
-    partnerList.map((partner) => [partner.id, partner.name]),
-  );
+  const partners = new Map(partnerList.map((partner) => [partner.id, partner]));
   const people = new Map(peopleList.map((person) => [person.id, person.name]));
 
   return [...rows]
@@ -271,7 +269,13 @@ export async function listCashVouchers(env: Env): Promise<VoucherRow[]> {
         ),
         partnerId: row.partnerId,
         partnerName:
-          row.partnerId === null ? null : (partners.get(row.partnerId) ?? null),
+          row.partnerId === null
+            ? null
+            : (partners.get(row.partnerId)?.name ?? null),
+        partnerFullName:
+          row.partnerId === null
+            ? null
+            : (partners.get(row.partnerId)?.fullName ?? null),
         employeeId: row.employeeId,
         employeeName:
           row.employeeId === null ? null : (people.get(row.employeeId) ?? null),
