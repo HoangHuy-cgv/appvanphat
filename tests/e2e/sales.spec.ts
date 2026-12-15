@@ -152,11 +152,13 @@ async function seedPricedNgcs(
 ): Promise<string> {
   const mat = await api(director, "POST", "/api/catalog/materials", {
     name: `Màng gốc ${stamp} ${colour}`,
+    fullName: `Màng gốc ${stamp} ${colour}`,
     group: "film",
   });
   expect(mat.status).toBe(201);
   const product = await api(director, "POST", "/api/catalog/products", {
     name: `${name} ${stamp}`,
+    fullName: `${name} ${stamp}`,
     productGroup: "tui_ngcs",
     printType: "silk_screen",
     pouchStyle: "stand_up_pouch",
@@ -195,11 +197,13 @@ async function seedCustomRotoPouch(
 ): Promise<string> {
   const mat = await api(director, "POST", "/api/catalog/materials", {
     name: `Màng ghép ${stamp} ${name}`,
+    fullName: `Màng ghép ${stamp} ${name}`,
     group: "film",
   });
   expect(mat.status).toBe(201);
   const product = await api(director, "POST", "/api/catalog/products", {
     name: `${name} ${stamp}`,
+    fullName: `${name} ${stamp}`,
     productGroup: "laminated_pouch",
     printType: "rotogravure",
     pouchStyle: "stand_up_pouch",
@@ -237,6 +241,7 @@ async function seedCustomer(
 ): Promise<string> {
   const partner = await api(director, "POST", "/api/catalog/partners", {
     name: `${label} ${stamp}`,
+    fullName: `${label} ${stamp}`,
     brands: [label],
     roles: ["customer"],
     customerPaymentMode: mode,

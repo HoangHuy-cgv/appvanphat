@@ -46,6 +46,7 @@ async function createMaterial(
 ): Promise<string> {
   const material = await api(page, "POST", "/api/catalog/materials", {
     name: input.name,
+    fullName: input.name,
     group: input.group,
     ...(input.kind === undefined ? {} : { kind: input.kind }),
     unit: input.unit,
