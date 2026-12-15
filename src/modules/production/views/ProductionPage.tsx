@@ -18,11 +18,13 @@ import {
   type ActionCode,
   type Role,
 } from "../../access/public.ts";
+import { patchBoardWithOrder } from "./board-patch.ts";
 import {
   CreateWorkOrderDrawer,
   type CreatePayload,
   type ReworkTarget,
 } from "./CreateWorkOrderDrawer.tsx";
+import { postStageReport } from "./report-flow.ts";
 import { WorkOrderDrawer } from "./WorkOrderDrawer.tsx";
 import { errorText, formatQuantity } from "./format.ts";
 import type {
@@ -60,10 +62,11 @@ function rightsOf(role: Role): ProductionRights {
 }
 
 export async function productionLoader(): Promise<ProductionLoaderData> {
-  const me = await readScreenMe("production");
-  if (me === null) return { allowed: false };
-  const screenRes = await apiFetch("/api/production/screen");
-  if (!screenRes.ok) return { allowed: false };
+  const [me, screenRes] = await Promise.all([
+    readScreenMe("production"),
+    apiFetch("/api/production/screen"),
+  ]);
+  if (me === null || !screenRes.ok) return { allowed: false };
   const screenBody = await readJson<{
     board: ProductionBoardData;
     options: ProductionOptionsData;
@@ -127,6 +130,10 @@ export default function ProductionPage() {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [report, setReport] = useState<ReportModal | null>(null);
+  const [localBoard, setLocalBoard] = useState<{
+    base: ProductionBoardData;
+    board: ProductionBoardData;
+  } | null>(null);
   const [pause, setPause] = useState<{
     id: string;
     code: string;
@@ -136,7 +143,11 @@ export default function ProductionPage() {
 
   if (!data.allowed) return <ScreenRefusal screen="production" />;
 
-  const { board, options, rights } = data;
+  const { options, rights } = data;
+  const board =
+    localBoard !== null && localBoard.base === data.board
+      ? localBoard.board
+      : data.board;
   const needle = query.trim().toLocaleLowerCase("vi");
   const matches = (card: BoardCard): boolean => {
     if (filter === "priority" && !card.priority) return false;
@@ -252,26 +263,12 @@ export default function ProductionPage() {
     }
     setReport({ ...report, pending: true, error: "" });
     try {
-      if (added > 0) {
-        const addedRes = await apiFetch(
-          `/api/production/orders/${order.id}/stages/${stage}/output`,
-          {
-            method: "POST",
-            json: { quantity: report.quantity },
-          },
-        );
-        if (!addedRes.ok) {
-          setReport({
-            ...report,
-            pending: false,
-            error: errorText(await failureOf(addedRes)),
-          });
-          return;
-        }
-      } else if (
-        !order.stages.some(
-          (entry) => entry.stage === stage && entry.outputQuantity > 0,
-        )
+      if (
+        added === 0 &&
+        (mode === "partial" ||
+          !order.stages.some(
+            (entry) => entry.stage === stage && entry.outputQuantity > 0,
+          ))
       ) {
         setReport({
           ...report,
@@ -280,58 +277,37 @@ export default function ProductionPage() {
         });
         return;
       }
-      if (mode === "partial") {
-        const reread = await apiFetch(`/api/production/orders/${order.id}`);
-        if (reread.ok) {
-          const body = await readJson<{ order: WorkOrderView }>(reread);
-          if (selected?.id === order.id) setSelected(body.order);
-        }
-        setReport(null);
-        refresh();
-        return;
-      }
-      const completedRes = await apiFetch(
-        `/api/production/orders/${order.id}/stages/${stage}/complete`,
-        {
-          method: "POST",
-          json: {
-            scrapKind: report.scrapKind,
-            scrapQuantity: report.scrapQuantity,
-          },
-        },
-      );
-      if (!completedRes.ok) {
+      const result = await postStageReport(order.id, stage, {
+        quantity: report.quantity,
+        complete: mode === "complete",
+        scrapKind: report.scrapKind,
+        scrapQuantity: report.scrapQuantity,
+      });
+      if (!result.ok) {
         setReport({
           ...report,
           pending: false,
-          error: errorText(await failureOf(completedRes)),
+          error: errorText(result.error),
         });
         return;
       }
-      const completedBody = await readJson<{ order: WorkOrderView }>(
-        completedRes,
-      );
-      if (completedBody.order.allStagesDone) {
-        const closedRes = await apiFetch(
-          `/api/production/orders/${order.id}/close`,
-          { method: "POST", json: {} },
-        );
-        if (!closedRes.ok) {
-          setReport({
-            ...report,
-            pending: false,
-            error: errorText(await failureOf(closedRes)),
-          });
-          return;
-        }
-        const closedBody = await readJson<{ order: WorkOrderView }>(closedRes);
-        setSelected(closedBody.order);
+      const updated = result.order;
+      setLocalBoard((current) => ({
+        base: data.board,
+        board: patchBoardWithOrder(
+          current !== null && current.base === data.board
+            ? current.board
+            : data.board,
+          updated,
+        ),
+      }));
+      if (updated.allStagesDone && updated.state === "done") {
+        setSelected(updated);
         setDrawer({ kind: "order" });
       } else if (selected?.id === order.id) {
-        setSelected(completedBody.order);
+        setSelected(updated);
       }
       setReport(null);
-      refresh();
     } catch (failure) {
       setReport({
         ...report,

@@ -17,6 +17,7 @@ import {
   completeStage,
   correctStageOutput,
   pauseWorkOrder,
+  reportStage,
   resumeWorkOrder,
   setPriority,
 } from "./service/stages.ts";
@@ -110,6 +111,18 @@ export const routes: ApiRoute[] = [
     access: "employee",
     handler: (c) =>
       completeStage(
+        c.env,
+        c.req.raw,
+        routeParam(c, "id"),
+        routeParam(c, "stage"),
+      ),
+  },
+  {
+    method: "POST",
+    path: "/api/production/orders/:id/stages/:stage/report",
+    access: "employee",
+    handler: (c) =>
+      reportStage(
         c.env,
         c.req.raw,
         routeParam(c, "id"),
