@@ -3,6 +3,16 @@ type ApiRequestInit = Omit<RequestInit, "body"> & {
   json?: unknown;
 };
 
+let authEpoch = 0;
+
+export function apiAuthEpoch(): number {
+  return authEpoch;
+}
+
+export function apiTransport(): typeof fetch {
+  return fetch;
+}
+
 export function apiFetch(
   input: string,
   init: ApiRequestInit = {},
@@ -21,6 +31,9 @@ export function apiFetch(
       : body === undefined
         ? {}
         : { body }),
+  }).then((response) => {
+    if (response.status === 401 || response.status === 409) authEpoch += 1;
+    return response;
   });
 }
 

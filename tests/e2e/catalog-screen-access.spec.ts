@@ -28,7 +28,7 @@ async function signInAndChangePassword(
   await page.locator("#newPassword").fill(NEW_PASSWORD);
   await page.locator("#confirmPassword").fill(NEW_PASSWORD);
   await page.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL("/");
+  await expect(page).toHaveURL("/sales");
 }
 
 test(
@@ -171,7 +171,7 @@ test(
     await after.locator("#phoneNumber").fill(SALES_PHONE);
     await after.locator("#password").fill(NEW_PASSWORD);
     await after.locator('button[type="submit"]').click();
-    await expect(after).toHaveURL("/");
+    await expect(after).toHaveURL("/sales");
 
     console.log(
       `unlock: accountant control ${accountantControls}, endpoint ${accountantUnlock.status} ${accountantUnlock.body.error}; director row action 200 unlocked, drawer above toolbar (${layering.backdrop} > ${layering.toolbar}), border ${layering.border}; owner signed in to ${new URL(after.url()).pathname}`,

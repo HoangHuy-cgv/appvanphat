@@ -5,9 +5,14 @@ import {
   type ActionFunctionArgs,
 } from "react-router";
 
-import { apiFetch, tryReadJson } from "../../platform/public.ts";
+import {
+  apiFetch,
+  preloadDefaultScreen,
+  tryReadJson,
+} from "../../platform/public.ts";
 
 import { LABEL } from "./labels.ts";
+import { clearMeCache } from "./me-cache.ts";
 
 type SignInActionData = {
   error:
@@ -17,8 +22,15 @@ type SignInActionData = {
     | "no_permission";
 };
 
+export function signInLoader() {
+  preloadDefaultScreen();
+  return null;
+}
+
 export async function signInAction({ request }: ActionFunctionArgs) {
   const form = await request.formData();
+  clearMeCache();
+  preloadDefaultScreen();
   const response = await apiFetch("/api/auth/sign-in/phone-number", {
     method: "POST",
     json: {

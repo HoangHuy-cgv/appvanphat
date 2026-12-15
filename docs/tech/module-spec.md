@@ -44,3 +44,10 @@ A screen composes the shared components; it never restates their markup or rules
 - **Screen headers**: Follow the `/sales` rule — keep page `h1` `sr-only` (accessible name checked by `tests/unit/ui-page-titles.test.ts`), place tabs/filters/CTA on row 1, and omit `(N)` badge counts on tab labels.
 - **Testability**: Place stable `data-testid` attributes on interactive elements for Playwright specs and `scripts/control-v3.mjs`.
 - **CSV export**: Every main list table carries one `Xuất CSV` button (`action/export_csv` in `docs/business/glossary.md`) built from `ExportCsvButton` + `downloadCsv` in `src/modules/platform/views/csv.ts`. The export covers every currently filtered row (all pages) as UTF-8 BOM CSV with formula-injection neutralization and glossary headers, proved by `tests/e2e/table-csv-export.spec.ts` and `tests/unit/csv-export.test.ts`; whoever can view the screen can export it. The single-row desktop toolbar is proved by `tests/e2e/toolbar-single-row.spec.ts` (`@CSV2`), and the entry bundle budget by `tests/unit/bundle-splitting.test.ts`.
+
+## 3. Client router fast path
+
+- `src/modules/access/views/me-cache.ts` owns one in-memory `Me` cache plus in-flight promise deduplication shared by `shellLoader` and `readScreenMe`; sign-in, sign-out, change-password, and any 401/409 HTTP response clear or invalidate it.
+- The `/` index route redirects inside its loader to `me.screens` (`/sales` first, else first mapped screen); `HomePage` stays as the fallback when no screen maps to a path.
+- `app/main.tsx` registers the sales route's lazy chunk as the default-screen preloader from the `/sign-in` loader and `signInAction`; the root shell `shouldRevalidate` ignores child-route mutations and revalidates only on explicit revalidation.
+- Proof: `tests/e2e/frontend-fast-nav.spec.ts` and `src/modules/access/views/me-cache.test.ts`.

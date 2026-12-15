@@ -1,15 +1,8 @@
-import { redirect } from "react-router";
-
-import { apiFetch, readJson } from "../../platform/public.ts";
-
 import type { ScreenCode } from "../model/roles.ts";
+import { readMe } from "./me-cache.ts";
 import type { Me } from "./me.ts";
 
 export async function readScreenMe(screen: ScreenCode): Promise<Me | null> {
-  const response = await apiFetch("/api/access/me");
-  if (response.status === 401) throw redirect("/sign-in");
-  if (response.status === 409) throw redirect("/change-password");
-  if (!response.ok) throw new Response(null, { status: response.status });
-  const me = await readJson<Me>(response);
+  const me = await readMe();
   return me.screens.includes(screen) ? me : null;
 }

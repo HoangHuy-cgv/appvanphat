@@ -4,15 +4,20 @@ import "./public.css";
 import ChangePasswordPage, {
   changePasswordAction,
 } from "./views/ChangePasswordPage.tsx";
-import HomePage from "./views/HomePage.tsx";
+import HomePage, { homeLoader } from "./views/HomePage.tsx";
 import ShellLayout, {
   shellLoader,
   signOutAction,
 } from "./views/ShellLayout.tsx";
-import SignInPage, { signInAction } from "./views/SignInPage.tsx";
+import SignInPage, { signInAction, signInLoader } from "./views/SignInPage.tsx";
 
 export const publicRoutes: RouteObject[] = [
-  { path: "/sign-in", Component: SignInPage, action: signInAction },
+  {
+    path: "/sign-in",
+    Component: SignInPage,
+    loader: signInLoader,
+    action: signInAction,
+  },
   {
     path: "/change-password",
     Component: ChangePasswordPage,
@@ -26,4 +31,6 @@ export const shell = {
   action: signOutAction,
 } satisfies RouteObject;
 
-export const routes: RouteObject[] = [{ index: true, Component: HomePage }];
+export const routes: RouteObject[] = [
+  { index: true, Component: HomePage, loader: homeLoader },
+];

@@ -8,6 +8,7 @@ import {
 import { apiFetch, tryReadJson } from "../../platform/public.ts";
 
 import { LABEL } from "./labels.ts";
+import { clearMeCache } from "./me-cache.ts";
 
 type ChangePasswordActionData = {
   error:
@@ -16,6 +17,7 @@ type ChangePasswordActionData = {
 
 export async function changePasswordAction({ request }: ActionFunctionArgs) {
   const form = await request.formData();
+  clearMeCache();
   const currentPassword = String(form.get("currentPassword") ?? "");
   const newPassword = String(form.get("newPassword") ?? "");
   const confirmPassword = String(form.get("confirmPassword") ?? "");
