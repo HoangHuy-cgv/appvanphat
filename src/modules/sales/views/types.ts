@@ -29,7 +29,11 @@ export type OptionProduct = {
   hasTag: boolean;
 };
 
-export type OrdersBody = { orders: OrderView[] };
+export type SalesScreenBody = {
+  orders: OrderView[];
+  customers: OptionCustomer[];
+  products: OptionProduct[];
+};
 
 export type OptionsBody = {
   customers: OptionCustomer[];

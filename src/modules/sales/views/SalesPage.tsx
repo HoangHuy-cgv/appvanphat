@@ -18,9 +18,8 @@ import type {
   OptionCustomer,
   OptionProduct,
   OrderHistoryBody,
-  OrdersBody,
   OrderWorkspaceBody,
-  OptionsBody,
+  SalesScreenBody,
 } from "./types.ts";
 
 export { salesAction };
@@ -44,25 +43,15 @@ export async function salesLoader({
 }: LoaderFunctionArgs): Promise<SalesData | Response> {
   const me = await readScreenMe("sales");
   if (me === null) return { allowed: false };
-  const [ordersResponse, optionsResponse] = await Promise.all([
-    apiFetch("/api/sales/orders"),
-    apiFetch("/api/sales/options"),
-  ]);
-  if (ordersResponse.status === 401 || optionsResponse.status === 401) {
-    return redirect("/sign-in");
-  }
-  if (ordersResponse.status === 403 || optionsResponse.status === 403) {
-    return { allowed: false };
-  }
-  const [ordersBody, optionsBody] = await Promise.all([
-    readJson<OrdersBody>(ordersResponse),
-    readJson<OptionsBody>(optionsResponse),
-  ]);
+  const screenResponse = await apiFetch("/api/sales/screen");
+  if (screenResponse.status === 401) return redirect("/sign-in");
+  if (screenResponse.status === 403) return { allowed: false };
+  const screenBody = await readJson<SalesScreenBody>(screenResponse);
 
   const requestedOrderId = new URL(request.url).searchParams.get("open");
   const matchedOrder =
     requestedOrderId !== null
-      ? (ordersBody.orders.find((entry) => entry.id === requestedOrderId) ??
+      ? (screenBody.orders.find((entry) => entry.id === requestedOrderId) ??
         null)
       : null;
 
@@ -82,9 +71,9 @@ export async function salesLoader({
     allowed: true,
     role: me.employee.role,
     actions: me.actions,
-    orders: ordersBody.orders,
-    customers: optionsBody.customers,
-    products: optionsBody.products,
+    orders: screenBody.orders,
+    customers: screenBody.customers,
+    products: screenBody.products,
     initialOrderId: matchedOrder?.id ?? null,
     initialWorkspace,
     initialHistory,
