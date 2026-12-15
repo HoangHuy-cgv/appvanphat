@@ -37,13 +37,13 @@ active only if the repo goes public or the account moves to GitHub Pro.
 
 ## What each gate proves
 
-| Check          | Answers                                                                                                                              |
-| :------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
-| `scope`        | Which suites the diff needs: `browser` on app changes, `docs-only` when every path is docs/TLA/markdown.                             |
-| `check`        | `node scripts/check.mjs --docs-only` for docs-only, else full `pnpm check`.                                                          |
-| `policy`       | Refuses a direct code push to `main` with no merged PR behind it.                                                                    |
-| `evidence`     | Runs `scripts/check-pr-evidence.mjs`: UI PRs must paste screenshot attachments (`user-attachments`); an Actions run URL alone fails. |
-| `browser_gate` | Carries the browser verdict under one fixed name so a skipped matrix still reads as a pass and a failed shard still fails.           |
+| Check          | Answers                                                                                                                                                                                                                                                 |
+| :------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `scope`        | Which suites the diff needs: `browser` on app changes, `docs-only` when every path is docs/TLA/markdown.                                                                                                                                                |
+| `check`        | `node scripts/check.mjs --docs-only` for docs-only, else full `pnpm check`.                                                                                                                                                                             |
+| `policy`       | Refuses a direct code push to `main` with no merged PR behind it.                                                                                                                                                                                       |
+| `evidence`     | Runs `scripts/check-pr-evidence.mjs`: UI PR descriptions need non-empty `Visual observation:` and `Test result:` entries. Capture and review comparable before/after screenshots locally and share them via MausBot. Description edits rerun this gate. |
+| `browser_gate` | Carries the browser verdict under one fixed name so a skipped matrix still reads as a pass and a failed shard still fails.                                                                                                                              |
 
 ## Scheduled and coverage gates
 

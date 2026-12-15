@@ -34,7 +34,7 @@ Form verbs (`--click`, `--fill`, `--select`, `--press`, plus semantic `--click-r
 
 An evidence pair names the command, its exit code, and the artifact path, and pairs the action with the state it produced. A refusal renders the same heading and nav plus a `Không có quyền` alert and a `Về trang chủ` link, so prove authorized access with `--expect-no-text "Không có quyền"`. One passing screen proves one executed path, not every entry point or role.
 
-Use the same role, seeded state, route, action, and viewport for the before/after screenshots. Check both captures show the changed element. Paste before/after screenshots into the PR description via GitHub `user-attachments` to satisfy the UI evidence gate (`scripts/check-pr-evidence.mjs`). Never commit `.png`/`.pdf`/`.log` under `docs/proof/` (only `.md`/`.txt` pass the gate).
+Use the same role, seeded state, route, action, and viewport for the before/after screenshots. Check both captures show the changed element. Share the reviewed local screenshots via MausBot. Add `Visual observation:` and `Test result:` lines to the PR description with what changed in the pair and the result of the relevant test (`scripts/check-pr-evidence.mjs`). Never commit `.png`/`.pdf`/`.log` under `docs/proof/` (only `.md`/`.txt` pass the gate).
 
 For a covered state-machine change, link the green TLC transcript and name the implementation regression that exercises the same invariant. Keep model proof and runtime behavior as distinct observations.
 

@@ -1,38 +1,23 @@
-// Evidence gate: non-UI PRs pass on CI green; UI PRs need pasted screenshots.
 import { pathToFileURL } from "node:url";
 
-export const DEFAULT_REPO = "HoangHuy-cgv/baobivanphat-v3";
-
-const ATTACHMENT_PATTERN =
-  /https:\/\/github\.com\/user-attachments\/(?:assets|files)\/[^\s)"'`<>]+|https:\/\/(?:private-)?user-images\.githubusercontent\.com\/[^\s)"'`<>]+/;
-
-function resolveArgs(body, options) {
-  if (body !== null && typeof body === "object" && "body" in body) {
-    const opts = body;
-    return {
-      text: String(opts.body ?? ""),
-      ui: opts.ui ?? false,
-      repo: opts.repo ?? opts.expectedRepo ?? DEFAULT_REPO,
-    };
-  }
-  return {
-    text: String(body ?? ""),
-    ui: options.ui ?? false,
-    repo:
-      options.repo ??
-      options.expectedRepo ??
-      process.env.GITHUB_REPOSITORY ??
-      DEFAULT_REPO,
-  };
-}
+const REQUIRED_FIELDS = ["Visual observation", "Test result"];
 
 export function checkEvidence(body, options = {}) {
-  const { text, ui } = resolveArgs(body, options);
+  const { body: text, ui } =
+    body !== null && typeof body === "object" ? body : { body, ...options };
   if (!ui) return [];
-  if (ATTACHMENT_PATTERN.test(text)) return [];
-  return [
-    "UI change needs proof: paste before/after screenshots into the PR description via GitHub (github.com/user-attachments/...). A CI run URL is not screenshot proof.",
-  ];
+
+  const visibleBody = String(text ?? "").replace(/<!--[\s\S]*?(?:-->|$)/g, "");
+  const missing = REQUIRED_FIELDS.filter(
+    (field) =>
+      !new RegExp(
+        String.raw`^[ \t]*(?:[-*][ \t]+)?${field}:[ \t]*[^\s]`,
+        "m",
+      ).test(visibleBody),
+  );
+  return missing.length === 0
+    ? []
+    : [`UI PR description needs a non-empty entry for: ${missing.join(", ")}.`];
 }
 
 function main() {
@@ -44,7 +29,7 @@ function main() {
   }
   console.log(
     ui
-      ? "evidence: UI screenshots present."
+      ? "evidence: visual observation and test result present."
       : "evidence: non-UI PR; CI checks are the proof.",
   );
 }

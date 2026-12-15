@@ -36,7 +36,7 @@ jobs:
           echo "PR_UI=${ui#ui=}" >> "$GITHUB_ENV"
       - name: Non-blocking doc-drift notice
         run: node scripts/check-doc-drift-notice.mjs < "$RUNNER_TEMP/pr-changed-files.txt"
-      - name: Require screenshots for UI PRs
+      - name: Require a visual observation and test result for UI PRs
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_UI: ${{ env.PR_UI }}

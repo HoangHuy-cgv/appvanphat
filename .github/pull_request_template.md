@@ -1,15 +1,16 @@
-## What changed / why
+## Why
 
-- What:
-- Why:
+## What changed
 
-## Screenshots (UI only)
+## Scope
 
-Paste before/after screenshots directly in this description via GitHub
-(drag-drop; never commit images to `docs/proof/`). Required when the PR
-changes screens or behavior; skip for non-UI PRs.
+## Blast Radius
 
 ## Verification
 
-- [ ] `pnpm check:fast` + targeted `vitest run` pass locally (or CI green below)
-- Non-UI PRs: CI green is the proof. UI PRs: screenshots above + CI green.
+- [ ] `pnpm check:fast` and targeted checks passed locally or on CI.
+
+<!-- For UI changes, review comparable local before/after screenshots and share them via MausBot. Fill in both lines below. -->
+
+- Visual observation:
+- Test result:

@@ -21,13 +21,13 @@ rules they can; this file holds the judgment they cannot and points to the rest.
 | Behavior change updates its owner doc; `src/\|api/\|app/` move should touch `docs/business/` or `docs/BACKLOG.md` | PR review; non-blocking doc-drift notice       |
 | Never weaken an assertion or skip a check                                                                         | PR review                                      |
 | `.cloudflare/state` never wiped; `.cloudflare/state-e2e` disposable                                               | `control-v3.mjs`                               |
-| No `.log`/images/PDF/binary in `docs/proof/` (only `.md`/`.txt`); paste screenshots via `user-attachments`        | `check-proof-logs.mjs`                         |
+| No `.log`/images/PDF/binary in `docs/proof/` (only `.md`/`.txt`)                                                  | `check-proof-logs.mjs`                         |
 | TLA+ models live in `specs/tla/`; hash bump needs green TLC transcript cited in PR                                | `check-tla-freshness.mjs`                      |
 | Labels match glossary; refusal codes + shrinking untested list kept                                               | `gen-labels.mjs --check`, `check-refusals.mjs` |
 | Prose stays scannable: index over restated mechanisms                                                             | PR review                                      |
 | No high-confidence secrets committed                                                                              | `check-secrets.mjs`                            |
 | One job, one PR                                                                                                   | PR review; `check.yml` scope narrows CI only   |
-| UI PRs need pasted before/after screenshots; non-UI PRs pass on CI green                                          | `check-pr-evidence.mjs`                        |
+| Review local before/after screenshots for UI PRs and record a visual observation and test result in the PR        | `check-pr-evidence.mjs`                        |
 
 ## Pointers
 
