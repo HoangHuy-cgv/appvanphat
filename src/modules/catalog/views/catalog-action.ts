@@ -71,48 +71,52 @@ export async function catalogAction({
   const spec = INTENTS[intent];
   if (spec === undefined) return { status: 400, error: "unknown_intent" };
   const body = spec.body === undefined ? undefined : spec.body(form);
-  clearCatalogScreenCache();
-  const response = await apiFetch(spec.path(id), {
-    method: spec.method,
-    ...(body === undefined
-      ? {}
-      : { headers: { "content-type": "application/json" }, body }),
-  });
-  const result = await tryReadJson<ActionReply>(response);
-  if (response.status === 401) return redirect("/sign-in");
-  if (response.status === 409 && result?.error === "must_change_password") {
-    return redirect("/change-password");
+  try {
+    const response = await apiFetch(spec.path(id), {
+      method: spec.method,
+      ...(body === undefined
+        ? {}
+        : { headers: { "content-type": "application/json" }, body }),
+    });
+    const result = await tryReadJson<ActionReply>(response);
+    if (response.status === 401) return redirect("/sign-in");
+    if (response.status === 409 && result?.error === "must_change_password") {
+      return redirect("/change-password");
+    }
+    const saved =
+      result?.partner ??
+      result?.material ??
+      result?.product ??
+      result?.printTool ??
+      result?.employee;
+    const savedId = saved?.id ?? id;
+    const history =
+      response.ok && savedId !== "" && spec.historyBase !== undefined
+        ? await readHistory(`${spec.historyBase}/${savedId}/history`)
+        : undefined;
+    const unlock =
+      intent === "unlock" && response.ok
+        ? result?.unlocked === true
+          ? "done"
+          : "not_locked"
+        : undefined;
+    return {
+      status: response.status,
+      ...(result?.error === undefined ? {} : { error: result.error }),
+      ...(saved?.code === undefined ? {} : { code: saved.code }),
+      ...(result?.tempPassword === undefined
+        ? {}
+        : { tempPassword: result.tempPassword }),
+      ...(result?.passwordReset === true ? { passwordReset: true } : {}),
+      ...(result?.partner === undefined || result.partner === null
+        ? {}
+        : { partnerStatus: result.partner.status }),
+      ...(result?.priceRefused === true ? { priceRefused: true } : {}),
+      ...(history === undefined ? {} : { history }),
+      ...(unlock === undefined ? {} : { unlock }),
+    };
+  } finally {
+    // A loader can read the screen while the mutation is still pending.
+    clearCatalogScreenCache();
   }
-  const saved =
-    result?.partner ??
-    result?.material ??
-    result?.product ??
-    result?.printTool ??
-    result?.employee;
-  const savedId = saved?.id ?? id;
-  const history =
-    response.ok && savedId !== "" && spec.historyBase !== undefined
-      ? await readHistory(`${spec.historyBase}/${savedId}/history`)
-      : undefined;
-  const unlock =
-    intent === "unlock" && response.ok
-      ? result?.unlocked === true
-        ? "done"
-        : "not_locked"
-      : undefined;
-  return {
-    status: response.status,
-    ...(result?.error === undefined ? {} : { error: result.error }),
-    ...(saved?.code === undefined ? {} : { code: saved.code }),
-    ...(result?.tempPassword === undefined
-      ? {}
-      : { tempPassword: result.tempPassword }),
-    ...(result?.passwordReset === true ? { passwordReset: true } : {}),
-    ...(result?.partner === undefined || result.partner === null
-      ? {}
-      : { partnerStatus: result.partner.status }),
-    ...(result?.priceRefused === true ? { priceRefused: true } : {}),
-    ...(history === undefined ? {} : { history }),
-    ...(unlock === undefined ? {} : { unlock }),
-  };
 }
