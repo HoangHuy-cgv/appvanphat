@@ -6,8 +6,8 @@ rules they can; this file holds the judgment they cannot and points to the rest.
 ## Commands
 
 - `node scripts/wt-start.mjs <branch> [--parallel]` - worktree per job; `--cleanup <branch>` after merge.
-- `gh pr create --base main --title ... --body ...` - standard PR; merge through `pnpm pr:merge <num>` after the scoped checks pass.
-- `pnpm check:fast` - local static gates; pair with targeted `vitest run <files>`. Full `pnpm check` + 4-shard E2E stay on CI.
+- `gh pr create --draft --base main --title ... --body ...` - solo-dev batch PR: push WIP to a Draft PR (CI skips heavy checks/E2E while Draft), then mark `gh pr ready` once local checks pass so full E2E runs once before `pnpm pr:merge <num>`.
+- `pnpm check:fast` - local static gates (enforced by `.githooks/pre-push`); pair with targeted `vitest run <files>`. Full `pnpm check` + 4-shard E2E run once when PR is Ready for review.
 - `pnpm labels` - regenerate `src/labels/labels.ts` from `docs/business/glossary.md`.
 - `pnpm db:migrate` - apply `drizzle/*.sql` to the local dev database.
 - `pnpm test:e2e <spec>` - one browser spec (`ALLOW_LOCAL_E2E=1` on Linux).
@@ -27,8 +27,7 @@ rules they can; this file holds the judgment they cannot and points to the rest.
 | Labels match glossary; refusal codes + shrinking untested list kept                                               | `gen-labels.mjs --check`, `check-refusals.mjs` |
 | Prose stays scannable: index over restated mechanisms                                                             | PR review                                      |
 | No high-confidence secrets committed                                                                              | `check-secrets.mjs`                            |
-| One job, one PR                                                                                                   | PR review; `check.yml` scope narrows CI only   |
-| Review local before/after screenshots for UI PRs and record a visual observation and test result in the PR        | `check-pr-evidence.mjs`                        |
+| Solo-dev batch PR: group cohesive changes into 1 Draft PR; mark Ready for review only after local verification    | `.githooks/pre-push`; `check.yml` draft skip   |
 
 ## Pointers
 

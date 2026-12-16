@@ -1,22 +1,20 @@
+import { apiFetch } from "../read-json.ts";
+import {
+  DEFAULT_BANK,
+  DEFAULT_COMPANY,
+  parsePrintProfile,
+  type BankProfile,
+  type CompanyProfile,
+  type PrintProfile,
+} from "../../model/print-profile.ts";
+
+export type { BankProfile, CompanyProfile, PrintProfile };
+
 export type PaymentLine = { label: string; detail: string };
 
-export const COMPANY = {
-  name: "CÔNG TY TNHH SX TM BAO BÌ VẠN PHÁT",
-  fullName: "CÔNG TY TNHH SẢN XUẤT THƯƠNG MẠI BAO BÌ VẠN PHÁT",
-  address: "336 Đoàn Nguyễn Tuấn, Xã Hưng Long, TP. Hồ Chí Minh",
-  hotline: "0941.201.949",
-  web: "baobivanphat.com",
-  taxId: "0314587660",
-  repName: "DOÃN THỊ TƯỜNG LAM",
-  repRole: "Giám Đốc",
-} as const;
+export const COMPANY: CompanyProfile = { ...DEFAULT_COMPANY };
 
-export const BANK = {
-  account: "060158384267",
-  bank: "Sacombank",
-  branch: "CN Bình Chánh, TP.HCM",
-  owner: COMPANY.name,
-} as const;
+export const BANK: BankProfile = { ...DEFAULT_BANK };
 
 export const VAT_RATE_PERCENT = 8;
 
@@ -42,24 +40,83 @@ export const NOTES_READY_MADE = [
   "Giao hàng 06 – 08 ngày làm việc kể từ ngày duyệt mẫu (trừ Thứ 7, Chủ nhật, ngày lễ).",
   "Mọi thay đổi sau khi duyệt mẫu, Quý khách chịu 100% chi phí phát sinh.",
   "Quý khách chịu hoàn toàn trách nhiệm pháp lý về bản quyền thiết kế in ấn.",
-  "Lưu kho miễn phí 09 ngày; quá hạn Vạn Phát toàn quyền xử lý, không hoàn cọc.",
+  "Lưu kho miễn phí 09 ngày; quá hạn Bên bán toàn quyền xử lý, không hoàn cọc.",
 ] as const;
 
-export const CONTRACT_TERMS: readonly string[] = [
-  "Tiêu chuẩn & Dung sai: Hàng mới 100%, màu in đạt tối thiểu 8/10 so với mẫu duyệt. Dung sai sản xuất tối đa ±20% (cho phép thiếu hoặc vượt), quyết toán theo số lượng thực xuất.",
-  "Thời gian & Giao nhận: Khắc trục 05 – 07 ngày làm việc; sản xuất và giao tại địa chỉ Bên B đăng ký trong 17 – 22 ngày làm việc sau khi xong trục và duyệt mẫu (trừ Thứ 7, Chủ nhật, ngày lễ).",
-  "Tiến độ thanh toán: Đợt 1 cọc 50% tiền hàng và 100% tiền trục khi ký hợp đồng, duyệt file in; Đợt 2 tất toán phần còn lại theo Thông báo thanh toán (tính trên số lượng hoàn thành thực tế) trước khi giao hàng.",
-  "Tài khoản nhận thanh toán: 060158384267 – Sacombank CN Bình Chánh, TP.HCM; Chủ tài khoản: CÔNG TY TNHH SX TM BAO BÌ VẠN PHÁT.",
-  "Bản quyền & Hiệu lực: Bên B chịu hoàn toàn trách nhiệm pháp lý về nhãn hiệu và bản quyền thiết kế in ấn. Hợp đồng lập thành 02 bản có giá trị như nhau, hiệu lực từ ngày ký.",
-] as const;
+function buildBankPaymentClause(bank: BankProfile): string {
+  return `Tài khoản nhận thanh toán: ${bank.account} – ${bank.bank} ${bank.branch}; Chủ tài khoản: ${bank.owner}.`;
+}
 
-export const CONTRACT_TERMS_READY_MADE: readonly string[] = [
-  "Tiêu chuẩn & Dung sai: Hàng có sẵn (phôi nền in trục, in lụa thương hiệu), màu in đạt tối thiểu 8/10 so với mẫu duyệt. Giao đúng số lượng đặt, không áp dụng dung sai.",
-  "Thời gian & Giao nhận: 06 – 08 ngày làm việc kể từ ngày duyệt mẫu (trừ Thứ 7, Chủ nhật, ngày lễ), giao tại địa chỉ Bên B đăng ký.",
-  "Tiến độ thanh toán: Đợt 1 cọc 50% tiền hàng khi duyệt mẫu; Đợt 2 tất toán phần còn lại theo Thông báo thanh toán (tính trên số lượng hoàn thành thực tế) trước khi giao hàng.",
-  "Tài khoản nhận thanh toán: 060158384267 – Sacombank CN Bình Chánh, TP.HCM; Chủ tài khoản: CÔNG TY TNHH SX TM BAO BÌ VẠN PHÁT.",
-  "Bản quyền & Hiệu lực: Bên B chịu hoàn toàn trách nhiệm pháp lý về nhãn hiệu và bản quyền thiết kế in ấn. Hợp đồng lập thành 02 bản có giá trị như nhau, hiệu lực từ ngày ký.",
-] as const;
+export function buildContractTerms(
+  readyMade = false,
+  bank: BankProfile = BANK,
+): string[] {
+  const bankLine = buildBankPaymentClause(bank);
+  if (readyMade) {
+    return [
+      "Tiêu chuẩn & Dung sai: Hàng có sẵn (phôi nền in trục, in lụa thương hiệu), màu in đạt tối thiểu 8/10 so với mẫu duyệt. Giao đúng số lượng đặt, không áp dụng dung sai.",
+      "Thời gian & Giao nhận: 06 – 08 ngày làm việc kể từ ngày duyệt mẫu (trừ Thứ 7, Chủ nhật, ngày lễ), giao tại địa chỉ Bên B đăng ký.",
+      "Tiến độ thanh toán: Đợt 1 cọc 50% tiền hàng khi duyệt mẫu; Đợt 2 tất toán phần còn lại theo Thông báo thanh toán (tính trên số lượng hoàn thành thực tế) trước khi giao hàng.",
+      bankLine,
+      "Bản quyền & Hiệu lực: Bên B chịu hoàn toàn trách nhiệm pháp lý về nhãn hiệu và bản quyền thiết kế in ấn. Hợp đồng lập thành 02 bản có giá trị như nhau, hiệu lực từ ngày ký.",
+    ];
+  }
+  return [
+    "Tiêu chuẩn & Dung sai: Hàng mới 100%, màu in đạt tối thiểu 8/10 so với mẫu duyệt. Dung sai sản xuất tối đa ±20% (cho phép thiếu hoặc vượt), quyết toán theo số lượng thực xuất.",
+    "Thời gian & Giao nhận: Khắc trục 05 – 07 ngày làm việc; sản xuất và giao tại địa chỉ Bên B đăng ký trong 17 – 22 ngày làm việc sau khi xong trục và duyệt mẫu (trừ Thứ 7, Chủ nhật, ngày lễ).",
+    "Tiến độ thanh toán: Đợt 1 cọc 50% tiền hàng và 100% tiền trục khi ký hợp đồng, duyệt file in; Đợt 2 tất toán phần còn lại theo Thông báo thanh toán (tính trên số lượng hoàn thành thực tế) trước khi giao hàng.",
+    bankLine,
+    "Bản quyền & Hiệu lực: Bên B chịu hoàn toàn trách nhiệm pháp lý về nhãn hiệu và bản quyền thiết kế in ấn. Hợp đồng lập thành 02 bản có giá trị như nhau, hiệu lực từ ngày ký.",
+  ];
+}
+
+export const CONTRACT_TERMS: string[] = buildContractTerms(false, BANK);
+
+export const CONTRACT_TERMS_READY_MADE: string[] = buildContractTerms(
+  true,
+  BANK,
+);
+
+/** Hydrate COMPANY, BANK, and contract terms from runtime profile. */
+export function hydratePrintProfile(profile: PrintProfile): void {
+  Object.assign(COMPANY, profile.company);
+  Object.assign(BANK, profile.bank);
+  CONTRACT_TERMS.splice(
+    0,
+    CONTRACT_TERMS.length,
+    ...buildContractTerms(false, BANK),
+  );
+  CONTRACT_TERMS_READY_MADE.splice(
+    0,
+    CONTRACT_TERMS_READY_MADE.length,
+    ...buildContractTerms(true, BANK),
+  );
+}
+
+let loadedProfile = false;
+let inflightProfile: Promise<void> | null = null;
+
+/** Fetch authenticated /api/print-profile once in browser sessions. */
+export function loadPrintProfileOnce(): Promise<void> {
+  if (loadedProfile || typeof window === "undefined") {
+    return Promise.resolve();
+  }
+  if (inflightProfile !== null) return inflightProfile;
+  inflightProfile = apiFetch("/api/print-profile", {
+    credentials: "same-origin",
+  })
+    .then(async (res) => {
+      if (!res.ok) return;
+      const text = await res.text();
+      hydratePrintProfile(parsePrintProfile(text));
+      loadedProfile = true;
+    })
+    .catch(() => undefined)
+    .finally(() => {
+      inflightProfile = null;
+    });
+  return inflightProfile;
+}
 
 const withVat = (subtotal: number, ratePercent: number): number =>
   Math.round(subtotal * (1 + ratePercent / 100));

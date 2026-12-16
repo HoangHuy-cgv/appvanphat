@@ -59,8 +59,8 @@ exports[`print sheet goldens > keeps every sheet table at one hundred percent wi
             {
               "boldPrefix": "Tài khoản nhận thanh toán:",
               "secondLinePrefix": "Chủ tài khoản:",
-              "secondLineText": "CÔNG TY TNHH SX TM BAO BÌ VẠN PHÁT.",
-              "text": "060158384267 – Sacombank CN Bình Chánh, TP.HCM",
+              "secondLineText": "CÔNG TY MẪU.",
+              "text": "000000000000 – Ngân hàng mẫu Chi nhánh mẫu",
             },
           ],
           "underlineHeading": true,
@@ -234,8 +234,8 @@ Chưa VAT",
             {
               "boldPrefix": "Tài khoản nhận thanh toán:",
               "secondLinePrefix": "Chủ tài khoản:",
-              "secondLineText": "CÔNG TY TNHH SX TM BAO BÌ VẠN PHÁT.",
-              "text": "060158384267 – Sacombank CN Bình Chánh, TP.HCM",
+              "secondLineText": "CÔNG TY MẪU.",
+              "text": "000000000000 – Ngân hàng mẫu Chi nhánh mẫu",
             },
             {
               "boldPrefix": "Dung sai sản xuất:",
@@ -389,19 +389,19 @@ Chưa VAT",
           "leftLines": [
             {
               "label": "Đơn vị:",
-              "value": "CÔNG TY TNHH SX TM BAO BÌ VẠN PHÁT",
+              "value": "CÔNG TY MẪU",
             },
             {
               "label": "Mã số thuế:",
-              "value": "0314587660 | Hotline: 0941.201.949",
+              "value": "0000000000 | Hotline: 0900 000 000",
             },
             {
               "label": "Nhà máy:",
-              "value": "336 Đoàn Nguyễn Tuấn, Xã Hưng Long, TP. Hồ Chí Minh",
+              "value": "Địa chỉ xưởng mẫu",
             },
             {
               "label": "Đại diện:",
-              "value": "DOÃN THỊ TƯỜNG LAM – Giám Đốc",
+              "value": "Người đại diện – Giám đốc",
             },
           ],
           "leftTitle": "BÊN A (BÊN BÁN)",
@@ -447,7 +447,7 @@ Chưa VAT",
             },
             {
               "boldPrefix": "Tài khoản nhận thanh toán:",
-              "text": "060158384267 – Sacombank CN Bình Chánh, TP.HCM; Chủ tài khoản: CÔNG TY TNHH SX TM BAO BÌ VẠN PHÁT.",
+              "text": "000000000000 – Ngân hàng mẫu Chi nhánh mẫu; Chủ tài khoản: CÔNG TY MẪU.",
             },
             {
               "boldPrefix": "Bản quyền & Hiệu lực:",
@@ -724,11 +724,11 @@ Chưa VAT",
         "lines": [
           {
             "label": "Tài khoản nhận thanh toán:",
-            "value": "060158384267 – Sacombank (CN Bình Chánh, TP.HCM)",
+            "value": "000000000000 – Ngân hàng mẫu (Chi nhánh mẫu)",
           },
           {
             "label": "Chủ tài khoản:",
-            "value": "CÔNG TY TNHH SX TM BAO BÌ VẠN PHÁT.",
+            "value": "CÔNG TY MẪU.",
           },
         ],
       },
@@ -899,7 +899,7 @@ Chưa VAT",
             {
               "boldValue": true,
               "label": "Kho xuất hàng:",
-              "value": "336 Đoàn Nguyễn Tuấn, Xã Hưng Long, TP. Hồ Chí Minh",
+              "value": "Địa chỉ xưởng mẫu",
             },
           ],
         },
@@ -1061,8 +1061,8 @@ exports[`print sheet goldens > keeps quotation totals anchored to the goods plus
         {
           "boldPrefix": "Tài khoản nhận thanh toán:",
           "secondLinePrefix": "Chủ tài khoản:",
-          "secondLineText": "CÔNG TY TNHH SX TM BAO BÌ VẠN PHÁT.",
-          "text": "060158384267 – Sacombank CN Bình Chánh, TP.HCM",
+          "secondLineText": "CÔNG TY MẪU.",
+          "text": "000000000000 – Ngân hàng mẫu Chi nhánh mẫu",
         },
       ],
       "underlineHeading": true,

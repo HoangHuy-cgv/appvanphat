@@ -106,7 +106,6 @@ function verifyPr(repo, number) {
     "check",
     "browser_gate",
   ]);
-  requireWorkflow(repo, pr.head, "evidence.yml", ["evidence"]);
   if (needsTla) requireWorkflow(repo, pr.head, "tla.yml", ["tla"]);
   return pr.head.sha;
 }

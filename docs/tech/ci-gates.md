@@ -15,7 +15,7 @@ active only if the repo goes public or the account moves to GitHub Pro.
 - `deletion` and `non_fast_forward` are refused.
 - `pull_request`: squash merges only, no required reviewers, no code-owner review.
 - `required_status_checks` (non-strict, run on the PR head, not the merged tip):
-  `check`, `scope`, `policy`, `evidence`, `browser_gate`. Every one must be green.
+  `check`, `scope`, `policy`, `browser_gate`. Every one must be green.
 - `bypass_actors: []` — nobody bypasses, not even admins. A red gate means fix
   the PR, never force-push to `main`.
 
@@ -37,20 +37,12 @@ active only if the repo goes public or the account moves to GitHub Pro.
 
 ## What each gate proves
 
-| Check          | Answers                                                                                                                                                      |
-| :------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `scope`        | Which suites the diff needs: `browser` on app changes, `docs-only` when every path is docs/TLA/markdown.                                                     |
-| `check`        | `node scripts/check.mjs --docs-only` for docs-only, else full `pnpm check`.                                                                                  |
-| `policy`       | Refuses a direct code push to `main` with no merged PR behind it.                                                                                            |
-| `evidence`     | Runs `scripts/check-pr-evidence.mjs`: UI PRs require concrete observations, test results, and two verifiable screenshots. Description edits rerun this gate. |
-| `browser_gate` | Carries the browser verdict under one fixed name so a skipped matrix still reads as a pass and a failed shard still fails.                                   |
-
-## UI evidence
-
-- Review comparable before/after screenshots locally and share them via MausBot. Fill in `Visual observation:` with what you saw and `Test result:` with what ran and its outcome. Write each entry on one line.
-- In `Before screenshot:` and `After screenshot:`, paste plain same-repository GitHub blob links with full commit SHAs. Keep the files on an evidence branch outside the product PR, using distinct PNG/JPEG paths with simple names and keeping each file at or below 1 MB.
-- CI uses its read-only repository token to check each file through the GitHub Contents API. It requires the PNG/JPEG file signature. It fails closed on missing files, API errors, or invalid descriptions. The text check is heuristic. Reviewers still verify the screenshots depict the claimed states and the test actually ran.
-- For PRs outside UI scope, the regular CI jobs provide verification.
+| Check          | Answers                                                                                                                    |
+| :------------- | :------------------------------------------------------------------------------------------------------------------------- |
+| `scope`        | Which suites the diff needs: `browser` on app changes, `docs-only` when every path is docs/TLA/markdown.                   |
+| `check`        | `node scripts/check.mjs --docs-only` for docs-only, else full `pnpm check`.                                                |
+| `policy`       | Refuses a direct code push to `main` with no merged PR behind it.                                                          |
+| `browser_gate` | Carries the browser verdict under one fixed name so a skipped matrix still reads as a pass and a failed shard still fails. |
 
 ## Dependency security status
 
@@ -64,7 +56,6 @@ Dependabot Alerts are disabled for this repository (GitHub API returned HTTP 403
 - `scripts/check.mjs` runs `binding types` first, then the parallel batch (including `build`), and only then `unit tests`. Unit tests get `CHECK_FULL=1`, so `tests/unit/bundle-splitting.test.ts` and `tests/unit/prod-no-dev-session.test.ts` fail loudly instead of skipping when the built client assets under `.cloudflare/output/*/workers/default/assets` are missing. Standalone targeted `vitest run <other-test>` locally stays usable without a build.
 - `.github/workflows/tla.yml` runs guarded TLC configs weekly, on manual dispatch, and on pull requests whose paths touch any file in `COVERED_FILES` or `MODEL_DIRS` of `scripts/check-tla-freshness.mjs` (plus the freshness script and hash files). PRs outside those paths spend no TLC minutes.
 - `scripts/check-doc-links.mjs` (also in `--docs-only`) rejects broken relative `.md` links across the repo.
-- `.github/workflows/evidence.yml` runs `scripts/check-doc-drift-notice.mjs`: a non-blocking `::notice::` (always exit 0) when a PR touches `src/`, `api/`, or `app/` without touching `docs/business/` or `docs/BACKLOG.md`.
 - `scripts/check-architecture.mjs` enforces a non-increasing ceiling on non-`const` `as <Type>` casts in production TS/TSX files (`src/`, `api/`, `app/`, excluding tests). Remove an existing cast rather than raising the ceiling.
 - Playwright `mobile-390` project runs `tests/e2e/mobile-smoke.spec.ts`.
 

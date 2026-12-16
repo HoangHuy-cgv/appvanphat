@@ -884,7 +884,7 @@ export function buildTypstDocument(
     `    align(center, text(size: ${typo.footerSize ?? "7.5pt"}, fill: rgb("#737373"))[`,
   );
   parts.push(
-    "      Vạn Phát • baobivanphat.com#if total > 1 [ • Trang #current/#total]",
+    `      ${COMPANY.name} • ${COMPANY.web}#if total > 1 [ • Trang #current/#total]`,
   );
   parts.push("    ])");
   parts.push("  },");

@@ -30,11 +30,16 @@ on:
     - cron: "17 3 * * 1"
   workflow_dispatch:
 
+concurrency:
+  group: tla-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
 jobs:
   tla:
+    if: !(github.event_name == 'pull_request' && github.event.pull_request.draft)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -43,7 +48,14 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      - name: Cache TLC jar
+        id: cache-tlc
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/tla
+          key: tla2tools-v1.8.0
       - name: Fetch TLC jar
+        if: steps.cache-tlc.outputs.cache-hit != 'true'
         run: |
           mkdir -p "$RUNNER_TEMP/tla"
           curl -fsSL -o "$RUNNER_TEMP/tla/tla2tools.jar" \

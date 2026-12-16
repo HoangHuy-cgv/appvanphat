@@ -2,6 +2,7 @@ import { useCallback, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { labelFor } from "../../../../labels/index.ts";
+import { loadPrintProfileOnce } from "./print-model.ts";
 import {
   compilePdfSheet,
   downloadPdfBytes,
@@ -44,6 +45,7 @@ export function usePdfPreview(): UsePdfPreview {
   stateRef.current = state;
 
   const open = useCallback(async (spec: PdfSheetSpec): Promise<void> => {
+    void loadPrintProfileOnce();
     seqRef.current += 1;
     const seq = seqRef.current;
     setState({

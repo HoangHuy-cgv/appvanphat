@@ -1,3 +1,4 @@
+import { COMPANY } from "../../platform/public.ts";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -225,9 +226,7 @@ describe("purchaseOrderPdfSpec", () => {
     expect(typst).toContain("Số đơn mua:");
     expect(typst).toContain("Cơ sở in Thanh Tùng (ANHTUNG)");
     expect(typst).toContain("Địa chỉ giao hàng:");
-    expect(typst).toContain(
-      "336 Đoàn Nguyễn Tuấn, Xã Hưng Long, TP. Hồ Chí Minh",
-    );
+    expect(typst).toContain(COMPANY.address);
     expect(typst).toContain("Thuế GTGT (8%):");
     expect(typst).toContain("TỔNG GIÁ TRỊ ĐƠN MUA:");
     expect(typst).toContain("Năm mươi bốn triệu đồng.");
@@ -235,9 +234,7 @@ describe("purchaseOrderPdfSpec", () => {
     expect(typst).toContain("Giao đúng quy cách, số lượng theo đơn mua.");
     expect(typst).toContain("1.000 kg");
     expect(typst).not.toContain("ĐVT");
-    expect(typst).not.toContain(
-      "336 Đoàn Nguyễn Tuấn, Xã Hưng Long, TP. Hồ Chí Minh).",
-    );
+    expect(typst).not.toContain(`${COMPANY.address}).`);
     expect(typst).not.toContain("VAT (8%):");
     expect(typst).not.toContain("Tổng Cộng Thanh Toán:");
 

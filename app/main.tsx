@@ -15,6 +15,7 @@ import {
   registerScreenPreloader,
   registerRoutePreloader,
   shellShouldRevalidate,
+  loadPrintProfileOnce,
 } from "../src/modules/platform/public.ts";
 
 import "../src/modules/platform/public.css";
@@ -34,6 +35,8 @@ type ScreenModule = {
 const entryLoaders = Object.entries(
   import.meta.glob<ScreenModule>("../src/modules/*/entry.tsx"),
 ).sort(([left], [right]) => left.localeCompare(right));
+
+void loadPrintProfileOnce();
 
 const modules = await Promise.all(entryLoaders.map(([, load]) => load()));
 

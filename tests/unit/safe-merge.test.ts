@@ -42,13 +42,13 @@ else if (args[0] === "api") {
   }]];
   else if (endpoint.includes("/workflows/")) {
     const workflow = endpoint.split("/").at(-2);
-    const selected = { ...run, id: { "check.yml": 42, "evidence.yml": 43, "tla.yml": 44 }[workflow] };
+    const selected = { ...run, id: { "check.yml": 42, "tla.yml": 44 }[workflow] };
     const runs = [selected];
     if (workflow === "check.yml" && scenario === "stale") selected.head_sha = oldSha;
-    if (workflow === "evidence.yml" && scenario === "pending") {
+    if (workflow === "check.yml" && scenario === "pending") {
       runs.push({ ...selected, run_number: 3, status: "in_progress", conclusion: null });
     }
-    if ((workflow === "tla.yml" && scenario !== "tla-green") || (workflow === "evidence.yml" && scenario === "missing")) runs.length = 0;
+    if ((workflow === "tla.yml" && scenario !== "tla-green") || (workflow === "check.yml" && scenario === "missing")) runs.length = 0;
     out = [{ workflow_runs: runs }];
   } else if (endpoint.includes("/jobs?")) {
     let jobs = [job("scope"), job("check"), job("browser_gate"), job("policy", "skipped")];
@@ -59,7 +59,6 @@ else if (args[0] === "api") {
     if (scenario === "browser-green") {
       for (let i = 1; i <= 4; i++) jobs.push(job("browser (" + i + ", 4)"));
     }
-    if (endpoint.includes("/43/")) jobs = [job("evidence")];
     if (endpoint.includes("/44/")) jobs = [job("tla")];
     out = [{ jobs }];
   }
@@ -113,12 +112,12 @@ describe("safe-merge CLI", () => {
   );
 
   it.each([
-    ["missing", "evidence.yml: no run"],
+    ["missing", "check.yml: no run"],
     ["missing-job", "browser_gate: missing"],
     ["missing-shard", "browser (2, 4): missing"],
     ["failed-job", "check is failure"],
     ["skipped-check", "check is skipped"],
-    ["pending", "evidence.yml: in_progress"],
+    ["pending", "check.yml: in_progress"],
     ["stale", "check.yml: no run"],
     ["tla-rename", "tla.yml: no run"],
     ["closed", "not open"],

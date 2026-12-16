@@ -16,6 +16,7 @@ export type Env = {
   DEV_SEED_KEY?: string;
   DEV_AUTH_BYPASS?: string;
   MEDIA_RETENTION_DAYS?: string;
+  PRINT_PROFILE_JSON?: string;
 };
 
 export const MIN_PASSWORD_LENGTH = 8;

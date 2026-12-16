@@ -1,4 +1,5 @@
 import type { ApiRoute } from "./route.ts";
+import { parsePrintProfile } from "./model/print-profile.ts";
 import { jsonResponse } from "./route.ts";
 import { handleAuth } from "./service/auth.ts";
 import { handleClientError } from "./service/client-errors.ts";
@@ -67,6 +68,13 @@ export const routes: ApiRoute[] = [
     path: "/api/auth/*",
     access: "public",
     handler: (c) => handleAuth(c.env, c.req.raw),
+  },
+  {
+    method: "GET",
+    path: "/api/print-profile",
+    access: "authenticated",
+    handler: (c) =>
+      jsonResponse(parsePrintProfile(c.env.PRINT_PROFILE_JSON), 200),
   },
   {
     method: "POST",

@@ -1,19 +1,39 @@
-#!/bin/sh
-if [ "${ALLOW_MAIN_PUSH:-}" = "1" ]; then
+#!/usr/bin/env bash
+set -euo pipefail
+
+zero="0000000000000000000000000000000000000000"
+has_push=0
+blocked=0
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$local_ref" = "refs/heads/main" ] || [ "$remote_ref" = "refs/heads/main" ]; then
+    blocked=1
+  fi
+  if [ -n "$local_sha" ] && [ "$local_sha" != "$zero" ]; then
+    has_push=1
+  fi
+done
+
+if [ "${ALLOW_MAIN_PUSH:-0}" != "1" ] && [ "$blocked" -eq 1 ]; then
+  echo "pre-push: refusing direct push to main. Push a branch and merge a PR." >&2
+  exit 1
+fi
+
+if [ "$has_push" -eq 0 ]; then
   exit 0
 fi
 
-blocked=0
-while read -r local_ref local_sha remote_ref remote_sha; do
-  for field in "$local_ref" "$local_sha" "$remote_ref" "$remote_sha"; do
-    if [ "$field" = "refs/heads/main" ]; then
-      blocked=1
-    fi
-  done
-done
-
-if [ "$blocked" = "1" ]; then
-  echo "pre-push: direct pushes and deletions on refs/heads/main are blocked. Open a pull request instead. Set ALLOW_MAIN_PUSH=1 only for an explicit emergency override." >&2
-  exit 1
+changed_files=""
+if git rev-parse --verify origin/main >/dev/null 2>&1; then
+  changed_files="$(git diff --name-only origin/main...HEAD 2>/dev/null || true)"
+elif git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
+  changed_files="$(git diff --name-only HEAD~1..HEAD 2>/dev/null || true)"
 fi
-exit 0
+
+if [ -n "$changed_files" ] && ! printf '%s\n' "$changed_files" | grep -qvE '^(docs/|.*\.md$)'; then
+  echo "pre-push: docs-only diff detected, running node scripts/check.mjs --docs-only" >&2
+  exec node scripts/check.mjs --docs-only
+fi
+
+echo "pre-push: running pnpm check:fast before push" >&2
+exec pnpm check:fast

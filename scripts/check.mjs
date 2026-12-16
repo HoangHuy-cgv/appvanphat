@@ -12,6 +12,7 @@ export const PARALLEL_LIMIT = 4;
 const steps = [
   { name: "format", command: "pnpm exec prettier --check --cache ." },
   { name: "architecture", command: "node scripts/check-architecture.mjs" },
+  { name: "e2e shards", command: "node scripts/e2e-shards.mjs --check" },
   {
     name: "labels",
     command: "node scripts/gen-labels.mjs --check",
@@ -35,7 +36,7 @@ const steps = [
   { name: "binding types", command: "pnpm exec cf workers types" },
   { name: "typecheck", command: "pnpm exec tsc --noEmit" },
   { name: "lint", command: "pnpm lint" },
-  { name: "dead code", command: "pnpm exec knip" },
+  { name: "dead code", command: "pnpm exec knip --cache" },
   { name: "build", command: "pnpm build" },
   {
     name: "secret scan",

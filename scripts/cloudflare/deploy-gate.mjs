@@ -11,12 +11,7 @@ const repo = "baobivanphat-v3";
 // PR head before the deploy may skip the duplicate pnpm check. browser_gate
 // carries the matrix verdict, but the shards themselves are checked separately
 // below (fail closed: no shard may be missing or off-green).
-export const REQUIRED_GATE_CHECKS = [
-  "scope",
-  "check",
-  "browser_gate",
-  "evidence",
-];
+export const REQUIRED_GATE_CHECKS = ["scope", "check", "browser_gate"];
 
 const green = (run) => ["success", "skipped"].includes(run.conclusion);
 

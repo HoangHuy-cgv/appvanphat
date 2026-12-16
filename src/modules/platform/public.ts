@@ -144,6 +144,7 @@ export {
   COMPANY,
   CONTRACT_TERMS,
   CONTRACT_TERMS_READY_MADE,
+  loadPrintProfileOnce,
   customPayments,
   fmtVND,
   NOTES_CUSTOM,

@@ -1,3 +1,4 @@
+import { BANK } from "../../platform/public.ts";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -601,7 +602,7 @@ describe("orderSheetPdfSpec and domain reconciliation", () => {
     const contractTypst = buildTypstDocument(contractSpec, null);
     expect(contractTypst).toContain("BÊN A (BÊN BÁN)");
     expect(contractTypst).toContain("BÊN B (BÊN MUA)");
-    expect(contractTypst.split("060158384267").length - 1).toBe(1);
+    expect(contractTypst.split(BANK.account).length - 1).toBe(1);
     expect(contractTypst).toContain("justify: true");
     expect(contractTypst).toContain("Tiến độ thanh toán");
     expect(contractTypst).toContain("Tài khoản nhận thanh toán");

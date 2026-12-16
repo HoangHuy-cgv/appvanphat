@@ -14,14 +14,15 @@
     "pr:merge": "node scripts/safe-merge.mjs",
     "labels": "node scripts/gen-labels.mjs",
     "lint": "eslint --cache src app api tests \"scripts/**/*.mjs\"",
-    "knip": "knip",
+    "knip": "knip --cache",
     "db:migrate": "node scripts/db-migrate.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "clean": "node scripts/clean.mjs",
     "test": "vitest run",
     "test:e2e": "node scripts/run-e2e.mjs",
-    "verify:flow": "node scripts/run-e2e.mjs --verify-flow"
+    "verify:flow": "node scripts/run-e2e.mjs --verify-flow",
+    "prepare": "[ -d .git ] && git config core.hooksPath .githooks || true"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "1.7.15",

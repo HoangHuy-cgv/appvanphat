@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  DEFAULT_BANK,
+  DEFAULT_COMPANY,
+  parsePrintProfile,
+} from "../../model/print-profile.ts";
+
+import {
   BANK,
+  COMPANY,
+  hydratePrintProfile,
   CONTRACT_TERMS,
   CONTRACT_TERMS_READY_MADE,
   customPayments,
@@ -89,5 +97,35 @@ describe("print wording blocks", () => {
   it("carries the company bank account in the contract terms", () => {
     expect(CONTRACT_TERMS.join(" ")).toContain(BANK.account);
     expect(CONTRACT_TERMS_READY_MADE.join(" ")).toContain(BANK.account);
+  });
+});
+
+describe("print profile hydration", () => {
+  it("falls back to neutral defaults on missing or invalid JSON", () => {
+    expect(parsePrintProfile(undefined).company).toEqual(DEFAULT_COMPANY);
+    expect(parsePrintProfile("{bad-json").bank).toEqual(DEFAULT_BANK);
+  });
+
+  it("hydrates COMPANY, BANK, and contract terms in place", () => {
+    const custom = parsePrintProfile(
+      JSON.stringify({
+        company: { name: "ACME PACK", web: "acme.example" },
+        bank: {
+          account: "999888777",
+          bank: "TestBank",
+          branch: "HN",
+          owner: "ACME PACK",
+        },
+      }),
+    );
+    hydratePrintProfile(custom);
+    expect(COMPANY.name).toBe("ACME PACK");
+    expect(BANK.account).toBe("999888777");
+    expect(CONTRACT_TERMS.join(" ")).toContain("999888777");
+    expect(CONTRACT_TERMS_READY_MADE.join(" ")).toContain("999888777");
+    hydratePrintProfile({
+      company: { ...DEFAULT_COMPANY },
+      bank: { ...DEFAULT_BANK },
+    });
   });
 });

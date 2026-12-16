@@ -1,3 +1,4 @@
+import { BANK } from "../../platform/public.ts";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -256,7 +257,7 @@ describe("partnerDebtStatementSpec", () => {
       "Đã nhận thêm 3.000.000 đ tiền chuyển khoản chưa phân bổ",
     );
     expect(source).toContain("Tiền thừa cần hoàn khách: 2.000.000 đ");
-    expect(source).toContain("060158384267");
+    expect(source).toContain(BANK.account);
     expect(source.match(/#dc2626/g)).toHaveLength(1);
   });
 

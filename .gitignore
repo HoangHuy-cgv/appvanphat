@@ -24,3 +24,4 @@ scratch/
 
 # TLA+ scratch state dumps from TLC runs (per-skill output, never tracked).
 .agents/skills/*/states/
+.cache/

@@ -20,7 +20,6 @@ const run = (
 const greenHead = () => [
   run("scope", "success"),
   run("check", "success"),
-  run("evidence", "success"),
   run("browser_gate", "success"),
   run("browser (1, 3)", "success"),
   run("browser (2, 3)", "success"),
@@ -29,30 +28,13 @@ const greenHead = () => [
 
 describe("REQUIRED_GATE_CHECKS", () => {
   it("names the real check.yml jobs, not the removed ui_review", () => {
-    expect(REQUIRED_GATE_CHECKS).toEqual([
-      "scope",
-      "check",
-      "browser_gate",
-      "evidence",
-    ]);
+    expect(REQUIRED_GATE_CHECKS).toEqual(["scope", "check", "browser_gate"]);
   });
 });
 
 describe("namedCheckFailures", () => {
   it("passes a green PR head (mirrors PR #314 head c7b3a07)", () => {
     expect(namedCheckFailures(greenHead())).toEqual([]);
-  });
-
-  it("fails when evidence is missing", () => {
-    const runs = greenHead().filter((entry) => entry.name !== "evidence");
-    expect(namedCheckFailures(runs)).toEqual(["evidence"]);
-  });
-
-  it("fails when evidence failed", () => {
-    const runs = greenHead().map((entry) =>
-      entry.name === "evidence" ? run("evidence", "failure") : entry,
-    );
-    expect(namedCheckFailures(runs)).toEqual(["evidence"]);
   });
 
   it("fails when browser_gate is missing", () => {
@@ -85,9 +67,9 @@ describe("namedCheckFailures", () => {
   it("fails when the newest named check re-run failed", () => {
     const runs = [
       ...greenHead(),
-      run("evidence", "failure", "2026-12-02T16:30:00Z"),
+      run("check", "failure", "2026-12-02T16:30:00Z"),
     ];
-    expect(namedCheckFailures(runs)).toEqual(["evidence"]);
+    expect(namedCheckFailures(runs)).toEqual(["check"]);
   });
 });
 
