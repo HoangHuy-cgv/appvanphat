@@ -24,7 +24,7 @@ Marking a PR Ready follows local verification. It starts the main PR checks and 
 
 - **Passed.** The required job completed successfully in the latest matching PR workflow run for that head. For browser coverage, confirm the scoped shards ran before reporting browser tests passed. `browser_gate` also succeeds when the matrix is skipped.
 - **Skipped by scope.** The diff and workflow explain the skip. For example, a skill-only PR uses the docs-only `check` and has no browser matrix or required TLA run. Report the docs-only check as passed only if it ran successfully. Draft skips leave required work outstanding.
-- **Pending or missing.** Queued or running jobs are pending. An absent required run or job, or one available only for a different head or event, leaves verification incomplete. In particular, `tla.yml` can skip a covered Draft PR and does not listen for `ready_for_review`. If its required PR run is missing or still shows the Draft skip once Ready, report the blocker. A subsequent in-scope PR synchronize can trigger it. A scheduled or manually dispatched TLC result is supporting evidence only.
+- **Pending or missing.** Queued or running jobs are pending. An absent required run or job, or one available only for a different head or event, leaves verification incomplete. Marking a covered Draft PR Ready triggers `tla.yml` for the current head. If the required run is missing or the latest matching run still shows the Draft skip, report the blocker. A scheduled or manually dispatched TLC result is supporting evidence only.
 - **Failed.** Report the exact job and conclusion, including cancellation when applicable. A blocked dry run or a gap in required proof leaves merge readiness unverified.
 
 ## 3. Report concise proof
