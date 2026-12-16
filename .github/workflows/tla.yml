@@ -2,6 +2,7 @@ name: tla
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "docs/business/flow.md"
       - "docs/business/money.md"
