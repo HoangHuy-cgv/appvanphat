@@ -1,0 +1,39 @@
+{
+  "$schema": "https://knip.dev/schema.json",
+  "entry": [
+    "app/main.tsx",
+    "api/index.ts",
+    "src/modules/*/routes.ts",
+    "src/modules/*/entry.tsx",
+    "src/modules/*/public.ts",
+    "scripts/check-architecture.mjs",
+    "scripts/check-proof-logs.mjs",
+    "scripts/check-doc-links.mjs",
+    "scripts/check-refusals.mjs",
+    "scripts/control-v3.mjs",
+    "scripts/d1-migrate-production.mjs",
+    "scripts/e2e-port.mjs",
+    "scripts/wt-start.mjs",
+    "scripts/typst-wasm-patch.mjs",
+    "scripts/cloudflare/build-version.mjs",
+    "scripts/cloudflare/d1-bookmark.mjs",
+    "scripts/cloudflare/deploy-gate.mjs",
+    "tests/fixtures/d1-fake-cf.mjs",
+    "cloudflare.config.ts",
+    "scripts/check-secrets.mjs",
+    "scripts/d1-backup-drill.mjs"
+  ],
+  "ignore": ["scripts/**/*.d.mts"],
+  "ignoreExportsUsedInFile": true,
+  "vitest": {
+    "entry": [
+      "src/**/*.test.{ts,tsx}",
+      "api/**/*.test.ts",
+      "tests/unit/**/*.test.ts"
+    ]
+  },
+  "playwright": {
+    "entry": ["tests/e2e/*.spec.ts", "tests/e2e/fixture.ts"]
+  },
+  "ignoreBinaries": ["java"]
+}

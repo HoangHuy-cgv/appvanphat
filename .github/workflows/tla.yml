@@ -1,0 +1,77 @@
+name: tla
+
+on:
+  pull_request:
+    paths:
+      - "docs/business/flow.md"
+      - "docs/business/money.md"
+      - "docs/business/supply.md"
+      - "src/modules/cash/service/vouchers.ts"
+      - "src/modules/money/service/blowing-close.ts"
+      - "src/modules/money/service/refund-credit.ts"
+      - "src/modules/money/service/refunds.ts"
+      - "src/modules/money/service/voucher-draft-update.ts"
+      - "src/modules/money/service/voucher-lifecycle.ts"
+      - "src/modules/money/service/voucher-posted-allocation.ts"
+      - "src/modules/production/service/close.ts"
+      - "src/modules/production/service/orders.ts"
+      - "src/modules/production/service/stages.ts"
+      - "src/modules/sales/model/delivery.ts"
+      - "src/modules/sales/model/order.ts"
+      - "src/modules/sales/service/cancel.ts"
+      - "src/modules/sales/service/deliveries.ts"
+      - "src/modules/supply/service/stock.ts"
+      - "specs/tla/cash-voucher-invariants/**"
+      - "specs/tla/order-production-delivery-invariants/model/**"
+      - "scripts/check-tla-freshness.mjs"
+      - "scripts/tla-model-hashes.json"
+      - "scripts/covered-code-hashes.json"
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: tla-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tla:
+    if: !(github.event_name == 'pull_request' && github.event.pull_request.draft)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Cache TLC jar
+        id: cache-tlc
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/tla
+          key: tla2tools-v1.8.0
+      - name: Fetch TLC jar
+        if: steps.cache-tlc.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/tla"
+          curl -fsSL -o "$RUNNER_TEMP/tla/tla2tools.jar" \
+            https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar
+      - name: Freshness gate and guarded TLC runs
+        env:
+          TLA_JAR: ${{ runner.temp }}/tla/tla2tools.jar
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/tla-transcripts"
+          node scripts/check-tla-freshness.mjs --run-tlc 2>&1 | tee "$RUNNER_TEMP/tla-transcripts/tlc.log"
+      - name: Upload TLC transcripts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tla-tlc-transcripts
+          path: ${{ runner.temp }}/tla-transcripts/
+          if-no-files-found: warn
+          retention-days: 30

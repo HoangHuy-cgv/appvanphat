@@ -1,0 +1,1191 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`print sheet goldens > keeps every sheet table at one hundred percent width 1`] = `
+[
+  [
+    "quotation",
+    {
+      "appendix": undefined,
+      "compactChrome": true,
+      "filename": "BG-2612-001-bao-gia.pdf",
+      "infoBlocks": [
+        {
+          "customerName": "Khách Hàng Kiểm Thử",
+          "intro": "Công ty TNHH SXTM Bao Bì Vạn Phát trân trọng gửi đến Quý khách hàng bảng báo giá bao bì như sau:",
+          "kind": "quotation-intro",
+        },
+      ],
+      "italicNote": "Dùng bao nhiêu màu, tính bấy nhiêu cây trục.",
+      "justifySections": true,
+      "pageSetup": "a4-portrait",
+      "sections": [
+        {
+          "heading": "Ghi chú & Điều khoản thực hiện:",
+          "items": [
+            {
+              "text": "Sản xuất từ đầu: khắc trục in ống đồng theo số màu của file duyệt, ghép màng, chia cuộn, cắt túi.",
+            },
+            {
+              "text": "Khắc trục 05 – 07 ngày làm việc kể từ ngày duyệt file.",
+            },
+            {
+              "text": "Màu in đạt tối thiểu 8/10 so với mẫu duyệt.",
+            },
+            {
+              "text": "Dung sai sản xuất tối đa ±20% (cho phép thiếu hoặc vượt), quyết toán theo số lượng thực xuất.",
+            },
+            {
+              "text": "Giao hàng 17 – 22 ngày làm việc sau khi xong trục và duyệt mẫu (trừ Thứ 7, Chủ nhật, ngày lễ).",
+            },
+            {
+              "text": "Quý khách chịu hoàn toàn trách nhiệm pháp lý về bản quyền thiết kế in ấn.",
+            },
+            {
+              "text": "Nhận hàng trong 05 ngày kể từ thông báo; lưu kho miễn phí 30 ngày, quá hạn Bên bán toàn quyền xử lý, không hoàn cọc.",
+            },
+          ],
+        },
+        {
+          "heading": "Tiến độ & Thông tin thanh toán:",
+          "items": [
+            {
+              "boldPrefix": "Đợt 1 (Đặt cọc):",
+              "text": "Thanh toán 50% tiền hàng (14.580.000 VNĐ) và 100% tiền trục (6.480.000 VNĐ) ngay sau khi duyệt file để làm trục và sản xuất.",
+            },
+            {
+              "boldPrefix": "Đợt 2 (Tất toán):",
+              "text": "Thanh toán phần còn lại (14.580.000 VNĐ) theo Thông báo thanh toán (tính trên số lượng hoàn thành thực tế) trước khi giao hàng.",
+            },
+            {
+              "boldPrefix": "Tài khoản nhận thanh toán:",
+              "secondLinePrefix": "Chủ tài khoản:",
+              "secondLineText": "CÔNG TY MẪU.",
+              "text": "000000000000 – Ngân hàng mẫu Chi nhánh mẫu",
+            },
+          ],
+          "underlineHeading": true,
+        },
+      ],
+      "showLetterhead": true,
+      "showWatermark": true,
+      "signatures": {
+        "gapMm": 28,
+        "items": [
+          {
+            "role": "CÔNG TY BAO BÌ VẠN PHÁT",
+            "sub": "Giám Đốc",
+          },
+        ],
+        "layout": "single-right",
+      },
+      "subtitleSpans": [
+        {
+          "text": "Mã báo giá: ",
+        },
+        {
+          "bold": true,
+          "text": "BG-2612-001",
+        },
+        {
+          "text": "   |   Ngày báo giá: ",
+        },
+        {
+          "bold": true,
+          "text": "06/12/2026",
+        },
+      ],
+      "table": {
+        "columns": [
+          {
+            "align": "center",
+            "header": "STT",
+            "widthPct": 5,
+          },
+          {
+            "align": "left",
+            "header": "Nội Dung & Quy Cách Sản Xuất",
+            "widthPct": 42,
+          },
+          {
+            "align": "center",
+            "header": "ĐVT",
+            "widthPct": 8,
+          },
+          {
+            "align": "right",
+            "header": "Số Lượng
+(Dự Kiến)",
+            "widthPct": 14,
+          },
+          {
+            "align": "right",
+            "header": "Giá
+Chưa VAT",
+            "widthPct": 14,
+          },
+          {
+            "align": "right",
+            "header": "Thành Tiền
+Chưa VAT",
+            "widthPct": 17,
+          },
+        ],
+        "rows": [
+          [
+            "1",
+            {
+              "title": "Túi màng ghép kiểm thử",
+            },
+            "túi",
+            "2.000",
+            "13.500",
+            "27.000.000",
+          ],
+          [
+            "2",
+            {
+              "title": "Trục in ống đồng 3 màu",
+            },
+            "trục",
+            "3",
+            "2.000.000",
+            "6.000.000",
+          ],
+        ],
+        "tfootRows": [
+          {
+            "label": "Tổng Tiền Hàng Chưa VAT:",
+            "value": "33.000.000",
+          },
+          {
+            "label": "Thuế GTGT (8%):",
+            "value": "2.640.000",
+          },
+          {
+            "highlightGrand": true,
+            "label": "Tổng Cộng Thanh Toán:",
+            "value": "35.640.000",
+          },
+        ],
+      },
+      "title": "BẢNG BÁO GIÁ",
+      "typography": {
+        "baseSize": "11pt",
+        "footerSize": "8.5pt",
+        "hintSize": "8.5pt",
+        "leading": "4.5pt",
+        "listSpacing": "7pt",
+        "metaSize": "11pt",
+        "pageMargin": "(top: 12mm, right: 15mm, bottom: 12mm, left: 25mm)",
+        "spacing": "7pt",
+        "tableCellInset": "(x: 6pt, y: 4pt)",
+        "tableSize": "10pt",
+        "titleSize": "16pt",
+      },
+      "wordsLine": {
+        "text": "Ba mươi lăm triệu sáu trăm bốn mươi nghìn đồng.",
+      },
+    },
+  ],
+  [
+    "order",
+    {
+      "appendix": undefined,
+      "compactChrome": true,
+      "filename": "DH-2612-001-don-dat-hang.pdf",
+      "infoBlocks": [
+        {
+          "kind": "grid-4",
+          "rows": [
+            {
+              "label": "Khách hàng:",
+              "span": true,
+              "value": "Khách Hàng Kiểm Thử",
+            },
+            {
+              "label": "Mã số thuế:",
+              "label2": "Điện thoại:",
+              "value": "0312345678",
+              "value2": "0901234567",
+            },
+            {
+              "label": "Địa chỉ nhận hàng:",
+              "span": true,
+              "value": "123 Xa Lộ Hà Nội, TP.HCM",
+            },
+          ],
+        },
+      ],
+      "justifySections": true,
+      "pageSetup": "a4-portrait",
+      "productAppendices": undefined,
+      "sections": [
+        {
+          "heading": "Tiến độ thanh toán & Điều khoản thực hiện",
+          "items": [
+            {
+              "boldPrefix": "Đợt 1 (Đặt cọc):",
+              "text": "50% tiền hàng + 100% tiền trục in ngay khi duyệt file thiết kế.",
+            },
+            {
+              "boldPrefix": "Đợt 2 (Tất toán):",
+              "text": "Phần còn lại theo Thông báo thanh toán (tính trên số lượng hoàn thành thực tế) trước khi giao hàng.",
+            },
+            {
+              "boldPrefix": "Tài khoản nhận thanh toán:",
+              "secondLinePrefix": "Chủ tài khoản:",
+              "secondLineText": "CÔNG TY MẪU.",
+              "text": "000000000000 – Ngân hàng mẫu Chi nhánh mẫu",
+            },
+            {
+              "boldPrefix": "Dung sai sản xuất:",
+              "text": "Dung sai tối đa ±20% (cho phép thiếu hoặc vượt), quyết toán theo số lượng thực xuất.",
+            },
+            {
+              "boldPrefix": "Thời gian giao hàng:",
+              "text": "17 – 22 ngày làm việc sau khi xong trục và duyệt mẫu (trừ Thứ 7, Chủ nhật, ngày lễ).",
+            },
+            {
+              "boldPrefix": "Bản quyền thương hiệu:",
+              "text": "Khách hàng chịu hoàn toàn trách nhiệm pháp lý về nhãn hiệu và nội dung in ấn.",
+            },
+          ],
+          "uppercaseHeading": true,
+        },
+      ],
+      "showLetterhead": true,
+      "showWatermark": true,
+      "signatures": {
+        "gapMm": 28,
+        "items": [
+          {
+            "hint": "(Ký, ghi rõ họ tên và đóng dấu)",
+            "role": "ĐẠI DIỆN VẠN PHÁT",
+          },
+          {
+            "hint": "(Ký, ghi rõ họ tên và đóng dấu)",
+            "role": "ĐẠI DIỆN KHÁCH HÀNG",
+          },
+        ],
+        "layout": "columns",
+      },
+      "subtitleSpans": [
+        {
+          "text": "Số: ",
+        },
+        {
+          "bold": true,
+          "text": "DH-2612-001",
+        },
+        {
+          "text": "   •   Ngày đặt: ",
+        },
+        {
+          "bold": true,
+          "text": "06/12/2026",
+        },
+      ],
+      "table": {
+        "columns": [
+          {
+            "align": "center",
+            "header": "STT",
+            "widthPct": 4,
+          },
+          {
+            "align": "left",
+            "header": "Tên hàng & Quy cách kỹ thuật",
+            "widthPct": 46,
+          },
+          {
+            "align": "center",
+            "header": "ĐVT",
+            "widthPct": 8,
+          },
+          {
+            "align": "right",
+            "header": "Số lượng",
+            "widthPct": 12,
+          },
+          {
+            "align": "right",
+            "header": "Đơn giá (VNĐ)",
+            "widthPct": 14,
+          },
+          {
+            "align": "right",
+            "header": "Thành tiền (VNĐ)",
+            "widthPct": 16,
+          },
+        ],
+        "headerFill": "#f0f4f8",
+        "rows": [
+          [
+            "1",
+            {
+              "title": "Túi màng ghép kiểm thử",
+            },
+            "túi",
+            "2.000",
+            "13.500",
+            "27.000.000",
+          ],
+          [
+            "2",
+            {
+              "title": "Trục in ống đồng 3 màu",
+            },
+            "trục",
+            "3",
+            "2.000.000",
+            "6.000.000",
+          ],
+        ],
+        "tfootRows": [
+          {
+            "label": "Tổng Tiền Hàng Chưa VAT:",
+            "value": "33.000.000",
+          },
+          {
+            "label": "Thuế GTGT (8%):",
+            "value": "2.640.000",
+          },
+          {
+            "label": "TỔNG CỘNG THANH TOÁN:",
+            "value": "35.640.000",
+          },
+        ],
+      },
+      "title": "ĐƠN ĐẶT HÀNG",
+      "typography": {
+        "baseSize": "11pt",
+        "footerSize": "8.5pt",
+        "hintSize": "8.5pt",
+        "leading": "4.5pt",
+        "listSpacing": "7pt",
+        "metaSize": "11pt",
+        "pageMargin": "(top: 12mm, right: 15mm, bottom: 12mm, left: 25mm)",
+        "spacing": "7pt",
+        "tableCellInset": "(x: 6pt, y: 4pt)",
+        "tableSize": "10pt",
+        "titleSize": "16pt",
+      },
+      "wordsLine": {
+        "boxed": true,
+        "label": "Bằng chữ:",
+        "text": "Ba mươi lăm triệu sáu trăm bốn mươi nghìn đồng.",
+      },
+    },
+  ],
+  [
+    "contract",
+    {
+      "appendix": undefined,
+      "compactChrome": true,
+      "filename": "DH-2612-001-hop-dong-mua-ban.pdf",
+      "infoBlocks": [
+        {
+          "kind": "parties-stacked",
+          "leftLines": [
+            {
+              "label": "Đơn vị:",
+              "value": "CÔNG TY MẪU",
+            },
+            {
+              "label": "Mã số thuế:",
+              "value": "0000000000 | Hotline: 0900 000 000",
+            },
+            {
+              "label": "Nhà máy:",
+              "value": "Địa chỉ xưởng mẫu",
+            },
+            {
+              "label": "Đại diện:",
+              "value": "Người đại diện – Giám đốc",
+            },
+          ],
+          "leftTitle": "BÊN A (BÊN BÁN)",
+          "rightLines": [
+            {
+              "label": "Đơn vị:",
+              "value": "KHÁCH HÀNG KIỂM THỬ",
+            },
+            {
+              "label": "Mã số thuế:",
+              "value": "0312345678 | Điện thoại: 0901234567",
+            },
+            {
+              "label": "Địa chỉ:",
+              "value": "123 Xa Lộ Hà Nội, TP.HCM",
+            },
+            {
+              "label": "Đại diện:",
+              "value": "Giám Đốc hoặc Người Đại Diện Hợp Pháp",
+            },
+          ],
+          "rightTitle": "BÊN B (BÊN MUA)",
+        },
+      ],
+      "justifySections": true,
+      "pageSetup": "a4-portrait",
+      "productAppendices": undefined,
+      "sections": [
+        {
+          "heading": "Điều khoản thực hiện hợp đồng",
+          "items": [
+            {
+              "boldPrefix": "Tiêu chuẩn & Dung sai:",
+              "text": "Hàng mới 100%, màu in đạt tối thiểu 8/10 so với mẫu duyệt. Dung sai sản xuất tối đa ±20% (cho phép thiếu hoặc vượt), quyết toán theo số lượng thực xuất.",
+            },
+            {
+              "boldPrefix": "Thời gian & Giao nhận:",
+              "text": "Khắc trục 05 – 07 ngày làm việc; sản xuất và giao tại địa chỉ Bên B đăng ký trong 17 – 22 ngày làm việc sau khi xong trục và duyệt mẫu (trừ Thứ 7, Chủ nhật, ngày lễ).",
+            },
+            {
+              "boldPrefix": "Tiến độ thanh toán:",
+              "text": "Đợt 1 cọc 50% tiền hàng và 100% tiền trục khi ký hợp đồng, duyệt file in; Đợt 2 tất toán phần còn lại theo Thông báo thanh toán (tính trên số lượng hoàn thành thực tế) trước khi giao hàng.",
+            },
+            {
+              "boldPrefix": "Tài khoản nhận thanh toán:",
+              "text": "000000000000 – Ngân hàng mẫu Chi nhánh mẫu; Chủ tài khoản: CÔNG TY MẪU.",
+            },
+            {
+              "boldPrefix": "Bản quyền & Hiệu lực:",
+              "text": "Bên B chịu hoàn toàn trách nhiệm pháp lý về nhãn hiệu và bản quyền thiết kế in ấn. Hợp đồng lập thành 02 bản có giá trị như nhau, hiệu lực từ ngày ký.",
+            },
+          ],
+          "uppercaseHeading": true,
+        },
+      ],
+      "showLetterhead": true,
+      "showWatermark": true,
+      "signatures": {
+        "gapMm": 28,
+        "items": [
+          {
+            "hint": "(Ký, ghi rõ họ tên và đóng dấu)",
+            "role": "ĐẠI DIỆN BÊN A",
+          },
+          {
+            "hint": "(Ký, ghi rõ họ tên và đóng dấu)",
+            "role": "ĐẠI DIỆN BÊN B",
+          },
+        ],
+        "layout": "columns",
+      },
+      "subtitleSpans": [
+        {
+          "text": "Số hợp đồng: ",
+        },
+        {
+          "bold": true,
+          "text": "HĐ-DH-2612-001",
+        },
+        {
+          "text": "   •   Ngày lập: ",
+        },
+        {
+          "bold": true,
+          "text": "06/12/2026",
+        },
+      ],
+      "table": {
+        "columns": [
+          {
+            "align": "center",
+            "header": "STT",
+            "widthPct": 4,
+          },
+          {
+            "align": "left",
+            "header": "Tên hàng & Quy cách kỹ thuật",
+            "widthPct": 46,
+          },
+          {
+            "align": "center",
+            "header": "ĐVT",
+            "widthPct": 8,
+          },
+          {
+            "align": "right",
+            "header": "Số lượng",
+            "widthPct": 12,
+          },
+          {
+            "align": "right",
+            "header": "Đơn giá (VNĐ)",
+            "widthPct": 14,
+          },
+          {
+            "align": "right",
+            "header": "Thành tiền (VNĐ)",
+            "widthPct": 16,
+          },
+        ],
+        "headerFill": "#f0f4f8",
+        "rows": [
+          [
+            "1",
+            {
+              "title": "Túi màng ghép kiểm thử",
+            },
+            "túi",
+            "2.000",
+            "13.500",
+            "27.000.000",
+          ],
+          [
+            "2",
+            {
+              "title": "Trục in ống đồng 3 màu",
+            },
+            "trục",
+            "3",
+            "2.000.000",
+            "6.000.000",
+          ],
+        ],
+        "tfootRows": [
+          {
+            "label": "Tổng Tiền Hàng Chưa VAT:",
+            "value": "33.000.000",
+          },
+          {
+            "label": "Thuế GTGT (8%):",
+            "value": "2.640.000",
+          },
+          {
+            "label": "TỔNG GIÁ TRỊ HỢP ĐỒNG:",
+            "value": "35.640.000",
+          },
+        ],
+      },
+      "title": "HỢP ĐỒNG MUA BÁN",
+      "typography": {
+        "baseSize": "11pt",
+        "footerSize": "8.5pt",
+        "hintSize": "8.5pt",
+        "leading": "4.5pt",
+        "listSpacing": "7pt",
+        "metaSize": "11pt",
+        "pageMargin": "(top: 12mm, right: 15mm, bottom: 12mm, left: 25mm)",
+        "spacing": "7pt",
+        "tableCellInset": "(x: 6pt, y: 4pt)",
+        "tableSize": "10pt",
+        "titleSize": "16pt",
+      },
+      "wordsLine": {
+        "boxed": true,
+        "label": "Bằng chữ:",
+        "text": "Ba mươi lăm triệu sáu trăm bốn mươi nghìn đồng.",
+      },
+    },
+  ],
+  [
+    "production",
+    {
+      "filename": "DH-2612-001-lenh-san-xuat.pdf",
+      "pageSetup": "a4-portrait",
+      "sections": [
+        {
+          "heading": "Ghi chú sản xuất:",
+          "items": [
+            {
+              "text": "Giao đúng tiến độ",
+            },
+          ],
+        },
+      ],
+      "showLetterhead": true,
+      "showWatermark": true,
+      "signatures": {
+        "items": [
+          {
+            "hint": "(Ký, ghi rõ họ tên & đóng dấu)",
+            "role": "QUẢN LÝ XƯỞNG",
+          },
+          {
+            "hint": "(Ký, ghi rõ họ tên & đóng dấu)",
+            "role": "TRƯỞNG CA / THỢ VẬN HÀNH",
+          },
+        ],
+        "layout": "columns",
+      },
+      "subtitleSpans": [
+        {
+          "text": "Mã đơn hàng: ",
+        },
+        {
+          "bold": true,
+          "text": "DH-2612-001",
+        },
+        {
+          "text": "   |   Ngày lập: ",
+        },
+        {
+          "bold": true,
+          "text": "06/12/2026",
+        },
+      ],
+      "table": {
+        "columns": [
+          {
+            "align": "center",
+            "header": "STT",
+            "widthPct": 5,
+          },
+          {
+            "align": "left",
+            "header": "Nội Dung & Quy Cách Sản Xuất",
+            "widthPct": 42,
+          },
+          {
+            "align": "center",
+            "header": "ĐVT",
+            "widthPct": 8,
+          },
+          {
+            "align": "right",
+            "header": "Số Lượng
+(Dự Kiến)",
+            "widthPct": 14,
+          },
+          {
+            "align": "right",
+            "header": "Giá
+Chưa VAT",
+            "widthPct": 14,
+          },
+          {
+            "align": "right",
+            "header": "Thành Tiền
+Chưa VAT",
+            "widthPct": 17,
+          },
+        ],
+        "rows": [
+          [
+            "1",
+            {
+              "title": "Túi màng ghép kiểm thử",
+            },
+            "túi",
+            "2.000",
+            "13.500",
+            "27.000.000",
+          ],
+          [
+            "2",
+            {
+              "title": "Trục in ống đồng 3 màu",
+            },
+            "trục",
+            "3",
+            "2.000.000",
+            "6.000.000",
+          ],
+        ],
+        "tfootRows": [
+          {
+            "label": "Tổng Tiền Hàng Chưa VAT:",
+            "value": "33.000.000",
+          },
+          {
+            "label": "Thuế GTGT (8%):",
+            "value": "2.640.000",
+          },
+          {
+            "highlightGrand": true,
+            "label": "Tổng Cộng Thanh Toán:",
+            "value": "35.640.000",
+          },
+        ],
+      },
+      "title": "LỆNH SẢN XUẤT",
+      "wordsLine": {
+        "text": "Ba mươi lăm triệu sáu trăm bốn mươi nghìn đồng.",
+      },
+      "workshopSteps": {
+        "heading": "Công đoạn xưởng:",
+        "steps": [
+          "Ghép",
+          "Chia cuộn",
+          "Cắt",
+          "Phụ kiện",
+        ],
+      },
+    },
+  ],
+  [
+    "payment_request",
+    {
+      "bankBox": {
+        "heading": "Thông tin chuyển khoản:",
+        "lines": [
+          {
+            "label": "Tài khoản nhận thanh toán:",
+            "value": "000000000000 – Ngân hàng mẫu (Chi nhánh mẫu)",
+          },
+          {
+            "label": "Chủ tài khoản:",
+            "value": "CÔNG TY MẪU.",
+          },
+        ],
+      },
+      "compactChrome": true,
+      "filename": "DH-2612-001-thong-bao-thanh-toan.pdf",
+      "infoBlocks": [
+        {
+          "kind": "kv",
+          "rows": [
+            {
+              "boldValue": true,
+              "label": "Bên mua:",
+              "value": "Khách Hàng Kiểm Thử",
+            },
+            {
+              "boldValue": true,
+              "label": "Mã đơn hàng:",
+              "value": "DH-2612-001",
+            },
+          ],
+        },
+      ],
+      "justifySections": true,
+      "pageSetup": "a4-portrait",
+      "showLetterhead": true,
+      "showWatermark": true,
+      "signatures": {
+        "gapMm": 28,
+        "items": [
+          {
+            "hint": "(Ký, ghi rõ họ tên và đóng dấu)",
+            "role": "KẾ TOÁN THANH TOÁN",
+          },
+          {
+            "hint": "(Ký, ghi rõ họ tên và đóng dấu)",
+            "role": "ĐẠI DIỆN KHÁCH HÀNG",
+          },
+        ],
+        "layout": "columns",
+      },
+      "subtitleSpans": [
+        {
+          "text": "Mã đơn hàng: ",
+        },
+        {
+          "bold": true,
+          "text": "DH-2612-001",
+        },
+        {
+          "text": "   |   Ngày lập: ",
+        },
+        {
+          "bold": true,
+          "text": "06/12/2026",
+        },
+      ],
+      "table": {
+        "columns": [
+          {
+            "align": "center",
+            "header": "STT",
+            "widthPct": 5,
+          },
+          {
+            "align": "left",
+            "header": "Nội Dung & Quy Cách Sản Xuất",
+            "widthPct": 45,
+          },
+          {
+            "align": "right",
+            "header": "Số lượng",
+            "widthPct": 16,
+          },
+          {
+            "align": "right",
+            "header": "Đơn giá (VNĐ)",
+            "widthPct": 16,
+          },
+          {
+            "align": "right",
+            "header": "Thành tiền (VNĐ)",
+            "widthPct": 18,
+          },
+        ],
+        "rows": [
+          [
+            "1",
+            {
+              "title": "Túi màng ghép kiểm thử",
+            },
+            "2.100 túi",
+            "13.500",
+            "27.000.000",
+          ],
+          [
+            "2",
+            {
+              "title": "Trục in ống đồng 3 màu",
+            },
+            "3 trục",
+            "2.000.000",
+            "6.000.000",
+          ],
+        ],
+        "tfootRows": [
+          {
+            "label": "Giá trị hàng thực tế:",
+            "plain": true,
+            "value": "33.000.000",
+          },
+          {
+            "label": "Thuế GTGT (8%):",
+            "plain": true,
+            "value": "4.098.000",
+          },
+          {
+            "label": "Tổng cộng sau thuế:",
+            "plain": true,
+            "value": "37.098.000",
+          },
+          {
+            "label": "Đã thanh toán / đặt cọc:",
+            "plain": true,
+            "value": "20.000.000",
+          },
+          {
+            "highlightGrand": true,
+            "label": "SỐ TIỀN CẦN THANH TOÁN:",
+            "value": "17.098.000",
+          },
+        ],
+      },
+      "title": "THÔNG BÁO THANH TOÁN",
+      "typography": {
+        "baseSize": "11pt",
+        "footerSize": "8.5pt",
+        "hintSize": "8.5pt",
+        "leading": "4.5pt",
+        "listSpacing": "7pt",
+        "metaSize": "11pt",
+        "pageMargin": "(top: 12mm, right: 15mm, bottom: 12mm, left: 25mm)",
+        "spacing": "7pt",
+        "tableCellInset": "(x: 6pt, y: 4pt)",
+        "tableSize": "10pt",
+        "titleSize": "16pt",
+      },
+      "wordsLine": {
+        "boxed": true,
+        "label": "Bằng chữ:",
+        "text": "Mười bảy triệu không trăm chín mươi tám nghìn đồng.",
+      },
+    },
+  ],
+  [
+    "delivery",
+    {
+      "compactChrome": true,
+      "filename": "PX-2612-001-phieu-xuat-kho.pdf",
+      "infoBlocks": [
+        {
+          "kind": "kv",
+          "rows": [
+            {
+              "boldValue": true,
+              "label": "Khách hàng:",
+              "value": "KHÁCH HÀNG KIỂM THỬ",
+            },
+            {
+              "boldValue": true,
+              "label": "Kho xuất hàng:",
+              "value": "Địa chỉ xưởng mẫu",
+            },
+          ],
+        },
+      ],
+      "justifySections": true,
+      "pageSetup": "a5-landscape",
+      "showLetterhead": false,
+      "showWatermark": true,
+      "signatures": {
+        "gapMm": 12,
+        "items": [
+          {
+            "hint": "(Ký, ghi rõ họ tên)",
+            "role": "NGƯỜI LẬP BIỂU",
+          },
+          {
+            "hint": "(Ký xác nhận xuất)",
+            "role": "THỦ KHO XUẤT",
+          },
+          {
+            "hint": "(Ký xác nhận nhận)",
+            "role": "NGƯỜI GIAO HÀNG",
+          },
+          {
+            "hint": "(Ký, ghi rõ họ tên)",
+            "role": "KHÁCH HÀNG NHẬN",
+          },
+        ],
+        "layout": "columns",
+      },
+      "subtitleSpans": [
+        {
+          "text": "Số phiếu: ",
+        },
+        {
+          "bold": true,
+          "text": "PX-2612-001",
+        },
+        {
+          "text": "   •   Ngày xuất: ",
+        },
+        {
+          "bold": true,
+          "text": "06/12/2026",
+        },
+        {
+          "text": "   •   Theo đơn hàng: ",
+        },
+        {
+          "bold": true,
+          "text": "DH-2612-001",
+        },
+      ],
+      "table": {
+        "columns": [
+          {
+            "align": "center",
+            "header": "STT",
+            "widthPct": 6,
+          },
+          {
+            "align": "left",
+            "header": "Tên hàng hóa & Quy cách bao bì",
+            "widthPct": 58,
+          },
+          {
+            "align": "center",
+            "header": "ĐVT",
+            "widthPct": 12,
+          },
+          {
+            "align": "right",
+            "header": "Số lượng thực xuất",
+            "widthPct": 24,
+          },
+        ],
+        "headerFill": "#f0f4f8",
+        "rows": [
+          [
+            "1",
+            {
+              "title": "Túi màng ghép kiểm thử",
+            },
+            "cái",
+            "2.100",
+          ],
+        ],
+      },
+      "title": "PHIẾU XUẤT KHO",
+      "typography": {
+        "baseSize": "9.5pt",
+        "footerSize": "8pt",
+        "hintSize": "8pt",
+        "leading": "4.5pt",
+        "listSpacing": "6pt",
+        "metaSize": "9.5pt",
+        "spacing": "6pt",
+        "tableSize": "9pt",
+        "titleSize": "13.5pt",
+      },
+    },
+  ],
+]
+`;
+
+exports[`print sheet goldens > keeps quotation totals anchored to the goods plus tool grand 1`] = `
+{
+  "appendix": undefined,
+  "compactChrome": true,
+  "filename": "BG-2612-001-bao-gia.pdf",
+  "infoBlocks": [
+    {
+      "customerName": "Khách Hàng Kiểm Thử",
+      "intro": "Công ty TNHH SXTM Bao Bì Vạn Phát trân trọng gửi đến Quý khách hàng bảng báo giá bao bì như sau:",
+      "kind": "quotation-intro",
+    },
+  ],
+  "italicNote": "Dùng bao nhiêu màu, tính bấy nhiêu cây trục.",
+  "justifySections": true,
+  "pageSetup": "a4-portrait",
+  "sections": [
+    {
+      "heading": "Ghi chú & Điều khoản thực hiện:",
+      "items": [
+        {
+          "text": "Sản xuất từ đầu: khắc trục in ống đồng theo số màu của file duyệt, ghép màng, chia cuộn, cắt túi.",
+        },
+        {
+          "text": "Khắc trục 05 – 07 ngày làm việc kể từ ngày duyệt file.",
+        },
+        {
+          "text": "Màu in đạt tối thiểu 8/10 so với mẫu duyệt.",
+        },
+        {
+          "text": "Dung sai sản xuất tối đa ±20% (cho phép thiếu hoặc vượt), quyết toán theo số lượng thực xuất.",
+        },
+        {
+          "text": "Giao hàng 17 – 22 ngày làm việc sau khi xong trục và duyệt mẫu (trừ Thứ 7, Chủ nhật, ngày lễ).",
+        },
+        {
+          "text": "Quý khách chịu hoàn toàn trách nhiệm pháp lý về bản quyền thiết kế in ấn.",
+        },
+        {
+          "text": "Nhận hàng trong 05 ngày kể từ thông báo; lưu kho miễn phí 30 ngày, quá hạn Bên bán toàn quyền xử lý, không hoàn cọc.",
+        },
+      ],
+    },
+    {
+      "heading": "Tiến độ & Thông tin thanh toán:",
+      "items": [
+        {
+          "boldPrefix": "Đợt 1 (Đặt cọc):",
+          "text": "Thanh toán 50% tiền hàng (14.580.000 VNĐ) và 100% tiền trục (6.480.000 VNĐ) ngay sau khi duyệt file để làm trục và sản xuất.",
+        },
+        {
+          "boldPrefix": "Đợt 2 (Tất toán):",
+          "text": "Thanh toán phần còn lại (14.580.000 VNĐ) theo Thông báo thanh toán (tính trên số lượng hoàn thành thực tế) trước khi giao hàng.",
+        },
+        {
+          "boldPrefix": "Tài khoản nhận thanh toán:",
+          "secondLinePrefix": "Chủ tài khoản:",
+          "secondLineText": "CÔNG TY MẪU.",
+          "text": "000000000000 – Ngân hàng mẫu Chi nhánh mẫu",
+        },
+      ],
+      "underlineHeading": true,
+    },
+  ],
+  "showLetterhead": true,
+  "showWatermark": true,
+  "signatures": {
+    "gapMm": 28,
+    "items": [
+      {
+        "role": "CÔNG TY BAO BÌ VẠN PHÁT",
+        "sub": "Giám Đốc",
+      },
+    ],
+    "layout": "single-right",
+  },
+  "subtitleSpans": [
+    {
+      "text": "Mã báo giá: ",
+    },
+    {
+      "bold": true,
+      "text": "BG-2612-001",
+    },
+    {
+      "text": "   |   Ngày báo giá: ",
+    },
+    {
+      "bold": true,
+      "text": "06/12/2026",
+    },
+  ],
+  "table": {
+    "columns": [
+      {
+        "align": "center",
+        "header": "STT",
+        "widthPct": 5,
+      },
+      {
+        "align": "left",
+        "header": "Nội Dung & Quy Cách Sản Xuất",
+        "widthPct": 42,
+      },
+      {
+        "align": "center",
+        "header": "ĐVT",
+        "widthPct": 8,
+      },
+      {
+        "align": "right",
+        "header": "Số Lượng
+(Dự Kiến)",
+        "widthPct": 14,
+      },
+      {
+        "align": "right",
+        "header": "Giá
+Chưa VAT",
+        "widthPct": 14,
+      },
+      {
+        "align": "right",
+        "header": "Thành Tiền
+Chưa VAT",
+        "widthPct": 17,
+      },
+    ],
+    "rows": [
+      [
+        "1",
+        {
+          "title": "Túi màng ghép kiểm thử",
+        },
+        "túi",
+        "2.000",
+        "13.500",
+        "27.000.000",
+      ],
+      [
+        "2",
+        {
+          "title": "Trục in ống đồng 3 màu",
+        },
+        "trục",
+        "3",
+        "2.000.000",
+        "6.000.000",
+      ],
+    ],
+    "tfootRows": [
+      {
+        "label": "Tổng Tiền Hàng Chưa VAT:",
+        "value": "33.000.000",
+      },
+      {
+        "label": "Thuế GTGT (8%):",
+        "value": "2.640.000",
+      },
+      {
+        "highlightGrand": true,
+        "label": "Tổng Cộng Thanh Toán:",
+        "value": "35.640.000",
+      },
+    ],
+  },
+  "title": "BẢNG BÁO GIÁ",
+  "typography": {
+    "baseSize": "11pt",
+    "footerSize": "8.5pt",
+    "hintSize": "8.5pt",
+    "leading": "4.5pt",
+    "listSpacing": "7pt",
+    "metaSize": "11pt",
+    "pageMargin": "(top: 12mm, right: 15mm, bottom: 12mm, left: 25mm)",
+    "spacing": "7pt",
+    "tableCellInset": "(x: 6pt, y: 4pt)",
+    "tableSize": "10pt",
+    "titleSize": "16pt",
+  },
+  "wordsLine": {
+    "text": "Ba mươi lăm triệu sáu trăm bốn mươi nghìn đồng.",
+  },
+}
+`;

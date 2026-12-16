@@ -1,0 +1,20 @@
+{
+  "docs/business/flow.md": "cb5d3a5ce4f1bf67",
+  "docs/business/money.md": "4379405247c72409",
+  "docs/business/supply.md": "c5d83544bbac2e13",
+  "src/modules/cash/service/vouchers.ts": "d07a8d5a91bdf80a",
+  "src/modules/money/service/blowing-close.ts": "2bcfa563be231ae8",
+  "src/modules/money/service/refund-credit.ts": "f628c9004ee7ed4d",
+  "src/modules/money/service/refunds.ts": "dd7f9c2562f6141e",
+  "src/modules/money/service/voucher-draft-update.ts": "e9e9df57a45f37df",
+  "src/modules/money/service/voucher-lifecycle.ts": "8c38361d2c1d58a7",
+  "src/modules/money/service/voucher-posted-allocation.ts": "ab3499007407367c",
+  "src/modules/production/service/close.ts": "00605c954c305bcc",
+  "src/modules/production/service/orders.ts": "1b5825075246b7ba",
+  "src/modules/production/service/stages.ts": "fe3b05368cd27548",
+  "src/modules/sales/model/delivery.ts": "590408f4174ffe9e",
+  "src/modules/sales/model/order.ts": "05b0d34bc379f03b",
+  "src/modules/sales/service/cancel.ts": "88535e654adfef81",
+  "src/modules/sales/service/deliveries.ts": "751251d36f401675",
+  "src/modules/supply/service/stock.ts": "23d25271ebe1585b"
+}

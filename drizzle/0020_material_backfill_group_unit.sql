@@ -1,0 +1,9 @@
+UPDATE `material` SET `material_group` = 'film', `material_unit` = 'meter' WHERE `code` IN ('NVL-00001', 'NVL-00002', 'NVL-00003', 'NVL-00004', 'NVL-00005', 'NVL-00006', 'NVL-00007', 'NVL-00008', 'NVL-00009', 'NVL-00010', 'NVL-00011', 'NVL-00012', 'NVL-00013', 'NVL-00014', 'NVL-00015', 'NVL-00016', 'NVL-00017', 'NVL-00018', 'NVL-00019', 'NVL-00020', 'NVL-00021', 'NVL-00022', 'NVL-00023', 'NVL-00024', 'NVL-00025', 'NVL-00026', 'NVL-00027', 'NVL-00028', 'NVL-00029', 'NVL-00030', 'NVL-00031', 'NVL-00032', 'NVL-00033', 'NVL-00034', 'NVL-00035', 'NVL-00036', 'NVL-00037', 'NVL-00038', 'NVL-00039', 'NVL-00040', 'NVL-00041', 'NVL-00042', 'NVL-00043', 'NVL-00044', 'NVL-00045', 'NVL-00046', 'NVL-00047', 'NVL-00048', 'NVL-00049', 'NVL-00050', 'NVL-00051', 'NVL-00052', 'NVL-00053', 'NVL-00062', 'NVL-00068', 'NVL-00069', 'NVL-00070', 'NVL-00071', 'NVL-00072', 'NVL-00073', 'NVL-00074', 'NVL-00075', 'NVL-00076', 'NVL-00077') AND `material_group` IS NULL AND `material_unit` IS NULL;
+--> statement-breakpoint
+UPDATE `material` SET `material_group` = 'chemical', `material_unit` = 'kg' WHERE `code` IN ('NVL-00054', 'NVL-00055', 'NVL-00056', 'NVL-00057', 'NVL-00058') AND `material_group` IS NULL AND `material_unit` IS NULL;
+--> statement-breakpoint
+UPDATE `material` SET `material_group` = 'accessory', `material_unit` = 'piece' WHERE `code` IN ('NVL-00059', 'NVL-00060', 'NVL-00061') AND `material_group` IS NULL AND `material_unit` IS NULL;
+--> statement-breakpoint
+UPDATE `material` SET `material_group` = 'packaging', `material_unit` = 'piece' WHERE `code` IN ('NVL-00063', 'NVL-00064', 'NVL-00065') AND `material_group` IS NULL AND `material_unit` IS NULL;
+--> statement-breakpoint
+UPDATE `material` SET `material_group` = 'scrap', `material_unit` = 'kg' WHERE `code` IN ('NVL-00066', 'NVL-00067', 'NVL-00078') AND `material_group` IS NULL AND `material_unit` IS NULL;

@@ -1,0 +1,27 @@
+node_modules/
+.opencode/
+.cloudflare/
+.wrangler/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.*
+.import.env
+test-results/
+playwright-report/
+dev.log
+public/version.json
+
+# Working trails: plans, decision logs, verification output.
+.audit/
+
+# Scratch captures: local screenshots and shooting rigs, never tracked.
+scratch/
+
+# Local lint/format caches from `pnpm lint` and prettier --check --cache.
+.eslintcache
+
+# TLA+ scratch state dumps from TLC runs (per-skill output, never tracked).
+.agents/skills/*/states/
+.cache/

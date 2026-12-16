@@ -1,0 +1,5 @@
+BETTER_AUTH_SECRET=
+DEV_SEED_KEY=
+# Local dev only: POST /api/dev/session additionally requires DEV_AUTH_BYPASS=1
+# (bound by `cf dev`) and this same DEV_SEED_KEY presented as the x-seed-key
+# header; only seeded dev phones (0901000002-0901000005) can be opened.

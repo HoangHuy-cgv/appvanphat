@@ -1,0 +1,299 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+  checks: read
+  actions: read
+
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event.action == 'synchronize' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    needs: [scope]
+    if: >-
+      !cancelled() &&
+      !(github.event_name == 'pull_request' && github.event.pull_request.draft) &&
+      (needs.scope.result != 'success' || needs.scope.outputs.verify != 'false')
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Refuse fork PRs
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
+        run: echo "fork PRs do not run here" && exit 1
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+      - uses: ./.github/actions/setup-node-pnpm
+      - run: pnpm install --frozen-lockfile
+      - if: needs.scope.outputs.docs-only == 'true'
+        run: node scripts/check.mjs --docs-only
+      - if: needs.scope.outputs.docs-only != 'true'
+        run: pnpm check
+
+  browser:
+    runs-on: ubuntu-latest
+    # The official Playwright image already ships the browsers plus every
+    # system dependency, so no apt-get install-deps and no browser download.
+    # @playwright/test in package.json pins the same version as this tag.
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble
+    needs: [scope]
+    if: >-
+      !cancelled() &&
+      !(github.event_name == 'pull_request' && github.event.pull_request.draft) &&
+      needs.scope.result == 'success' &&
+      needs.scope.outputs.verify != 'false' &&
+      needs.scope.outputs.browser == 'true'
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.scope.outputs.browser-matrix) }}
+    env:
+      # No repository secrets at job level; bindings are generated per run below.
+      # A base only: scripts/run-e2e.mjs adds a per-run offset and retries a taken port.
+      E2E_PORT: 51${{ matrix.shardIndex }}5
+    steps:
+      - name: Refuse fork PRs
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
+        run: echo "fork PRs do not run here" && exit 1
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+      - uses: ./.github/actions/setup-node-pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Write the dev bindings
+        run: |
+          printf 'BETTER_AUTH_SECRET=%s\nDEV_SEED_KEY=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .dev.vars
+      - name: Run the browser shard
+        run: |
+          # Pinned per-shard spec lists (measured ~120s of test time each).
+          # See scripts/e2e-shards.mjs.
+          pnpm test:e2e -- $(node scripts/e2e-shards.mjs ${{ matrix.shardIndex }})
+      - name: Upload screenshots of failing browser tests
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots-${{ matrix.shardIndex }}
+          path: |
+            .audit/playwright/**/*.png
+            .audit/playwright/**/*.json
+          if-no-files-found: warn
+      - name: Remove the bindings
+        if: always()
+        run: rm -f .dev.vars
+
+  # A matrix job skipped for a docs-only change leaves no check run under its
+  # shard names, and the branch rule reads a missing check as unsettled. One job
+  # with a fixed name carries the verdict: a failed shard fails it, a skipped
+  # suite passes it.
+  browser_gate:
+    runs-on: ubuntu-latest
+    needs: [scope, check, browser]
+    if: always()
+    steps:
+      - name: Carry the browser verdict
+        env:
+          BROWSER: ${{ needs.browser.result }}
+        run: |
+          echo "browser: $BROWSER"
+          case "$BROWSER" in
+            success|skipped) ;;
+            *) exit 1 ;;
+          esac
+
+  scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash
+    outputs:
+      verify: ${{ steps.classify.outputs.verify }}
+      browser: ${{ steps.changed.outputs.browser }}
+      browser-matrix: ${{ steps.changed.outputs.browser-matrix }}
+      code-push: ${{ steps.changed.outputs.code-push }}
+      docs-only: ${{ steps.changed.outputs.docs-only }}
+    steps:
+      - name: Refuse fork PRs
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
+        run: echo "fork PRs do not run here" && exit 1
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+      - id: changed
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          browser=false
+          code_push=false
+          docs_only=false
+          changed=""
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            git fetch --no-tags --depth=1 origin "$PR_BASE_SHA"
+            # A depth-one checkout has no merge base for the three-dot form.
+            changed=$(git diff --name-only "$PR_BASE_SHA" HEAD)
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            browser=true
+            echo "Manual dispatch runs the browser suite."
+          else
+            if [ -z "$PUSH_BEFORE_SHA" ] || [ "$PUSH_BEFORE_SHA" = "0000000000000000000000000000000000000000" ]; then
+              git fetch --no-tags --deepen=2 origin "$GITHUB_SHA"
+              before=HEAD~1
+            else
+              before="$PUSH_BEFORE_SHA"
+              git fetch --no-tags --depth=1 origin "$PUSH_BEFORE_SHA"
+            fi
+            changed=$(git diff --name-only "$before" "$GITHUB_SHA")
+          fi
+          if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$changed" ] && ! printf '%s\n' "$changed" | grep -qvE '^(\.agents/|docs/|specs/tla/)|\.md$'; then
+            docs_only=true
+          fi
+          if [ "$EVENT_NAME" != "workflow_dispatch" ] && [ -n "$changed" ]; then
+            # Always run browser tests when tests/e2e/ changes; otherwise drop
+            # pure unit-test edits and check for runtime/config/CI touches.
+            e2e=$(printf '%s\n' "$changed" | grep -E '^tests/e2e/' | head -n 1 || true)
+            candidates=$(printf '%s\n' "$changed" | grep -Ev '\.(test|spec)\.[cm]?[jt]sx?$' || true)
+            candidates=$(printf '%s\n' "$candidates" | grep -Ev '^tests/e2e/' || true)
+            runtime=$(printf '%s\n' "$candidates" | grep -Ev '^(\.agents/|docs/|specs/tla/)|\.md$' || true)
+            app=$(printf '%s\n' "$runtime" | grep -E '^(src/|api/|app/|public/|drizzle/)|^(package\.json|pnpm-lock\.yaml|vite\.config\.|tsconfig\.json|playwright\.config\.ts|vitest\.config\.ts|cloudflare\.config\.ts|\.github/workflows/check\.yml|\.github/actions/|scripts/(run-e2e|e2e-shards)\.mjs)' | head -n 1 || true)
+            if [ -n "$e2e" ] || [ -n "$app" ]; then
+              browser=true
+            else
+              echo "No app change, so the browser suite is skipped."
+            fi
+          fi
+          if [ "$EVENT_NAME" = "push" ] && [ -n "$changed" ] && printf '%s\n' "$changed" | grep -qvE '^(docs/)|\.md$'; then
+            code_push=true
+          fi
+          echo "browser=$browser" >> "$GITHUB_OUTPUT"
+          echo 'browser-matrix={"shardIndex":[1,2,3,4],"shardTotal":[4]}' >> "$GITHUB_OUTPUT"
+          echo "code-push=$code_push" >> "$GITHUB_OUTPUT"
+          echo "docs-only=$docs_only" >> "$GITHUB_OUTPUT"
+      - id: classify
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [ "$EVENT_NAME" = "push" ]; then
+            sha="$GITHUB_SHA"
+            merged=0
+            err_log="$(mktemp)"
+            # The merged PR object exists the instant the merge lands, while the
+            # commit->PR association behind commits/{sha}/pulls can lag minutes:
+            # runs 46923611645 (#313) and 46924913587 (#314) polled it 5x over
+            # ~25s, got 0 every time, and wrongly ran full verification on main.
+            # Query the closed-PR list first; keep the association index as fallback.
+            if closed=$(gh api "repos/$GH_REPO/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=30" 2>"$err_log"); then
+              parsed=$(printf '%s' "$closed" | jq --arg sha "$sha" '[.[] | select(.merged_at != null and .merge_commit_sha == $sha)] | length' 2>"$err_log") || { echo "classify: closed-PR parse failed: $(cat "$err_log")"; parsed=0; }
+              merged="$parsed"
+              if [ "$merged" -gt 0 ]; then
+                echo "classify: $sha matches a closed merged PR (direct lookup)."
+              fi
+            else
+              echo "classify: closed-PR lookup failed: $(cat "$err_log")"
+            fi
+            for i in 1 2 3 4 5 6; do
+              if [ "$merged" -gt 0 ]; then
+                break
+              fi
+              if pulls=$(gh api "repos/$GH_REPO/commits/$sha/pulls" 2>"$err_log"); then
+                parsed=$(printf '%s' "$pulls" | jq --arg sha "$sha" 'map(select(.merged_at != null and .merge_commit_sha == $sha)) | length' 2>"$err_log") || { echo "classify: association parse failed (attempt $i): $(cat "$err_log")"; parsed=0; }
+                merged="$parsed"
+                if [ "$merged" -gt 0 ]; then
+                  echo "classify: $sha matches a merged PR (association lookup, attempt $i)."
+                fi
+              else
+                echo "classify: association lookup failed (attempt $i): $(cat "$err_log")"
+              fi
+              if [ "$merged" -le 0 ] && [ "$i" -lt 6 ]; then
+                sleep 10
+              fi
+            done
+            rm -f "$err_log"
+            if [ "$merged" -gt 0 ]; then
+              echo "verify=false" >> "$GITHUB_OUTPUT"
+              echo "Push SHA belongs to a merged pull request."
+            else
+              echo "verify=true" >> "$GITHUB_OUTPUT"
+              echo "No merged pull request records this SHA; full verification will run."
+            fi
+          else
+            echo "verify=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  policy:
+    needs: [scope]
+    if: >-
+      !cancelled() &&
+      needs.scope.result == 'success' &&
+      needs.scope.outputs.code-push == 'true' &&
+      needs.scope.outputs.verify == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Refuse a direct code push to main
+        run: |
+          echo "::error::a push to main changed files outside docs/ and *.md, and no merged pull request records this SHA. Open a pull request instead." >&2
+          exit 1
+
+  # A merged PR leaves refs/heads/main without a warm pnpm store cache, so
+  # the next PR's check/browser jobs all start cold. This lightweight job
+  # warms the cache on push to main; the install only runs when the lockfile
+  # changed or the setup-node restore missed, otherwise it exits immediately.
+  warm-pnpm:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push'
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+      - id: setup-node
+        uses: ./.github/actions/setup-node-pnpm
+      - name: Check whether pnpm-lock.yaml changed
+        id: lockfile
+        env:
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          if [ -z "$PUSH_BEFORE_SHA" ] || [ "$PUSH_BEFORE_SHA" = "0000000000000000000000000000000000000000" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "No before SHA; warming the cache."
+          else
+            git fetch --no-tags --depth=1 origin "$PUSH_BEFORE_SHA"
+            if git diff --name-only "$PUSH_BEFORE_SHA" "$GITHUB_SHA" | grep -qx 'pnpm-lock.yaml'; then
+              echo "changed=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "changed=false" >> "$GITHUB_OUTPUT"
+              echo "pnpm-lock.yaml unchanged in this push."
+            fi
+          fi
+      - name: Warm the pnpm store cache
+        if: steps.lockfile.outputs.changed == 'true' || steps.setup-node.outputs.cache-hit != 'true'
+        run: pnpm install --frozen-lockfile --prefer-offline
