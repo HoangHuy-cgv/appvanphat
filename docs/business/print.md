@@ -11,7 +11,8 @@ All nine sheets below are rendered from one shared Typst WASM (`0.7.0`)
 specification so the in-app preview, browser print dialog, and downloaded
 `.pdf` share identical layout and numbers. The engine and preview modal live
 in `src/modules/platform/views/print/` (`pdf-export.ts`, `typst-runtime.ts`,
-`PdfPreviewModal.tsx`, `print-model.ts`); sales, quotation and `PX` specs live
+`PdfPreviewModal.tsx`, `print-model.ts`). Browser download and print use
+`pdf-browser.ts`. Sales, quotation and `PX` specs live
 in `src/modules/sales/views/sales-pdf-model.ts`; purchase, silk-job and `PN`
 specs live in `src/modules/purchase/views/purchase-pdf-model.ts`; the
 partner-level statement spec lives in

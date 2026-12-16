@@ -15,6 +15,6 @@
   "src/modules/sales/model/delivery.ts": "590408f4174ffe9e",
   "src/modules/sales/model/order.ts": "05b0d34bc379f03b",
   "src/modules/sales/service/cancel.ts": "88535e654adfef81",
-  "src/modules/sales/service/deliveries.ts": "751251d36f401675",
+  "src/modules/sales/service/deliveries.ts": "9579d71ee3b3c10c",
   "src/modules/supply/service/stock.ts": "23d25271ebe1585b"
 }
