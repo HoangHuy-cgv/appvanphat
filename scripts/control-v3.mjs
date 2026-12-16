@@ -632,10 +632,6 @@ async function runSnapshot(rest) {
   );
   const dir = outDir(options);
   const files = evidencePaths(dir, stem);
-  const summary = {
-    route: target.entryPath,
-    url: new URL(target.entryPath, baseUrl).href,
-  };
   if (flags.has("dry-run")) {
     if (options.baseUrl !== null) baseUrl = options.baseUrl;
     console.log(

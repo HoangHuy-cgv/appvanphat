@@ -261,6 +261,21 @@ export default [
     ],
   },
   {
+    files: ["scripts/**/*.mjs"],
+    rules: {
+      "no-debugger": "error",
+      "no-constant-binary-expression": "error",
+      "no-dupe-keys": "error",
+      "no-duplicate-case": "error",
+      "no-self-compare": "error",
+      "no-unreachable": "error",
+      "no-unused-vars": ["error", { args: "none", caughtErrors: "none" }],
+      "no-var": "error",
+      "prefer-const": "error",
+      eqeqeq: ["error", "smart"],
+    },
+  },
+  {
     files: [
       "src/**/*.{ts,tsx}",
       "app/**/*.{ts,tsx}",
