@@ -1,45 +1,32 @@
 ---
 name: verify-appvanphat
-description: "Verify a Bao Bi Van Phat v3 user path in the real app (React on Cloudflare Workers via Vite): targeted Playwright E2E as the source of truth for UI journeys, or control-v3 isolated drives for before/after screenshots. Use to verify a change, reproduce a UI/refusal bug, or answer what a screen does."
+description: Verify an appvanphat change or PR revision. Use for scoped local checks, reproducing a UI or refusal bug, production payment-flow evidence, or verifying CI before merge.
 ---
 
-# Verify Bao Bi Van Phat v3
+# Verify Bao Bì Vạn Phát v3
 
-Factory web app (orders, buying, stock, production, delivery, money). Vietnamese labels, English codes. Touch it at `http://localhost:5173`; every screen also talks to the worker API under `/api/*`.
+## 1. Verify the change locally
 
-Find routes in `src/modules/*/entry.tsx` (registered by `app/main.tsx`), and find the matching journey in `tests/e2e/` by route or screen label.
+Use an isolated worktree. Start with the diff, the affected business rule in `docs/business/`, and the existing test closest to the changed behavior. Use `AGENTS.md` for repo commands and `.github/workflows/check.yml` for CI scope.
 
-## Seeded accounts
+- **Docs or skill only.** Run `node scripts/check.mjs --docs-only`. Check the TLA path scope separately, since covered business docs and model changes can still require TLC.
+- **Runtime change.** Run `pnpm check:fast` and the relevant Vitest tests. For a reproducible bug, exercise the same input and assertion on the base and fixed revisions. Record the observed failure before and the pass after. If the original failure cannot be reproduced, state that gap and report the regression check you actually ran.
+- **UI or access change.** Find the journey in `tests/e2e/` and run `ALLOW_LOCAL_E2E=1 pnpm test:e2e <spec>` with a test filter when useful. Prove the action and resulting state or refusal. A screen heading can render with a refusal, so also assert access or the expected refusal. Use the real sign-in form for authentication behavior because dev sessions bypass sign-in.
+- **Money or stock change.** Record the opening amount or quantity, the action and expected delta, and the asserted closing amount or quantity with units. For a refused action, check the affected state and balances for unintended changes.
+- **Production payment or stock journey.** Run `pnpm verify:flow production`. It uses sample data in a disposable local DB and prints the screenshot directory on success. Report the relevant assertions, such as the unpaid receivable gate, the transition after collection, and the closing stock and receivable. Limit the claim to this Chromium journey on the local revision.
+- **Covered state-machine change.** Cite the green TLC transcript and name the implementation regression that exercises the corresponding invariant. Report the model verdict and runtime result separately.
 
-| Phone        | Role               | Vietnamese label |
-| :----------- | :----------------- | :--------------- |
-| `0901000002` | `accountant`       | Kế toán          |
-| `0901000003` | `director`         | Giám đốc         |
-| `0901000004` | `sales`            | Kinh doanh       |
-| `0901000005` | `workshop_manager` | Quản lý xưởng    |
+When screenshots help explain a UI change, use matching role, seeded data, route, action and viewport. Review that the images show the relevant state. For an ad hoc capture, use `node scripts/control-v3.mjs snapshot <route> --isolated --phone <phone> --expect-screen "<main h1>" --expect-no-text "Không có quyền"`. See `node scripts/control-v3.mjs --help` for actions, assertions and mobile viewport. Use `--allow-empty` for a legitimate empty state. Leave `CF_STATE_DIR` unset for the browser runner and preserve `.cloudflare/state`. Keep binary evidence out of `docs/proof/`.
 
-Temporary password `VanPhat!2026` until changed. `control-v3` and the E2E fixtures mint dev sessions via `POST /api/dev/session` (a bypass, not a sign-in), injecting `x-seed-key` from `.dev.vars` automatically — the endpoint additionally requires `DEV_AUTH_BYPASS=1` (copy `.dev.vars.example`; `wt-start` copies it into worktrees). Prove sign-in, lockout, and role rights through `/sign-in` with the form.
+## 2. Verify the current PR revision
 
-## Verify a screen
+Marking a PR Ready follows local verification. It starts the main PR checks and does not itself establish merge readiness. When checking a Ready PR, run `pnpm pr:merge <num> --dry-run`. Use `scripts/safe-merge.mjs` for the required jobs and TLA path scope. Record the verified head SHA and the matching PR run links. Recheck after a head change.
 
-UI journeys: targeted Playwright E2E is the single source of truth. From an isolated worktree, run one spec locally: `ALLOW_LOCAL_E2E=1 pnpm test:e2e <spec>` (for example `tests/e2e/sales.spec.ts -g "@S1"`). Keep the default disposable `.cloudflare/state-e2e` directory. The runner resets its state directory before boot, so leave `CF_STATE_DIR` unset. The full suite runs in CI.
+- **Passed.** The required job completed successfully in the latest matching PR workflow run for that head. For browser coverage, confirm the scoped shards ran before reporting browser tests passed. `browser_gate` also succeeds when the matrix is skipped.
+- **Skipped by scope.** The diff and workflow explain the skip. For example, a skill-only PR uses the docs-only `check` and has no browser matrix or required TLA run. Report the docs-only check as passed only if it ran successfully. Draft skips leave required work outstanding.
+- **Pending or missing.** Queued or running jobs are pending. An absent required run or job, or one available only for a different head or event, leaves verification incomplete. In particular, `tla.yml` can skip a covered Draft PR and does not listen for `ready_for_review`. If its required PR run is missing or still shows the Draft skip once Ready, report the blocker. A subsequent in-scope PR synchronize can trigger it. A scheduled or manually dispatched TLC result is supporting evidence only.
+- **Failed.** Report the exact job and conclusion, including cancellation when applicable. A blocked dry run or a gap in required proof leaves merge readiness unverified.
 
-Sidebar label coverage lives in `tests/e2e/nav-labels.spec.ts` (every sidebar destination lands on its declared screen). List every new spec in `scripts/e2e-shards.mjs` (4-shard CI matrix; `node scripts/e2e-shards.mjs --check` enforces exactly-once coverage).
+## 3. Report concise proof
 
-Check local setup with `node scripts/control-v3.mjs doctor --isolated --fresh`. For before/after screenshots, run `node scripts/control-v3.mjs snapshot <route> --isolated --phone <phone> --expect-screen "<name>" --expect-no-text "Không có quyền" [--click <testid> --before]`. Each `--isolated` command starts its own ephemeral Vite/D1 server (migrates, auto-seeds, tears down). `--expect-screen` matches the `main h1` heading, not the sidebar label (`/blowing` → `"Sổ quỹ Máy thổi"`). Fresh isolated data shows the empty state, so pass `--allow-empty` (or an action) when the screen may legitimately be empty — the heading assertions still run. Pass `--viewport 390x844` for the mobile path.
-
-Form verbs (`--click`, `--fill`, `--select`, `--press`, plus semantic `--click-role`, `--fill-label`) apply in command-line order and settle before the next step; `--click` takes a testid only, never CSS or coordinates. Expect verbs: `--expect-screen`/`--expect-heading`/`--expect-text`/`--expect-no-text`. `node scripts/control-v3.mjs --help` is canonical when this file and the CLI disagree.
-
-## Evidence
-
-An evidence pair names the command, its exit code, and the artifact path, and pairs the action with the state it produced. A refusal renders the same heading and nav plus a `Không có quyền` alert and a `Về trang chủ` link, so prove authorized access with `--expect-no-text "Không có quyền"`. One passing screen proves one executed path, not every entry point or role.
-
-Use the same role, seeded state, route, action, and viewport for the before/after screenshots. Check both captures show the changed element. Share the reviewed local screenshots via MausBot. Verify UI changes locally before pushing (PR screenshot evidence gate was removed for solo-dev workflow). Never commit `.png`/`.pdf`/`.log` under `docs/proof/` (only `.md`/`.txt` pass the gate).
-
-For a covered state-machine change, link the green TLC transcript and name the implementation regression that exercises the same invariant. Keep model proof and runtime behavior as distinct observations.
-
-Before merging, run `pnpm pr:merge <num> --dry-run` and record the verified head SHA. Use `pnpm pr:merge <num>` once the scoped checks are green. Record the merge SHA and check the served `/version.json` plus an authorized read-only runtime probe after release. For a staff-reported regression, link the original report, reproducible input, failing-before and passing-after proof, merge SHA, served SHA, and runtime observation. Mark observations that are pending.
-
-Never wipe `.cloudflare/state` (imported real data, not reproducible). `.cloudflare/state-e2e` and per-run `state-control-<runId>` dirs are disposable.
-
-Leave `.audit/evidence/` alone; evidence outlives the run. Prefer 1-shot `--isolated` drives so teardown kills only their own process group.
+Name the revision, command, exit result, observed behavior or numbers, and any useful artifact path or run link. State which checks were outside scope and which applicable checks remain unverified. When release verification is in scope, record the merge SHA, the served `/version.json` SHA, and the authorized read-only runtime observation.
