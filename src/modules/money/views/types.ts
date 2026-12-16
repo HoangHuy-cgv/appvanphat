@@ -5,6 +5,7 @@ import type {
   LedgerRow,
   MoneyBoard,
   MoneyRole,
+  OpeningBalanceMap,
   TransferView,
 } from "../../cash/public.ts";
 
@@ -50,6 +51,7 @@ type RefundOption = Pick<
 };
 
 export type MoneyScreenBody = MoneyBoardBody & {
+  periodOpeningBalances?: OpeningBalanceMap;
   focusedVoucher?: LedgerRow;
   refundOptions?: RefundOption[];
   partners: ScreenPartnerRow[];
@@ -86,6 +88,7 @@ export type MoneyDesk =
       screen: "open";
       role: MoneyRole;
       board: MoneyBoard;
+      periodOpeningBalances?: OpeningBalanceMap;
       focusedVoucher?: LedgerRow;
       refundOptions?: RefundOption[];
       transfers: readonly TransferView[];

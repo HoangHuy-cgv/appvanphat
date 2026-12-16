@@ -263,10 +263,6 @@ export default function MoneyPage() {
       </h1>
       <div className="catalog-toolbar">
         <div className="catalog-toolbar__actions">
-          {resolved.surface === "cashbook" ||
-          resolved.surface === "accounts" ? (
-            <PeriodChips periods={LEDGER_PERIODS} />
-          ) : null}
           {resolved.surface === "cashbook" && resolved.pendingCount > 0 ? (
             <button
               type="button"
@@ -302,6 +298,7 @@ export default function MoneyPage() {
           ) : null}
           {!isMobile && resolved.surface === "accounts" ? (
             <AccountsExport
+              periodOpeningBalances={desk.periodOpeningBalances}
               accounts={resolved.accounts}
               vouchers={resolved.vouchers}
               transfers={resolved.transfers}
@@ -346,6 +343,11 @@ export default function MoneyPage() {
           </button>
         ))}
       </div>
+      {resolved.surface === "cashbook" || resolved.surface === "accounts" ? (
+        <div className="catalog-period">
+          <PeriodChips periods={LEDGER_PERIODS} />
+        </div>
+      ) : null}
       {error !== null && resolved.focus.mode === "shut" ? (
         <p className="strip strip--danger" role="alert">
           {moneyErrorLabel(error)}

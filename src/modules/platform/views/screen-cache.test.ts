@@ -1,7 +1,7 @@
 import { RouterContextProvider } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { apiFetch } from "./read-json.ts";
+import { apiFetch, watchApiAuth } from "./read-json.ts";
 import { cacheScreenLoader } from "./screen-cache.ts";
 
 afterEach(() => {
@@ -42,3 +42,51 @@ it("paints the last snapshot on revisit, refreshes it, and discards it after a w
   source.mockResolvedValueOnce({ rows: [3] });
   expect(await loader(args)).toEqual({ rows: [3] });
 });
+
+it.each(["unauthorized refresh", "remote sign-out"])(
+  "evicts the displayed snapshot after %s",
+  async (reason) => {
+    const browser = new EventTarget();
+    vi.stubGlobal("window", browser);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const fetcher = vi.fn(async () => Response.json({ rows: [1] }));
+    vi.stubGlobal("fetch", fetcher);
+    const invalidate = vi.fn();
+    const stop = watchApiAuth(invalidate);
+    try {
+      const load = cacheScreenLoader(async () => {
+        const response = await apiFetch("/api/money/screen");
+        return response.ok ? response.json() : response;
+      }, vi.fn());
+      const url = new URL("http://local/money");
+      const args = {
+        request: new Request(url),
+        url,
+        pattern: "/money",
+        params: {},
+        context: new RouterContextProvider(),
+      } as Parameters<typeof load>[0];
+      expect(await load(args)).toEqual({ rows: [1] });
+
+      if (reason === "unauthorized refresh") {
+        vi.setSystemTime(Date.now() + 1_001);
+        fetcher.mockResolvedValueOnce(new Response(null, { status: 401 }));
+        expect(await load(args)).toEqual({ rows: [1] });
+      } else {
+        browser.dispatchEvent(
+          Object.assign(new Event("storage"), {
+            key: "v3:session-change",
+            newValue: "signed-out:sign-out-event",
+          }),
+        );
+      }
+      await vi.waitFor(() =>
+        expect(invalidate).toHaveBeenCalledExactlyOnceWith("signed-out"),
+      );
+      fetcher.mockResolvedValueOnce(Response.json({ rows: [2] }));
+      expect(await load(args)).toEqual({ rows: [2] });
+    } finally {
+      stop();
+    }
+  },
+);

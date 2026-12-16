@@ -457,9 +457,11 @@ test(
         .fill("NCC ngung cung ung");
       await page.getByTestId("po-cancel-submit-btn").click();
       await expect(page.locator(".drawer-panel")).toBeHidden();
-      await expect(
-        page.getByTestId(`stock-order-row-${stockPoId}`),
-      ).toHaveCount(0);
+      await expect(stockRow).toContainText("Đã hủy");
+      await page.getByRole("button", { name: "Tháng trước" }).click();
+      await expect(stockRow).toHaveCount(0);
+      await page.getByRole("button", { name: "Tháng này" }).click();
+      await expect(stockRow).toContainText("Đã hủy");
 
       const stored = (await (
         await page.request.get(`/api/purchase/orders/${stockPoId}`)

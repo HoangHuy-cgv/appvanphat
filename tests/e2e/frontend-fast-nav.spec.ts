@@ -264,3 +264,43 @@ for (const viewport of [
     );
   });
 }
+
+test("revisiting a cached Money screen redirects after an expired session", async ({
+  page,
+  request,
+}) => {
+  await resetFixture(request);
+  await establishSession(page, DIRECTOR_PHONE);
+  await page.goto("/money");
+  await expect(page.getByTestId("money-page")).toBeVisible();
+  await page.locator('aside.sidebar a[data-screen="sales"]').click();
+  await expect(page.getByTestId("sales-title")).toBeVisible();
+
+  await page.clock.setFixedTime(new Date(Date.now() + 2_000));
+  await page.route("**/api/money/screen", (route) =>
+    route.fulfill({ status: 401, json: { error: "unauthorized" } }),
+  );
+  await page.locator('aside.sidebar a[data-screen="money"]').click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await expect(page.getByTestId("money-page")).toHaveCount(0);
+});
+
+test("signing out in a second tab clears the displayed Money screen", async ({
+  page,
+  request,
+}) => {
+  await resetFixture(request);
+  await establishSession(page, DIRECTOR_PHONE);
+  await page.goto("/money");
+  await expect(page.getByTestId("money-page")).toBeVisible();
+  const other = await page.context().newPage();
+  try {
+    await other.goto("/sales");
+    await other.getByRole("button", { name: "Đăng xuất" }).click();
+    await expect(other).toHaveURL(/\/sign-in$/);
+    await expect(page).toHaveURL(/\/sign-in$/);
+    await expect(page.getByTestId("money-page")).toHaveCount(0);
+  } finally {
+    await other.close();
+  }
+});

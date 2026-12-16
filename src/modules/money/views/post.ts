@@ -474,6 +474,9 @@ export async function moneyLoader({
     screen: "open",
     role,
     board,
+    ...(screen.periodOpeningBalances === undefined
+      ? {}
+      : { periodOpeningBalances: screen.periodOpeningBalances }),
     ...(screen.refundOptions === undefined
       ? {}
       : { refundOptions: screen.refundOptions }),

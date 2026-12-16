@@ -128,6 +128,7 @@ describe("production loader", () => {
         pause: true,
       },
       board: screen.board,
+      history: [],
       options: screen.options,
     });
     expect(started).toEqual(["/api/access/me", "/api/production/screen"]);

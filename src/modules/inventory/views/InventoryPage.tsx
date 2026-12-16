@@ -312,33 +312,13 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
               </button>
             ) : null}
             {showsTable ? (
-              <>
-                <div
-                  className="seg-group"
-                  role="group"
-                  aria-label={labelFor("field", "stock_period")}
-                >
-                  {INVENTORY_PERIODS.map((id) => (
-                    <button
-                      key={id}
-                      type="button"
-                      className="seg-btn"
-                      aria-pressed={period === id}
-                      data-testid={`inventory-period-${id}`}
-                      onClick={() => setView({ period: id })}
-                    >
-                      {labelFor("time_span", id)}
-                    </button>
-                  ))}
-                </div>
-                <SearchField
-                  testId="inventory-search"
-                  searchLabel={labelFor("field", "stock_search")}
-                  placeholder={labelFor("field", "stock_search")}
-                  query={search}
-                  onQuery={(value) => setView({ search: value })}
-                />
-              </>
+              <SearchField
+                testId="inventory-search"
+                searchLabel={labelFor("field", "stock_search")}
+                placeholder={labelFor("field", "stock_search")}
+                query={search}
+                onQuery={(value) => setView({ search: value })}
+              />
             ) : null}
             {!isMobile && showsTable ? (
               <StockBalanceExport rows={rows} />
@@ -349,6 +329,28 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
           </div>
         ) : null}
       </div>
+      {showsTable ? (
+        <div className="catalog-period">
+          <div
+            className="seg-group"
+            role="group"
+            aria-label={labelFor("field", "stock_period")}
+          >
+            {INVENTORY_PERIODS.map((id) => (
+              <button
+                key={id}
+                type="button"
+                className="seg-btn"
+                aria-pressed={period === id}
+                data-testid={`inventory-period-${id}`}
+                onClick={() => setView({ period: id })}
+              >
+                {labelFor("time_span", id)}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
       {cardError === null ? null : (
         <p
           className="strip strip--danger"

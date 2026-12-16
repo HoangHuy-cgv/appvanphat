@@ -5,6 +5,7 @@ import {
   type FilmPurchaseRow,
   type FilmSaleAllocation,
   type FilmSaleRow,
+  type OpeningBalanceMap,
   type SupplierAllocation,
   accountBoard,
   hoChiMinhMonth,
@@ -205,6 +206,7 @@ type MoneyScreenData = {
     ReturnType<typeof blowingInternalDebtsBySeller>
   >;
   accounts: ReturnType<typeof accountBoard>;
+  periodOpeningBalances?: OpeningBalanceMap;
   vouchers: ReturnType<typeof cashVouchersFromRows>;
   focusedVoucher?: ReturnType<typeof cashVouchersFromRows>[number];
   refundOptions?: {
@@ -554,6 +556,17 @@ async function readScreen(
       ),
     );
   }
+  const periodOpeningIndex = statements.length;
+  if (bounds !== null) {
+    statements.push(
+      env.DB.prepare(
+        "select account, kind, state, sum(amount) as amount from cash_voucher where state = 'posted' and created_at < ? group by account, kind",
+      ).bind(bounds.from),
+      env.DB.prepare(
+        "select from_account as fromAccount, to_account as toAccount, state, sum(amount) as amount from cash_transfer where state = 'posted' and created_at < ? group by from_account, to_account",
+      ).bind(bounds.from),
+    );
+  }
   const [results, orderViews, supplierDocuments] = await Promise.all([
     env.DB.batch(statements),
     listOrderViews(env),
@@ -690,6 +703,20 @@ async function readScreen(
           : [{ id, account, createdAt, unallocatedAmount, partnerId }];
       })
     : undefined;
+  const periodOpeningBalances = bounds === null ? undefined : { ...openings };
+  if (periodOpeningBalances !== undefined) {
+    const carriedIn = accountBoard(
+      resultRows<Parameters<typeof accountBoard>[0][number]>(
+        results[periodOpeningIndex],
+      ),
+      resultRows<Parameters<typeof accountBoard>[1][number]>(
+        results[periodOpeningIndex + 1],
+      ),
+      openings,
+    );
+    for (const { account, balance } of carriedIn.items)
+      periodOpeningBalances[account] = balance;
+  }
   const base: MoneyScreenData = {
     receivables,
     payables,
@@ -704,6 +731,7 @@ async function readScreen(
             resultRows<Parameters<typeof accountBoard>[1][number]>(results[12]),
             openings,
           ),
+    ...(periodOpeningBalances === undefined ? {} : { periodOpeningBalances }),
     vouchers: visibleVouchers,
     ...(refundOptions === undefined ? {} : { refundOptions }),
     ...(focusedVoucher === undefined ? {} : { focusedVoucher }),

@@ -96,6 +96,8 @@ Each of the four accounts (`sacom`, `acb`, `vietcom`, `cash`) shows what v3 reco
 - A `draft` or `unapproved` voucher and a cancelled voucher or transfer move nothing. The unit does not matter: a `blowing_machine` voucher still moves money through a `Vạn Phát` account (§6).
 - v3 stores one opening balance per account (`account_opening_balance`, default `0`), so `balance` is the opening balance plus the net of what v3 recorded since go-live. Only the Director and the Accountant set an opening balance, and every change writes one `change_log` row (`entity = 'account_opening_balance'`, `field = 'opening_balance'`).
 
+- For a filtered Accounts CSV, the opening row includes the stored opening balance and all posted vouchers and transfers dated before the selected period in Vietnam time. The remaining CSV rows show the period’s posted movements. An all-time CSV starts with the stored opening balance.
+
 ### 1.5 Receivable debts (`Phải thu`)
 
 `Phải thu` groups a partner's live orders and shows `Tổng phát sinh`, `Đã thu`, and `Còn phải thu`. A dual-role partner is never netted: its customer debt and its supplier payable stay two separate rows. Each open debt shows the number of days owed, counted from the order date, and the oldest debt sorts first. No aging buckets are built.

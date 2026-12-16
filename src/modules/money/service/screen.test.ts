@@ -5,7 +5,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { freshDatabase } from "../../../testing/db.ts";
 import { trackQueries } from "../../../testing/queries.ts";
 import type { Role } from "../../access/public.ts";
-import type { MoneyBoard } from "../../cash/public.ts";
+import type {
+  MoneyBoard,
+  OpeningBalanceMap,
+  TransferView,
+} from "../../cash/public.ts";
 import type { Actor, Env } from "../../platform/public.ts";
 
 const holders = vi.hoisted(() => ({
@@ -18,6 +22,7 @@ vi.mock("./session.ts", async () => {
   return { ...actual, sessionFor: async () => holders.session };
 });
 
+import { accountExportRows } from "../views/csv-columns.ts";
 import { routes } from "../routes.ts";
 import { filmPurchaseViews } from "./film-trades.ts";
 
@@ -171,8 +176,9 @@ beforeEach(() => {
   signIn("director");
 });
 
-type BoardBody = MoneyBoard & { transfers: unknown[] };
+type BoardBody = MoneyBoard & { transfers: TransferView[] };
 type ScreenBody = BoardBody & {
+  periodOpeningBalances?: OpeningBalanceMap;
   partners: {
     id: string;
     code: string;
@@ -265,6 +271,50 @@ describe("GET /api/money/screen", () => {
         expect(screen.accounts).toEqual(all?.accounts);
         expect(screen.receivables).toEqual(all?.receivables);
         expect(screen.payables).toEqual(all?.payables);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("carries a November receipt into December Accounts CSV", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-16T03:00:00Z"));
+    try {
+      db.exec(`
+        delete from cash_voucher_line;
+        delete from cash_voucher where id != 'pt-1';
+        delete from cash_transfer;
+        update account_opening_balance set opening_balance = 0;
+        update cash_voucher set amount = 100, created_at = ${NOV} where id = 'pt-1';
+      `);
+      for (const [period, opening, movements] of [
+        ["month", 100, 0],
+        ["today", 100, 0],
+        ["last_month", 0, 1],
+        ["all", 0, 1],
+      ] as const) {
+        const screen = await bodyOf<ScreenBody>(
+          await callRoute(env, "/api/money/screen?period=" + period),
+        );
+        const rows = accountExportRows(
+          screen.accounts.items,
+          screen.vouchers,
+          screen.transfers,
+          screen.periodOpeningBalances,
+        ).filter((row) => row.account === "cash");
+        expect(rows.find((row) => row.date === "")?.inbound).toBe(opening);
+        expect(rows.filter((row) => row.date !== "")).toHaveLength(movements);
+        expect(
+          rows.reduce(
+            (sum, row) => sum + (row.inbound ?? 0) - (row.outbound ?? 0),
+            0,
+          ),
+        ).toBe(100);
+        expect(
+          screen.accounts.items.find((item) => item.account === "cash")
+            ?.balance,
+        ).toBe(100);
       }
     } finally {
       vi.useRealTimers();

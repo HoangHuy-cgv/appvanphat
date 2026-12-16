@@ -12,6 +12,7 @@ import {
 
 import {
   apiFetch,
+  notifyApiSignOut,
   isMobileViewport,
   preloadRoute,
   preloadRoutes,
@@ -135,10 +136,11 @@ export async function shellLoader(): Promise<ShellLoaderData> {
 export async function signOutAction() {
   clearMeCache();
   resetApprovalState();
-  await apiFetch("/api/auth/sign-out", {
+  const response = await apiFetch("/api/auth/sign-out", {
     method: "POST",
     json: {},
   });
+  if (response.ok) notifyApiSignOut();
   return redirect("/sign-in");
 }
 

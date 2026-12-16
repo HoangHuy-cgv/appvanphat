@@ -467,7 +467,6 @@ export function SalesFrame({
         </div>
 
         <div className="catalog-toolbar__actions">
-          <PeriodChips />
           <div
             onBlur={commitDraft}
             onKeyDown={commitOnEnter}
@@ -497,6 +496,10 @@ export function SalesFrame({
           ) : null}
           {isMobile ? null : <SalesExport rows={rows} />}
         </div>
+      </div>
+
+      <div className="catalog-period">
+        <PeriodChips />
       </div>
 
       <section className="catalog-section">

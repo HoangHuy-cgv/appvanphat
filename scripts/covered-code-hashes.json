@@ -1,6 +1,6 @@
 {
   "docs/business/flow.md": "cb5d3a5ce4f1bf67",
-  "docs/business/money.md": "70a94a136e9702c3",
+  "docs/business/money.md": "4379405247c72409",
   "docs/business/supply.md": "c5d83544bbac2e13",
   "src/modules/cash/service/vouchers.ts": "d07a8d5a91bdf80a",
   "src/modules/money/service/blowing-close.ts": "2bcfa563be231ae8",

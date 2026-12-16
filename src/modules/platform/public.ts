@@ -168,6 +168,8 @@ export {
   apiTransport,
   readJson,
   tryReadJson,
+  notifyApiSignOut,
+  watchApiAuth,
 } from "./views/read-json.ts";
 export {
   preloadDefaultScreen,
@@ -194,4 +196,4 @@ export {
 } from "./model/period.ts";
 export { PeriodChips, periodPath } from "./views/PeriodChips.tsx";
 
-export { cacheScreenLoader } from "./views/screen-cache.ts";
+export { cacheScreenLoader, clearScreenCache } from "./views/screen-cache.ts";

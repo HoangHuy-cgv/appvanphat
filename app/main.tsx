@@ -8,6 +8,8 @@ import {
 
 import {
   cacheScreenLoader,
+  clearScreenCache,
+  watchApiAuth,
   ErrorBoundary,
   RouteErrorElement,
   registerScreenPreloader,
@@ -70,12 +72,14 @@ const screenRoutes = modules
     } satisfies RouteObject;
   });
 
-function refreshScreen(url: URL): void {
+function refreshScreen(url: URL, denied = false): void {
   const refreshWhenIdle = () => {
     const { location, navigation } = router.state;
     if (navigation.state !== "idle") return false;
-    if (location.pathname === url.pathname && location.search === url.search)
-      void router.revalidate();
+    if (location.pathname === url.pathname && location.search === url.search) {
+      if (denied) window.location.reload();
+      else void router.revalidate();
+    }
     return true;
   };
   if (refreshWhenIdle()) return;
@@ -119,6 +123,13 @@ const router = createBrowserRouter([
     children: screenRoutes,
   },
 ]);
+
+watchApiAuth((change) => {
+  clearScreenCache();
+  if (window.location.pathname === "/sign-in") return;
+  if (change === "signed-in") window.location.reload();
+  else window.location.replace("/sign-in");
+});
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

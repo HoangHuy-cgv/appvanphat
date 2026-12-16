@@ -3,6 +3,7 @@ import type { CsvColumn } from "../../platform/public.ts";
 import type {
   AccountBalance,
   FinancialAccount,
+  OpeningBalanceMap,
   LedgerRow,
   PayableDocument,
   PayablePartner,
@@ -162,6 +163,7 @@ export function accountExportRows(
   accounts: readonly AccountBalance[],
   vouchers: readonly LedgerRow[],
   transfers: readonly TransferView[],
+  periodOpeningBalances?: OpeningBalanceMap,
 ): AccountExportRow[] {
   const openingLabel = labelFor("field", "opening_balance");
   return accounts
@@ -172,7 +174,7 @@ export function accountExportRows(
           date: "",
           subject: openingLabel,
           category: "",
-          inbound: item.openingBalance,
+          inbound: periodOpeningBalances?.[item.account] ?? item.openingBalance,
           outbound: null,
         },
       ];
