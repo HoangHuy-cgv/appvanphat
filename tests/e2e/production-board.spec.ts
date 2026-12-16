@@ -683,6 +683,7 @@ test(
       ).toBeVisible();
       await page.screenshot({
         path: test.info().outputPath("production-before-payment.png"),
+        animations: "disabled",
       });
       await closeDrawer(page);
       const refused = await api(
@@ -753,6 +754,7 @@ test(
       await expect(page.getByTestId("production-report-save")).toBeVisible();
       await page.screenshot({
         path: test.info().outputPath("production-after-payment.png"),
+        animations: "disabled",
       });
       await page.getByTestId("production-report-qty").fill("901");
       await page.getByTestId("production-report-save").click();
