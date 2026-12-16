@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { MoneyError } from "./voucher.ts";
 import { PAGE_DEFAULT, PAGE_MAX, paginate, parsePageQuery } from "./page.ts";
 
 describe("money page query", () => {
@@ -27,13 +26,9 @@ describe("money page query", () => {
       "limit=0",
       `limit=${String(PAGE_MAX + 1)}`,
     ]) {
-      let code = "";
-      try {
-        parsePageQuery(new URLSearchParams(search));
-      } catch (error) {
-        code = error instanceof MoneyError ? error.code : String(error);
-      }
-      expect(code).toBe("invalid_page");
+      expect(() => parsePageQuery(new URLSearchParams(search))).toThrow(
+        expect.objectContaining({ name: "MoneyError", code: "invalid_page" }),
+      );
     }
   });
 

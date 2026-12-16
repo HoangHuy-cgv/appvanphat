@@ -426,6 +426,9 @@ test("C3 product master", { tag: ["@C3"] }, async ({ browser, request }) => {
   );
 
   const duplicate = await submitCreate(page, stockValues);
+  expect(await duplicate.json()).toMatchObject({
+    error: "duplicate_stock_product",
+  });
   await expectRefused(page, "54", duplicate, 409, "duplicate_stock_product");
 
   await page.getByTestId("catalog-search").fill("");

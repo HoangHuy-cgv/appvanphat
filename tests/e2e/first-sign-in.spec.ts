@@ -37,7 +37,9 @@ test(
           page.locator('button[type="submit"]').click(),
         ]);
         expect(refused.status()).toBe(400);
-        await expect(page.getByRole("alert")).toBeVisible();
+        await expect(page.getByRole("alert")).toHaveText(
+          "Mật khẩu hiện tại không đúng",
+        );
         await expect(page).toHaveURL(/\/change-password$/);
       });
 
@@ -53,7 +55,9 @@ test(
           page.locator('button[type="submit"]').click(),
         ]);
         expect(refused.status()).toBe(400);
-        await expect(page.getByRole("alert")).toBeVisible();
+        await expect(page.getByRole("alert")).toHaveText(
+          "Không đổi được mật khẩu",
+        );
         await expect(page).toHaveURL(/\/change-password$/);
       });
 

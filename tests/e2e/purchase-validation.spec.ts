@@ -42,7 +42,9 @@ test("PO drawer holds supplier_required when no material supplier exists", async
   await expect(page.locator(".drawer-panel")).toBeVisible();
 
   await page.getByTestId("po-create-submit-btn").click();
-  await expect(page.locator(".drawer-panel").getByRole("alert")).toBeVisible();
+  await expect(page.locator(".drawer-panel").getByRole("alert")).toHaveText(
+    "Vui lòng chọn nhà cung cấp",
+  );
   await expect(page.locator(".drawer-panel")).toBeVisible();
 
   await page.locator(".drawer-header__close").click();
@@ -61,13 +63,25 @@ test("PO drawer holds purchase_lines_required when no material line exists", asy
     body.materials = [];
   });
   await establishSession(page, DIRECTOR);
+  const supplier = await page.request.post("/api/catalog/partners", {
+    data: {
+      name: "Nhà cung cấp kiểm tra dòng mua",
+      fullName: "Nhà cung cấp kiểm tra dòng mua",
+      roles: ["supplier"],
+      supplierKind: "material",
+      supplierPaymentMode: "credit",
+    },
+  });
+  expect(supplier.status()).toBe(201);
   await page.goto("/purchase");
   await page.getByTestId("purchase-tab-stock").click();
   await page.getByTestId("stock-create-po-btn").click();
   await expect(page.locator(".drawer-panel")).toBeVisible();
 
   await page.getByTestId("po-create-submit-btn").click();
-  await expect(page.locator(".drawer-panel").getByRole("alert")).toBeVisible();
+  await expect(page.locator(".drawer-panel").getByRole("alert")).toHaveText(
+    "Đơn mua cần có ít nhất một dòng hàng",
+  );
   await expect(page.locator(".drawer-panel")).toBeVisible();
 
   await page.locator(".drawer-header__close").click();
@@ -90,7 +104,7 @@ test("work order drawer holds quantity_required when the quantity is empty", asy
   await page.getByTestId("production-create-save").click();
   await expect(
     page.locator(".drawer-panel").getByTestId("production-alert"),
-  ).toBeVisible();
+  ).toHaveText("Số lượng phải lớn hơn 0");
   await expect(page.getByTestId("production-quantity")).toBeVisible();
 
   const board = await page.request.get("/api/production/board");

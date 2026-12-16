@@ -40,8 +40,7 @@ jobs:
         with:
           fetch-depth: 1
       - uses: ./.github/actions/setup-node-pnpm
-      - if: needs.scope.outputs.docs-only != 'true'
-        run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile
       - if: needs.scope.outputs.docs-only == 'true'
         run: node scripts/check.mjs --docs-only
       - if: needs.scope.outputs.docs-only != 'true'

@@ -265,37 +265,43 @@ describe("employee master", () => {
     expect(duplicate.status).toBe(409);
     expect(await readError(duplicate)).toBe("duplicate_phone");
     expect(count(db, "employee", "where phone = '0901000010'")).toBe(1);
-    for (const [body, error] of [
-      [
-        {
-          name: "Hai vai",
-          phone: "0901000030",
-          role: "sales",
-          roles: ["sales", "accountant"],
-        },
-        "second_role",
-      ],
-      [
-        { name: "Giam doc moi", phone: "0901000031", role: "director" },
-        "director_not_assignable",
-      ],
-      [{ name: "Vai la", phone: "0901000032", role: "owner" }, "invalid_role"],
-      [
-        { name: "", phone: "0901000033", role: "sales" },
-        "invalid_employee_name",
-      ],
-      [
-        { name: "Thieu so", phone: "", role: "sales" },
-        "invalid_employee_phone",
-      ],
-    ] as const) {
+    async function rejectedHire(body: Record<string, unknown>) {
       const refused = await createEmployeeMaster(
         env,
         request("POST", "http://local/api/access/employees", body),
       );
       expect(refused.status).toBe(400);
-      expect(await readError(refused)).toBe(error);
+      return readError(refused);
     }
+
+    expect(
+      await rejectedHire({
+        name: "Hai vai",
+        phone: "0901000030",
+        role: "sales",
+        roles: ["sales", "accountant"],
+      }),
+    ).toBe("second_role");
+    expect(
+      await rejectedHire({
+        name: "Giam doc moi",
+        phone: "0901000031",
+        role: "director",
+      }),
+    ).toBe("director_not_assignable");
+    expect(
+      await rejectedHire({
+        name: "Vai la",
+        phone: "0901000032",
+        role: "owner",
+      }),
+    ).toBe("invalid_role");
+    expect(
+      await rejectedHire({ name: "", phone: "0901000033", role: "sales" }),
+    ).toBe("invalid_employee_name");
+    expect(
+      await rejectedHire({ name: "Thieu so", phone: "", role: "sales" }),
+    ).toBe("invalid_employee_phone");
     expect(count(db, "employee")).toBe(5);
   });
 
