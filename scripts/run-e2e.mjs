@@ -1,4 +1,6 @@
 import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { rmSync } from "node:fs";
 import path from "node:path";
 
 import { resolveDatabaseName } from "./lib/worktree.mjs";
@@ -9,22 +11,36 @@ import {
   stopProcessTree,
 } from "./lib/local-server.mjs";
 
-if (process.platform === "linux" && !process.env.CI) {
+const args = process.argv.slice(2);
+const verifyFlow = args[0] === "--verify-flow";
+if (verifyFlow && (args.length !== 2 || args[1] !== "production")) {
+  console.error("Usage: pnpm verify:flow production");
+  process.exit(2);
+}
+const argv = verifyFlow
+  ? [
+      "production-board.spec.ts",
+      "--project=chromium",
+      "--grep",
+      "@verify-flow-production",
+      "--retries=0",
+    ]
+  : args;
+
+if (process.platform === "linux" && !process.env.CI && !verifyFlow) {
   if (process.env.ALLOW_LOCAL_E2E !== "1") {
     console.error(
       "e2e is left to GitHub CI on Linux/VPS; pass ALLOW_LOCAL_E2E=1 with a single spec or -g filter.",
     );
     process.exit(2);
   }
-  const targeted = process.argv
-    .slice(2)
-    .some(
-      (a) =>
-        a.endsWith(".spec.ts") ||
-        a === "-g" ||
-        a === "--grep" ||
-        a.startsWith("--grep="),
-    );
+  const targeted = argv.some(
+    (a) =>
+      a.endsWith(".spec.ts") ||
+      a === "-g" ||
+      a === "--grep" ||
+      a.startsWith("--grep="),
+  );
   if (!targeted) {
     console.error(
       "full e2e suite is blocked on Linux/VPS; name a *.spec.ts file or -g filter.",
@@ -35,6 +51,9 @@ if (process.platform === "linux" && !process.env.CI) {
 
 const root = path.resolve(import.meta.dirname, "..");
 const databaseName = resolveDatabaseName();
+const flowStateDir = verifyFlow
+  ? path.join(root, ".cloudflare", `state-e2e-flow-${randomUUID()}`)
+  : undefined;
 const begun = Date.now();
 const shell = process.platform === "win32";
 const SIGNAL_EXIT_CODE = { SIGHUP: 129, SIGINT: 130, SIGTERM: 143 };
@@ -56,7 +75,11 @@ function cleanupAll(graceMs = 5000) {
   activeChildren.clear();
   shutdownPromise = Promise.allSettled(
     children.map((child) => stopProcessTree(child, graceMs)),
-  );
+  ).then(() => {
+    if (flowStateDir !== undefined) {
+      rmSync(flowStateDir, { recursive: true, force: true });
+    }
+  });
   return shutdownPromise;
 }
 
@@ -132,7 +155,6 @@ async function runPlaywright(server, args) {
   return result.status ?? 1;
 }
 
-const argv = process.argv.slice(2);
 const separator = argv.indexOf("--");
 const head = separator >= 0 ? argv.slice(0, separator) : argv;
 const tail = separator >= 0 ? argv.slice(separator + 1) : [];
@@ -141,7 +163,8 @@ const basePort = Number(process.env.E2E_PORT ?? 5175);
 const startPort =
   (Number.isInteger(basePort) && basePort > 0 ? basePort : 5175) +
   portOffset(process.env.GITHUB_RUN_ID);
-const stateDir = process.env.CF_STATE_DIR ?? ".cloudflare/state-e2e";
+const stateDir =
+  flowStateDir ?? process.env.CF_STATE_DIR ?? ".cloudflare/state-e2e";
 
 let server;
 let code = 1;
@@ -175,6 +198,17 @@ try {
 }
 
 if (!shuttingDown) {
+  if (verifyFlow) {
+    if (code === 0) {
+      console.log(
+        `Production flow passed. Screenshots: .audit/playwright/${server.port}/`,
+      );
+    } else {
+      console.error(
+        `Production flow failed (exit ${code}). See the errors above.`,
+      );
+    }
+  }
   console.log(
     `e2e done in ${Math.round((Date.now() - begun) / 1000)}s exit ${code}`,
   );

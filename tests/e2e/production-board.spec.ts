@@ -335,7 +335,18 @@ async function pauseCard(
 
 test(
   "the board runs a spouted order through draft, claim, report, pause, and the money gate",
-  { tag: ["@M1", "@M3", "@M7", "@M11", "@M12", "@M13", "@S9"] },
+  {
+    tag: [
+      "@M1",
+      "@M3",
+      "@M7",
+      "@M11",
+      "@M12",
+      "@M13",
+      "@S9",
+      "@verify-flow-production",
+    ],
+  },
   async ({ page, request, browser }) => {
     test.setTimeout(300_000);
     await resetFixture(request);
@@ -670,6 +681,9 @@ test(
       await expect(
         page.getByTestId("production-settlement-notice"),
       ).toBeVisible();
+      await page.screenshot({
+        path: test.info().outputPath("production-before-payment.png"),
+      });
       await closeDrawer(page);
       const refused = await api(
         page,
@@ -681,6 +695,19 @@ test(
       );
       expect(refused.status).toBe(400);
       expect(refused.error).toBe("gate2_receivable_unpaid");
+      await expect(
+        page.getByTestId(`production-card-report-${workOrder.id}`),
+      ).toBeHidden();
+      const detail = await api(
+        page,
+        "GET",
+        `/api/sales/orders/${salesOrder.id}`,
+      );
+      expect(detail.status).toBe(200);
+      expect(detail.order).toMatchObject({
+        orderPaid: 0,
+        orderReceivable: 5_400_000,
+      });
       await page.screenshot({
         path: path.join(test.info().outputDir, "stage-settlement.png"),
         fullPage: false,
@@ -704,6 +731,16 @@ test(
         ],
       });
       expect(collected.status).toBe(201);
+      const detail = await api(
+        page,
+        "GET",
+        `/api/sales/orders/${salesOrder.id}`,
+      );
+      expect(detail.status).toBe(200);
+      expect(detail.order).toMatchObject({
+        orderPaid: 5_400_000,
+        orderReceivable: 0,
+      });
       await page.reload();
       await expect(
         await columnCard(page, "accessories", workOrder.id),
@@ -713,6 +750,10 @@ test(
       ).toHaveCount(0);
       await claimCard(page, workOrder.id);
       await openReport(page, workOrder.id);
+      await expect(page.getByTestId("production-report-save")).toBeVisible();
+      await page.screenshot({
+        path: test.info().outputPath("production-after-payment.png"),
+      });
       await page.getByTestId("production-report-qty").fill("901");
       await page.getByTestId("production-report-save").click();
       await expect(page.getByTestId("production-report-error")).toContainText(

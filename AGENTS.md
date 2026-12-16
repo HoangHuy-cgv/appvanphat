@@ -11,6 +11,7 @@ rules they can; this file holds the judgment they cannot and points to the rest.
 - `pnpm labels` - regenerate `src/labels/labels.ts` from `docs/business/glossary.md`.
 - `pnpm db:migrate` - apply `drizzle/*.sql` to the local dev database.
 - `pnpm test:e2e <spec>` - one browser spec (`ALLOW_LOCAL_E2E=1` on Linux).
+- `pnpm verify:flow production` - run the production payment gate journey with sample data and a disposable local database. Prints the screenshot directory on success and exits nonzero on failure.
 - `node scripts/control-v3.mjs doctor` - check the dev instance before driving UI.
 
 ## Boundaries | Enforced by
