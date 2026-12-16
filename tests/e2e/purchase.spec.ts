@@ -378,9 +378,9 @@ test(
         mimeType: "image/png",
         buffer: TINY_PNG,
       });
-      await expect(
-        page.locator(".drawer-panel").getByRole("alert"),
-      ).toBeVisible();
+      await expect(page.locator(".drawer-panel").getByRole("alert")).toHaveText(
+        "Tải ảnh thất bại",
+      );
       await expect(page.getByTestId("return-photo-preview")).toHaveCount(0);
       await page.unroute(upload);
     });

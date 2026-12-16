@@ -1,9 +1,10 @@
-// Refusal codes: one glossary, one message per code, and every code named by a test.
+// Refusal codes: one glossary, one message per code, and every code asserted against application behavior.
 // Fails when a code is emitted that the glossary does not declare, when the glossary declares a
-// code nothing can emit (a label nobody can see), or when a new code has no test naming it.
+// code nothing can emit (a label nobody can see), or when a new code has no behavior assertion.
 // The `UNTESTED` list below is a ratchet: it may only shrink.
 import fs from "node:fs";
 import path from "node:path";
+import { refusalEvidence } from "./refusal-evidence.mjs";
 
 const root = path.resolve(
   process.argv[2] ?? path.join(import.meta.dirname, ".."),
@@ -35,7 +36,7 @@ const INTERNAL = new Set([
 // Two namespaces hold one code on purpose: a banner and a short chip say it differently.
 const IN_BOTH = new Set(["no_permission"]);
 
-// Emitted today, named by no test. Only delete from this list.
+// Emitted today, without a behavior assertion. Only delete from this list.
 const UNTESTED = new Set([]);
 
 const walk = (dir, out = []) => {
@@ -58,16 +59,27 @@ const isSource = (p) =>
 const sources = ["src", "api", "app"]
   .flatMap((dir) => walk(dir))
   .filter(isSource);
-const tests = walk("src")
-  .concat(walk("tests"))
-  .filter((p) => /\.(test|spec)\.tsx?$/.test(p));
+const unitTests = ["src", "api", "tests/unit"]
+  .flatMap((dir) => walk(dir))
+  .filter((p) => /\.test\.tsx?$/.test(p));
+const browserTests = walk("tests/e2e").filter((p) =>
+  /\.(test|spec)\.tsx?$/.test(p),
+);
+const tests = unitTests.concat(browserTests);
 
 const sourceText = sources.map(read).join("\n");
-const testText = tests.map(read).join("\n");
+const labels = new Map(
+  [
+    ...glossary.matchAll(
+      /^\| `(?:error|refusal)\/([a-z0-9_]+)`\s*\|\s*([^|]+?)\s*\|/gm,
+    ),
+  ].map(([, code, label]) => [label, code]),
+);
+const evidence = refusalEvidence(root, tests, read, labels);
 const word = (code) =>
   new RegExp(`(^|[^A-Za-z0-9_])${code}([^A-Za-z0-9_]|$)`, "m");
 const emitted = (code) => word(code).test(sourceText);
-const tested = (code) => word(code).test(testText);
+const tested = (code) => evidence.has(code);
 
 const failures = [];
 const fail = (line) => failures.push(line);
@@ -84,7 +96,7 @@ for (const code of allCodes) {
     );
   if (!tested(code) && !UNTESTED.has(code) && !INTERNAL.has(code))
     fail(
-      `${code} is emitted but no test names it — add the test, do not extend UNTESTED`,
+      `${code} is emitted but no test asserts its behavior — add the test, do not extend UNTESTED`,
     );
 }
 for (const code of UNTESTED) {
@@ -97,7 +109,7 @@ for (const code of UNTESTED) {
       `UNTESTED lists ${code}, which nothing emits any more — delete the line`,
     );
   if (tested(code))
-    fail(`UNTESTED lists ${code}, which a test now names — delete the line`);
+    fail(`UNTESTED lists ${code}, which a test now verifies — delete the line`);
 }
 // A literal returned as a refusal that the glossary never declares is the drift this check exists for.
 for (const m of sourceText.matchAll(

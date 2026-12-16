@@ -143,13 +143,9 @@ describe("money voucher model", () => {
 
 describe("blowing owner", () => {
   it("refuses an owner outside the two Blowing owners", () => {
-    let code = "";
-    try {
-      parseOwner("khach");
-    } catch (error) {
-      code = error instanceof MoneyError ? error.code : String(error);
-    }
-    expect(code).toBe("invalid_owner");
+    expect(() => parseOwner("khach")).toThrow(
+      expect.objectContaining({ name: "MoneyError", code: "invalid_owner" }),
+    );
     expect(parseOwner("van_phat")).toBe("van_phat");
   });
 });

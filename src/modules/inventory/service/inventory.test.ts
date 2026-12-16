@@ -833,25 +833,22 @@ describe("inactive stock item", () => {
 
 describe("item identity", () => {
   it("refuses an item whose catalog and ledger both carry no unit", () => {
-    let code = "";
-    try {
+    expect(() =>
       identityOf(
         { materials: new Map(), products: new Map() },
         null,
         "product-ghost",
         "van_phat",
         null,
-      );
-    } catch (error) {
-      code = (error as { code?: string }).code ?? "";
-    }
-    expect(code).toBe("item_unit_missing");
+      ),
+    ).toThrow(expect.objectContaining({ code: "item_unit_missing" }));
   });
 });
 
 describe("unknown wire codes", () => {
   it("maps unknown_error for a wire code outside the stock card set", () => {
     const fallback = stockErrorLabel("ma_khong_co_trong_switch");
+    expect(fallback).toBe(labelFor("refusal", "unknown_error"));
     expect(fallback).not.toBe("");
     expect(stockErrorLabel("ma_khac_nua")).toBe(fallback);
     expect(fallback).not.toBe(stockErrorLabel("item_not_found"));
@@ -870,6 +867,11 @@ describe("stock card error labels", () => {
       ),
     );
     expect(badWindow.error).toBe("invalid_window");
+    if (typeof badWindow.error !== "string")
+      throw new Error("expected a refusal code");
+    expect(stockErrorLabel(badWindow.error)).toBe(
+      labelFor("error", "invalid_stock_window"),
+    );
     const missingItem = await answered(
       await stockCard(
         env,

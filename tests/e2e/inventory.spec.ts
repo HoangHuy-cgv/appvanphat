@@ -168,7 +168,9 @@ test(
       await page.getByTestId("inventory-adjust-input").fill("95");
       await page.getByTestId("inventory-adjust-note").fill("Kiểm kê cuối ngày");
       await page.getByTestId("inventory-adjust-save").click();
-      await expect(page.getByTestId("inventory-adjust-success")).toBeVisible();
+      await expect(page.getByTestId("inventory-adjust-success")).toHaveText(
+        "Đã ghi kiểm kê",
+      );
     });
     await expect(cardTable).toContainText("-5");
     await expect(cardTable).toContainText("95");
@@ -181,13 +183,17 @@ test(
     await test.step("no_stock_change: an unchanged count is refused and nothing is written", async () => {
       await page.getByTestId("inventory-adjust-input").fill("95");
       await page.getByTestId("inventory-adjust-save").click();
-      await expect(page.getByTestId("inventory-card-error")).toBeVisible();
+      await expect(page.getByTestId("inventory-card-error")).toHaveText(
+        "Số thực tế trùng với số sổ sách",
+      );
       await expect(page.getByTestId("inventory-adjust-input")).toBeVisible();
     });
     await test.step("invalid_count_quantity: a count that is not a number keeps the drawer open on its error", async () => {
       await page.getByTestId("inventory-adjust-input").fill("abc");
       await page.getByTestId("inventory-adjust-save").click();
-      await expect(page.getByTestId("inventory-card-error")).toBeVisible();
+      await expect(page.getByTestId("inventory-card-error")).toHaveText(
+        "Số lượng kiểm kê không hợp lệ (túi và cuộn phải là số nguyên)",
+      );
       await expect(page.getByTestId("inventory-adjust-input")).toBeVisible();
     });
     await page.getByTestId("inventory-adjust-cancel").click();
