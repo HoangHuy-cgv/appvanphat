@@ -89,6 +89,46 @@ describe("catalog screen client cache", () => {
     ).toHaveLength(1);
   });
 
+  it("refreshes the screen after a reset when a loader ran during the write", async () => {
+    let markResetStarted!: () => void;
+    let finishReset!: () => void;
+    const resetStarted = new Promise<void>((resolve) => {
+      markResetStarted = resolve;
+    });
+    const resetGate = new Promise<void>((resolve) => {
+      finishReset = resolve;
+    });
+    let screenCalls = 0;
+    stubFetch(async (_request, path) => {
+      if (path === "/api/access/me") return json(me);
+      if (path === "/api/catalog/screen") {
+        screenCalls += 1;
+        return json(screen);
+      }
+      if (path.endsWith("/history")) return json({ history: [] });
+      markResetStarted();
+      await resetGate;
+      return json({ employee: { id: "target-id", code: "NV-00001" } });
+    });
+
+    await catalogLoader();
+    const reset = catalogAction({
+      request: actionForm("reset_password"),
+      params: {},
+      context: {},
+    } as never);
+    await resetStarted;
+    try {
+      await catalogLoader();
+    } finally {
+      finishReset();
+      await reset;
+    }
+    const beforeRevalidation = screenCalls;
+    await catalogLoader();
+    expect(screenCalls).toBe(beforeRevalidation + 1);
+  });
+
   it("busts the cached screen on every catalog mutation intent", async () => {
     let screenCalls = 0;
     const calls = stubFetch((_request, path) => {
