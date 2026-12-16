@@ -3,7 +3,7 @@
 Rebuild of the Vạn Phát packaging system: orders, buying, stock, production, delivery, money.
 Vietnamese UI, English backend codes, one concept per word.
 
-What ships is proved by targeted Playwright specs in `tests/e2e/`. Production deploy is configured. Remote `HoangHuy-cgv/baobivanphat-v3`, private.
+What ships is proved by targeted Playwright specs in `tests/e2e/`. Production deploy is configured. Remote `HoangHuy-cgv/appvanphat`, private.
 
 ## What this repo is
 

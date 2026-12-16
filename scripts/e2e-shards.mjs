@@ -11,7 +11,7 @@
 // with swap improvement: 126.0s / 126.0s / 126.2s / 126.3s (spread 0.3s),
 // vs 119.1s / 133.0s / 111.3s / 141.1s (spread 29.8s) under the old
 // assignment with the same timings. Re-measure with:
-//   gh api repos/HoangHuy-cgv/baobivanphat-v3/actions/jobs/<id>/logs
+//   gh api repos/HoangHuy-cgv/appvanphat/actions/jobs/<id>/logs
 // and re-run the greedy partition when the suite changes shape. Keep every
 // tests/e2e/*.spec.ts listed exactly once; `node scripts/e2e-shards.mjs
 // --check` (and tests/unit/e2e-shards.test.ts) enforces that.

@@ -1,6 +1,6 @@
 # Print specification (paper documents)
 
-Owns the printable paper documents wired into `baobivanphat-v3` drawers: which
+Owns the printable paper documents wired into `appvanphat` drawers: which
 templates exist, what data each one renders, and where every printed number
 and sentence comes from. Golden rule: export ONLY external-facing documents sent to
 customers or suppliers. Internal-only sheets stay unexposed.

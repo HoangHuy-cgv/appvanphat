@@ -5,7 +5,7 @@
 import { pathToFileURL } from "node:url";
 
 const owner = "HoangHuy-cgv";
-const repo = "baobivanphat-v3";
+const repo = "appvanphat";
 
 // The fixed-name jobs in .github/workflows/check.yml that must be green on the
 // PR head before the deploy may skip the duplicate pnpm check. browser_gate

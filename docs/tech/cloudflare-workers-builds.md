@@ -45,7 +45,7 @@ that one job; never use an All-accounts token.
 Workers & Pages → `baobivanphat-v3` → Settings → Builds → Connect.
 
 - Git provider: GitHub
-- Repository: `HoangHuy-cgv/baobivanphat-v3` (private; authorize the Cloudflare
+- Repository: `HoangHuy-cgv/appvanphat` (private; authorize the Cloudflare
   GitHub app for this repository)
 - Branch: `main`
 - Root directory: `/`

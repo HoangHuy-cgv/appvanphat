@@ -1,5 +1,5 @@
 ---
-name: verify-baobivanphat-v3
+name: verify-appvanphat
 description: "Verify a Bao Bi Van Phat v3 user path in the real app (React on Cloudflare Workers via Vite): targeted Playwright E2E as the source of truth for UI journeys, or control-v3 isolated drives for before/after screenshots. Use to verify a change, reproduce a UI/refusal bug, or answer what a screen does."
 ---
 

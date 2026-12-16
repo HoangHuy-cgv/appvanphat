@@ -1,12 +1,12 @@
 # CI gates and `main` protection
 
-Verified 2026-12-15 with `gh repo view HoangHuy-cgv/baobivanphat-v3 --json visibility,isPrivate`
-and `gh api repos/HoangHuy-cgv/baobivanphat-v3/rulesets/28334062`. Re-verify with
+Verified 2026-12-15 with `gh repo view HoangHuy-cgv/appvanphat --json visibility,isPrivate`
+and `gh api repos/HoangHuy-cgv/appvanphat/rulesets/28334062`. Re-verify with
 those calls before promising anything about merge safety.
 
 ## Ruleset `protect-main` (spec; inactive while private on GitHub Free)
 
-`HoangHuy-cgv/baobivanphat-v3` is `private` on GitHub Free. The ruleset API returns
+`HoangHuy-cgv/appvanphat` is `private` on GitHub Free. The ruleset API returns
 HTTP 403 ("Upgrade to GitHub Pro or make this repository public to enable this
 feature."), so `protect-main` is not enforced server-side today. It becomes
 active only if the repo goes public or the account moves to GitHub Pro.
