@@ -41,7 +41,7 @@ invariant here.
 - `I_NoDoubleIssue` — one approval issues its BOM exactly once.
 - `I_LedgerAgree` — `sales_line_ledger.produced` = terminal stage total =
   finished-goods postings minus deliveries.
-- `I_ProdBeforeDeliv` — a delivery posts only with its work order `done`.
+- `I_ProdBeforeDeliv` — in prepaid mode, a delivery posts only with its work order `done`.
 - `I_DelivLteProd` — delivered never passes produced.
 - `I_CancelCleanOrder` — a cancelled order carries no live child and no later delivery.
 - `I_CancelCleanWO` — a cancelled work order stays cancelled.
@@ -49,16 +49,27 @@ invariant here.
 
 ## Run it
 
+Run from the repository root with Java 21 and the TLC jar at
+`$HOME/dev/artifacts/tla/tla2tools.jar` (the path used by the local runner).
+Use the config filename without `.cfg` from `model/`. Set the Java garbage
+collector in the current shell before running TLC.
+
 ```bash
-bash scripts/run-tlc.sh v2-fixed        # full conjunction, hardened design
-bash scripts/run-tlc.sh v1-current      # original design: every invariant violated
-bash scripts/run-tlc.sh v1-<Invariant>  # one counterexample class, current code
-bash scripts/run-tlc.sh v2-<Invariant>  # same class re-verified on the fix
+export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }-XX:+UseParallelGC"
+bash specs/tla/order-production-delivery-invariants/scripts/run-tlc.sh v2-fixed
+bash specs/tla/order-production-delivery-invariants/scripts/run-tlc.sh v1-current
+bash specs/tla/order-production-delivery-invariants/scripts/run-tlc.sh v1-I_NoDoubleIssue
+bash specs/tla/order-production-delivery-invariants/scripts/run-tlc.sh v2-I_NoDoubleIssue
 ```
+
+`v2-fixed` checks the full conjunction. `v1-current` is expected to fail
+on a counterexample. Use a matching `v1-I_*` and `v2-I_*` pair to check the
+same invariant in both designs. TLC may generate counterexample trace files
+under `model/`; keep those generated files out of the PR.
 
 `FIXED` and `pMode` semantics are owned by
 `model/OrderProductionDelivery.tla` and the service code in the scope
-table above; this skill does not restate them. TLC must report
+table above; this skill does not restate them. For a green `v2` run, TLC must report
 `Model checking completed. No error has been found.` with `0 states left on queue`
 and zero warnings.
 
@@ -68,7 +79,7 @@ and zero warnings.
   both payment modes behind `pMode`.
 - `model/v1-*.cfg` — current design: 8/8 invariants violated (counterexamples).
 - `model/v2-*.cfg` — hardened design: green.
-- TLC transcripts are saved outside the repo (local `${TLA_OUT_DIR:-$TMPDIR/tla-transcripts}/`
+- TLC transcripts are saved outside the repo (local `${TLA_OUT_DIR:-${TMPDIR:-/tmp}/tla-transcripts}/`
   via `scripts/run-tlc.sh`) or uploaded as CI artifacts via
   `.github/workflows/tla.yml`, never committed under `proof/`.
   Reference run (2026-12-09): v2-fixed explores 129,591 states (2 initial
@@ -88,7 +99,7 @@ alone is not TLC proof; re-run this skill and cite the run).
 ## Reading a result with /statechart
 
 Paste a saved TLC transcript (a green `v2-<Invariant>` run, or a `v1`
-counterexample from local `${TLA_OUT_DIR:-$TMPDIR/tla-transcripts}/` or the
+counterexample from local `${TLA_OUT_DIR:-${TMPDIR:-/tmp}/tla-transcripts}/` or the
 `tla-tlc-transcripts` CI artifact) into `/statechart` to render the lifecycle as a
 state diagram: each TLC state becomes a node (`wo`, `stageOut`, `ledger`,
 `delivered`, `pMode`), each action a labelled edge. A green run shows every
@@ -104,7 +115,6 @@ concurrency test beside the touched service before fixing.
 2. Run the `v2-*` configs. A red invariant means the change reopens a race:
    reproduce it with a concurrency test beside the touched service
    (`*.test.ts`, `freshDatabase`, `Promise.all` over the real handlers), then fix
-   in production code (single batch, conditional claim, or trigger — never a new
-   comment; `check-comments.mjs` only allows JSDoc on exports).
-3. Save the new TLC transcripts outside the repo (`${TLA_OUT_DIR:-$TMPDIR/tla-transcripts}/`)
+   the race in production code with a single batch, conditional claim, or trigger.
+3. Save the new TLC transcripts outside the repo (`${TLA_OUT_DIR:-${TMPDIR:-/tmp}/tla-transcripts}/`)
    or as CI artifacts and cite the state counts.
