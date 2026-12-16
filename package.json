@@ -13,7 +13,7 @@
     "check:fast": "node scripts/check.mjs --fast",
     "pr:merge": "node scripts/safe-merge.mjs",
     "labels": "node scripts/gen-labels.mjs",
-    "lint": "eslint --cache src app api tests",
+    "lint": "eslint --cache src app api tests \"scripts/**/*.mjs\"",
     "knip": "knip",
     "db:migrate": "node scripts/db-migrate.mjs",
     "format": "prettier --write .",

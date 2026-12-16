@@ -37,16 +37,28 @@ active only if the repo goes public or the account moves to GitHub Pro.
 
 ## What each gate proves
 
-| Check          | Answers                                                                                                                                                                                                                                                 |
-| :------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `scope`        | Which suites the diff needs: `browser` on app changes, `docs-only` when every path is docs/TLA/markdown.                                                                                                                                                |
-| `check`        | `node scripts/check.mjs --docs-only` for docs-only, else full `pnpm check`.                                                                                                                                                                             |
-| `policy`       | Refuses a direct code push to `main` with no merged PR behind it.                                                                                                                                                                                       |
-| `evidence`     | Runs `scripts/check-pr-evidence.mjs`: UI PR descriptions need non-empty `Visual observation:` and `Test result:` entries. Capture and review comparable before/after screenshots locally and share them via MausBot. Description edits rerun this gate. |
-| `browser_gate` | Carries the browser verdict under one fixed name so a skipped matrix still reads as a pass and a failed shard still fails.                                                                                                                              |
+| Check          | Answers                                                                                                                                                      |
+| :------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scope`        | Which suites the diff needs: `browser` on app changes, `docs-only` when every path is docs/TLA/markdown.                                                     |
+| `check`        | `node scripts/check.mjs --docs-only` for docs-only, else full `pnpm check`.                                                                                  |
+| `policy`       | Refuses a direct code push to `main` with no merged PR behind it.                                                                                            |
+| `evidence`     | Runs `scripts/check-pr-evidence.mjs`: UI PRs require concrete observations, test results, and two verifiable screenshots. Description edits rerun this gate. |
+| `browser_gate` | Carries the browser verdict under one fixed name so a skipped matrix still reads as a pass and a failed shard still fails.                                   |
+
+## UI evidence
+
+- Review comparable before/after screenshots locally and share them via MausBot. Fill in `Visual observation:` with what you saw and `Test result:` with what ran and its outcome. Write each entry on one line.
+- In `Before screenshot:` and `After screenshot:`, paste plain same-repository GitHub blob links with full commit SHAs. Keep the files on an evidence branch outside the product PR, using distinct PNG/JPEG paths with simple names and keeping each file at or below 1 MB.
+- CI uses its read-only repository token to check each file through the GitHub Contents API. It requires the PNG/JPEG file signature. It fails closed on missing files, API errors, or invalid descriptions. The text check is heuristic. Reviewers still verify the screenshots depict the claimed states and the test actually ran.
+- For PRs outside UI scope, the regular CI jobs provide verification.
+
+## Dependency security status
+
+Dependabot Alerts are disabled for this repository (GitHub API returned HTTP 403 on 2026-12-16). The current GitHub checks provide no dependency-security verdict for CI to require. That gate remains unavailable until a repository service publishes a trusted pass/fail status.
 
 ## Scheduled and coverage gates
 
+- Full and fast checks run `pnpm lint`, which includes every `scripts/**/*.mjs` file. The docs-only suite keeps the script syntax check.
 - The refusal check looks for positive assertions in registered Vitest or Playwright tests. Assert the exact code from an application result, or the corresponding glossary message on the rendered UI. The refusal check reads test structure. The Vitest and Playwright jobs execute those assertions.
 - `check` also runs `scripts/check-secrets.mjs`, `scripts/check-tla-freshness.mjs`, `scripts/check-doc-links.mjs`, and vitest coverage thresholds from `vitest.config.ts`.
 - `scripts/check.mjs` runs `binding types` first, then the parallel batch (including `build`), and only then `unit tests`. Unit tests get `CHECK_FULL=1`, so `tests/unit/bundle-splitting.test.ts` and `tests/unit/prod-no-dev-session.test.ts` fail loudly instead of skipping when the built client assets under `.cloudflare/output/*/workers/default/assets` are missing. Standalone targeted `vitest run <other-test>` locally stays usable without a build.
