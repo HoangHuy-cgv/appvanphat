@@ -553,12 +553,13 @@ Invoice status, read from the stored invoice flag plus its required invoice numb
 
 Ledger time filters:
 
-| Code              | Label     |
-| :---------------- | :-------- |
-| `time_span/today` | Hôm nay   |
-| `time_span/week`  | 7 ngày    |
-| `time_span/month` | Tháng này |
-| `time_span/all`   | Tất cả    |
+| Code                   | Label       |
+| :--------------------- | :---------- |
+| `time_span/today`      | Hôm nay     |
+| `time_span/week`       | 7 ngày      |
+| `time_span/month`      | Tháng này   |
+| `time_span/last_month` | Tháng trước |
+| `time_span/all`        | Tất cả      |
 
 The account is a note on the voucher and never an amount.
 
@@ -999,6 +1000,7 @@ Rules live in [money.md §6](money.md). The rows below carry the operator approv
 | :----------------------------- | :----------------- | :-------------------------------------------------------------------- |
 | `action/record_blowing_output` | Nhập sản lượng     | Records one daily blowing film output entry on `/blowing`.            |
 | `action/create_film_sale`      | Bán màng           | Opens the film sale drawer on `/blowing`.                             |
+| `action/view_history`          | Lịch sử            | Opens the list of completed and cancelled production orders.          |
 | `action/close_blowing_month`   | Chốt tháng         | Opens the derived blowing month close drawer.                         |
 | `action/cancel_film_sale`      | Hủy phiếu bán màng | Cancels a posted film sale with a required reason.                    |
 | `action/record_film_purchase`  | Mua màng           | Opens the direct Vạn Phát film purchase drawer on `/blowing`.         |

@@ -393,7 +393,18 @@
   color: var(--text);
 }
 
+.shell__progress {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 2px;
+  z-index: 250;
+  background: currentColor;
+  opacity: 0.35;
+  pointer-events: none;
+}
+
 .shell__main {
+  scrollbar-gutter: stable;
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -401,6 +412,21 @@
   display: flex;
   flex-direction: column;
   padding: 20px 32px 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shell__main > .page {
+    animation: screen-enter 140ms ease-out;
+  }
+
+  @keyframes screen-enter {
+    from {
+      opacity: 0.96;
+    }
+    to {
+      opacity: 1;
+    }
+  }
 }
 
 .page {

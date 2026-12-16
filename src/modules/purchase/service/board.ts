@@ -8,7 +8,12 @@ import {
   type CatalogPartner,
   type CatalogProduct,
 } from "../../catalog/public.ts";
-import { resultRows, type Env } from "../../platform/public.ts";
+import {
+  HISTORY_PERIODS,
+  periodSeconds,
+  resultRows,
+  type Env,
+} from "../../platform/public.ts";
 import {
   listOrderViews,
   orderSummary,
@@ -353,16 +358,19 @@ export async function loadPurchaseScreenReads(
   };
 }
 
-export function boardDataOf(reads: {
-  orders: readonly OrderView[];
-  purchaseOrders: readonly PurchaseOrderRecord[];
-  printJobs: readonly PrintJobRecord[];
-  materials: readonly CatalogMaterial[];
-  bom: Map<string, { materialId: string; quantityMicros: number }[]>;
-  products: Map<string, CatalogProduct>;
-  context: ViewContext;
-  sentBySalesLine: Map<string, number>;
-}) {
+export function boardDataOf(
+  reads: {
+    orders: readonly OrderView[];
+    purchaseOrders: readonly PurchaseOrderRecord[];
+    printJobs: readonly PrintJobRecord[];
+    materials: readonly CatalogMaterial[];
+    bom: Map<string, { materialId: string; quantityMicros: number }[]>;
+    products: Map<string, CatalogProduct>;
+    context: ViewContext;
+    sentBySalesLine: Map<string, number>;
+  },
+  history?: (date: Date) => boolean,
+) {
   const confirmed = reads.orders.filter((order) => order.state === "sale");
   const materialById = new Map(
     reads.materials.map((material) => [material.id, material]),
@@ -389,8 +397,10 @@ export function boardDataOf(reads: {
       },
     ];
   });
-  const active = reads.purchaseOrders.filter((record) =>
-    ACTIVE_PURCHASE_STATES.includes(record.state),
+  const active = reads.purchaseOrders.filter(
+    (record) =>
+      ACTIVE_PURCHASE_STATES.includes(record.state) ||
+      history?.(record.createdAt) === true,
   );
   const orderPurchases = active
     .filter((record) => record.origin === "order")
@@ -433,7 +443,11 @@ export function boardDataOf(reads: {
     }),
   );
   const silkJobs = reads.printJobs
-    .filter((record) => ACTIVE_PRINT_JOB_STATES.includes(record.state))
+    .filter(
+      (record) =>
+        ACTIVE_PRINT_JOB_STATES.includes(record.state) ||
+        history?.(record.createdAt) === true,
+    )
     .map((record) => ({
       kind: "print_job" as const,
       createdAt: record.createdAt.toISOString(),
@@ -472,9 +486,19 @@ export function purchaseScreen(env: Env, request: Request): Promise<Response> {
     { screen: true, action: "see_supplier_prices_and_payables" },
     async () => {
       const reads = await loadPurchaseScreenReads(env);
+      const bounds = periodSeconds(
+        new URL(request.url).searchParams,
+        HISTORY_PERIODS,
+      );
       return json(
         {
-          ...boardDataOf(reads),
+          ...boardDataOf(reads, (createdAt) => {
+            const seconds = createdAt.getTime() / 1000;
+            return (
+              bounds === null ||
+              (seconds >= bounds.from && seconds < bounds.until)
+            );
+          }),
           ...optionsDataOf(reads),
         },
         200,

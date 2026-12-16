@@ -17,6 +17,7 @@ import type {
   FinancialAccount,
   LedgerRow,
   MoneyRole,
+  OpeningBalanceMap,
   TransferView,
 } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
@@ -79,16 +80,23 @@ export function AccountsExport({
   accounts,
   vouchers,
   transfers,
+  periodOpeningBalances,
 }: {
   accounts: readonly AccountBalance[];
   vouchers: readonly LedgerRow[];
   transfers: readonly TransferView[];
+  periodOpeningBalances: OpeningBalanceMap | undefined;
 }) {
   return (
     <ExportCsvButton
       testId="export-accounts-csv"
       filename="tai-khoan.csv"
-      rows={accountExportRows(accounts, vouchers, transfers)}
+      rows={accountExportRows(
+        accounts,
+        vouchers,
+        transfers,
+        periodOpeningBalances,
+      )}
       columns={accountsCsvColumns}
     />
   );

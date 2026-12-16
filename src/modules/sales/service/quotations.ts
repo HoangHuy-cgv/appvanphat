@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, asc, eq, gte, lt, inArray, isNotNull, sql } from "drizzle-orm";
 
 import {
   ProductError,
@@ -14,6 +14,8 @@ import {
 } from "../../catalog/public.ts";
 import { listSalespeople } from "../../access/public.ts";
 import {
+  HISTORY_PERIODS,
+  periodSeconds,
   InputError,
   isInputError,
   allocateCode,
@@ -208,8 +210,24 @@ export async function quotationsScreen(
   if (!mayOpenQuotations(session.role)) return forbidden();
 
   const db = dbFor(env);
+  const bounds = periodSeconds(
+    new URL(request.url).searchParams,
+    HISTORY_PERIODS,
+  );
+  const dateFilter =
+    bounds === null
+      ? undefined
+      : and(
+          gte(quotation.createdAt, new Date(bounds.from * 1000)),
+          lt(quotation.createdAt, new Date(bounds.until * 1000)),
+        );
   const [rows, snapshot, people] = await Promise.all([
-    db.select().from(quotation).orderBy(asc(quotation.createdAt)).all(),
+    db
+      .select()
+      .from(quotation)
+      .where(dateFilter)
+      .orderBy(asc(quotation.createdAt))
+      .all(),
     readCatalogSnapshot(env),
     listSalespeople(env),
   ]);

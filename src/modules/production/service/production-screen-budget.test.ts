@@ -73,6 +73,39 @@ beforeEach(() => {
 });
 
 describe("production screen D1 query budget", () => {
+  it("keeps old active work and scopes completed work to the selected month", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-16T03:00:00Z"));
+    try {
+      const previous = Date.parse("2026-11-15T03:00:00Z") / 1000;
+      db.prepare(
+        "insert into work_order (id, code, origin, product_id, product_name, product_group, print_type, quantity_micros, state, created_by, created_at, approved_at, done_at, updated_at) select 'wo-2', 'SX-00002', origin, product_id, product_name, product_group, print_type, quantity_micros, 'done', created_by, ?, ?, ?, ? from work_order where id = 'wo-1'",
+      ).run(previous, previous, previous, previous);
+      const read = async (query: string) => {
+        const response = await productionScreen(
+          env,
+          new Request("http://local/api/production/screen" + query),
+        );
+        return (await response.json()) as {
+          board: { columns: { cards: { orderCode: string }[] }[] };
+          history: { code: string }[];
+        };
+      };
+      const month = await read("");
+      expect(
+        month.board.columns
+          .flatMap((column) => column.cards)
+          .map((card) => card.orderCode),
+      ).toEqual(["SX-00001"]);
+      expect(month.history).toEqual([]);
+      expect(
+        (await read("?period=last_month")).history.map((row) => row.code),
+      ).toEqual(["SX-00002"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("reads the whole screen in two D1 batches and matches the legacy read helpers", async () => {
     const tracked = trackQueries(env);
     const response = await productionScreen(

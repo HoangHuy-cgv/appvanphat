@@ -1,3 +1,4 @@
+import { HISTORY_PERIODS, periodSeconds } from "../../platform/public.ts";
 import { resultRows, type Env } from "../../platform/public.ts";
 import {
   catalogReadStatements,
@@ -29,7 +30,7 @@ import {
   liveStageRowsStatement,
   stageRowsFromResult,
   workOrderRowsFromResult,
-  workOrderRowsStatement,
+  workOrderScreenRowsStatement,
   type FlagRow,
   type StageRow,
   type WorkOrderRow,
@@ -333,6 +334,7 @@ const MATERIAL_COLUMNS =
 
 export async function loadProductionScreenReads(
   env: Env,
+  bounds: { from: number; until: number } | null = null,
 ): Promise<ProductionScreenReads> {
   const catalog = catalogReadStatements(env);
   const components = env.DB.prepare(
@@ -340,7 +342,7 @@ export async function loadProductionScreenReads(
   );
   const [results, sales] = await Promise.all([
     env.DB.batch([
-      workOrderRowsStatement(env),
+      workOrderScreenRowsStatement(env, bounds),
       liveStageRowsStatement(env),
       liveFlagRowsStatement(env),
       catalog.products,
@@ -525,10 +527,23 @@ export async function productionScreen(
   request: Request,
 ): Promise<Response> {
   return withSession(env, request, { screen: true }, async () => {
-    const reads = await loadProductionScreenReads(env);
+    const bounds = periodSeconds(
+      new URL(request.url).searchParams,
+      HISTORY_PERIODS,
+    );
+    const reads = await loadProductionScreenReads(env, bounds);
+    const history = reads.rows
+      .filter((row) => row.state === "done" || row.state === "cancel")
+      .map(({ id, code, state, productName }) => ({
+        id,
+        code,
+        state,
+        productName,
+      }));
     return json(
       {
         board: productionBoardView(boardColumnsOf(reads)),
+        history,
         options: productionOptionsView(optionsDataOf(reads)),
       },
       200,

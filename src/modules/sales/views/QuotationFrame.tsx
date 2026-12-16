@@ -1,3 +1,4 @@
+import { PeriodChips } from "../../platform/public.ts";
 import { useId, useRef, useState } from "react";
 import { Form, Link, useNavigation, useSearchParams } from "react-router";
 
@@ -288,6 +289,7 @@ export function QuotationFrame({
         </div>
 
         <div className="catalog-toolbar__actions">
+          <PeriodChips />
           <div
             onBlur={commitDraft}
             onKeyDown={commitOnEnter}

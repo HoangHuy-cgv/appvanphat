@@ -1,3 +1,4 @@
+import { periodPath } from "../../platform/public.ts";
 import {
   redirect,
   type ActionFunctionArgs,
@@ -439,6 +440,8 @@ function redirectForCommand(
     target.searchParams.delete("month");
   else if (month !== null && month !== "")
     target.searchParams.set("month", month);
+  const period = new URL(request.url).searchParams.get("period");
+  if (period !== null) target.searchParams.set("period", period);
   return redirect(target.pathname + target.search);
 }
 
@@ -456,7 +459,7 @@ export async function moneyLoader({
   }
   const [me, screenResponse] = await Promise.all([
     readScreenMe("money"),
-    loadScreen("/api/money/screen"),
+    loadScreen(periodPath("/api/money/screen", request, ["open", "compose"])),
   ]);
   if (me === null) return { screen: "refused" };
   const role = moneyRole(me.employee.role);
@@ -471,6 +474,15 @@ export async function moneyLoader({
     screen: "open",
     role,
     board,
+    ...(screen.periodOpeningBalances === undefined
+      ? {}
+      : { periodOpeningBalances: screen.periodOpeningBalances }),
+    ...(screen.refundOptions === undefined
+      ? {}
+      : { refundOptions: screen.refundOptions }),
+    ...(screen.focusedVoucher === undefined
+      ? {}
+      : { focusedVoucher: screen.focusedVoucher }),
     transfers: board.transfers,
     parties: toPartyOptions(screen.partners),
     people: screen.people,

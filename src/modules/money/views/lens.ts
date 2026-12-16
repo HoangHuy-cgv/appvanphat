@@ -313,7 +313,11 @@ function resolveLedgerFocus(
   ) {
     return focus ?? { mode: "shut" };
   }
-  const row = desk.board.vouchers.find((item) => item.id === focus.voucherId);
+  const row =
+    desk.board.vouchers.find((item) => item.id === focus.voucherId) ??
+    (desk.focusedVoucher?.id === focus.voucherId
+      ? desk.focusedVoucher
+      : undefined);
   if (row === undefined) return { mode: "missing" };
   const orders =
     row.partnerId === null

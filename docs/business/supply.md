@@ -148,3 +148,7 @@ _Accommodates a 10–20 mm parent-roll edge trim margin. Refuses only when $\tex
 Refusal cases live in [glossary.md](glossary.md) (`error/` and `refusal/` namespaces); the codes are named inline where each rule raises them.
 
 `silk_job_pending` is thrown by the `PX` confirm while any silk print job line for the order is unreturned.
+
+Inventory defaults to `Tháng này`. `Tháng trước` shows stock as of the end of the previous calendar month in Vietnam, including opening stock from earlier movements.
+
+Purchase orders and silk jobs use the Vietnam calendar period for completed and cancelled history. Open orders, jobs and purchasing needs stay visible.

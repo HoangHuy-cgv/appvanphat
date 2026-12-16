@@ -15,7 +15,6 @@ import {
   type PartnerPaymentMode,
   type PayCategory,
   type ReceiveCategory,
-  type TimeSpan,
   type VoucherCategory,
   type VoucherKind,
   type VoucherState,
@@ -47,11 +46,6 @@ export const MONEY_TABS = [
     tone: "accounts",
   },
 ] as const;
-
-export const TIME_SPAN_LABEL = labelMap("time_span") satisfies Record<
-  TimeSpan,
-  string
->;
 
 const STATE_LABEL = labelMap("cash_voucher_state") satisfies Record<
   VoucherState,

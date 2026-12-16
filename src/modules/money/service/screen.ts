@@ -5,9 +5,11 @@ import {
   type FilmPurchaseRow,
   type FilmSaleAllocation,
   type FilmSaleRow,
+  type OpeningBalanceMap,
   type SupplierAllocation,
   accountBoard,
   hoChiMinhMonth,
+  refundReceipts,
 } from "../../cash/public.ts";
 import {
   type CatalogMaterial,
@@ -17,7 +19,12 @@ import {
   shortName,
 } from "../../catalog/public.ts";
 import type { BlowingOutputView } from "../../inventory/public.ts";
-import { resultRows, type Env } from "../../platform/public.ts";
+import {
+  LEDGER_PERIODS,
+  periodSeconds,
+  resultRows,
+  type Env,
+} from "../../platform/public.ts";
 import { listOrderViews } from "../../sales/public.ts";
 import { toQuantity } from "../../supply/public.ts";
 import { listSupplierDocuments } from "../../supply/public.ts";
@@ -199,7 +206,16 @@ type MoneyScreenData = {
     ReturnType<typeof blowingInternalDebtsBySeller>
   >;
   accounts: ReturnType<typeof accountBoard>;
+  periodOpeningBalances?: OpeningBalanceMap;
   vouchers: ReturnType<typeof cashVouchersFromRows>;
+  focusedVoucher?: ReturnType<typeof cashVouchersFromRows>[number];
+  refundOptions?: {
+    id: string;
+    account: ReturnType<typeof cashVouchersFromRows>[number]["account"];
+    createdAt: string;
+    partnerId: string;
+    unallocatedAmount: number;
+  }[];
   transfers: ReturnType<typeof transfersFromRows>;
   blowing: Awaited<ReturnType<typeof blowingBoard>>;
   partners: ScreenPartnerRow[];
@@ -497,11 +513,62 @@ async function readScreen(
   wantBlowing: boolean,
 ): Promise<MoneyScreenData | BlowingScreenData> {
   const now = new Date();
-  const rawMonth = new URL(request.url).searchParams.get("month");
+  const params = new URL(request.url).searchParams;
+  const rawMonth = params.get("month");
+  const open = params.get("open");
   const month =
     rawMonth !== null && isMonth(rawMonth) ? rawMonth : hoChiMinhMonth(now);
+  const bounds = wantBlowing
+    ? null
+    : periodSeconds(params, LEDGER_PERIODS, now);
+  const statements = screenStatements(env, wantBlowing);
+  if (bounds !== null) {
+    statements.push(
+      env.DB.prepare(
+        "select account, kind, state, sum(amount) as amount from cash_voucher where state = 'posted' group by account, kind",
+      ),
+      env.DB.prepare(
+        "select from_account as fromAccount, to_account as toAccount, state, sum(amount) as amount from cash_transfer where state = 'posted' group by from_account, to_account",
+      ),
+      env.DB.prepare(
+        "select id, code, kind, category, account, amount, note, state, settlement_month as settlementMonth, created_at as createdAtSec from cash_voucher where unit = 'blowing_machine' and state in ('posted', 'unapproved') order by created_at desc",
+      ),
+    );
+    statements[2] = env.DB.prepare(
+      "select id, code, kind, category, partner_id, employee_id, account, unit, amount, state, note, " +
+        "created_by, posted_by, posted_at, settlement_month, created_at, updated_at from cash_voucher " +
+        "where (created_at >= ? and created_at < ?) or id = ?",
+    ).bind(bounds.from, bounds.until, open);
+    statements[6] = env.DB.prepare(
+      "select id, code, from_account, to_account, unit, amount, note, state, created_by, created_at, updated_at " +
+        "from cash_transfer where created_at >= ? and created_at < ? order by created_at desc",
+    ).bind(bounds.from, bounds.until);
+  }
+  const compose = params.get("compose");
+  const includeRefundOptions =
+    bounds !== null && (compose === "pay" || compose === "refund");
+  if (includeRefundOptions) {
+    statements.push(
+      env.DB.prepare(
+        "select id, code, kind, category, partner_id, employee_id, account, unit, amount, state, note, " +
+          "created_by, posted_by, posted_at, settlement_month, created_at, updated_at from cash_voucher " +
+          "where kind = 'receive' and category = 'customer_receipt' and state = 'posted' and partner_id is not null",
+      ),
+    );
+  }
+  const periodOpeningIndex = statements.length;
+  if (bounds !== null) {
+    statements.push(
+      env.DB.prepare(
+        "select account, kind, state, sum(amount) as amount from cash_voucher where state = 'posted' and created_at < ? group by account, kind",
+      ).bind(bounds.from),
+      env.DB.prepare(
+        "select from_account as fromAccount, to_account as toAccount, state, sum(amount) as amount from cash_transfer where state = 'posted' and created_at < ? group by from_account, to_account",
+      ).bind(bounds.from),
+    );
+  }
   const [results, orderViews, supplierDocuments] = await Promise.all([
-    env.DB.batch(screenStatements(env, wantBlowing)),
+    env.DB.batch(statements),
     listOrderViews(env),
     listSupplierDocuments(env),
   ]);
@@ -558,25 +625,28 @@ async function readScreen(
     ? resultRows<RawFilmPurchaseRow>(results[11]).map(toFilmPurchaseRow)
     : [];
   const outputRows = wantBlowing ? resultRows<RawOutputRow>(results[12]) : [];
-  const blowingLedgerRows: BlowingVoucherRaw[] = voucherRaw
-    .filter(
-      (row) =>
-        row.unit === "blowing_machine" &&
-        (row.state === "posted" || row.state === "unapproved"),
-    )
-    .map((row) => ({
-      id: row.id,
-      code: row.code,
-      kind: row.kind,
-      category: row.category,
-      account: row.account,
-      amount: Number(row.amount),
-      note: row.note,
-      state: row.state,
-      settlementMonth: row.settlement_month,
-      createdAtSec: Number(row.created_at),
-    }))
-    .sort((left, right) => right.createdAtSec - left.createdAtSec);
+  const blowingLedgerRows: BlowingVoucherRaw[] =
+    bounds !== null
+      ? resultRows<BlowingVoucherRaw>(results[13])
+      : voucherRaw
+          .filter(
+            (row) =>
+              row.unit === "blowing_machine" &&
+              (row.state === "posted" || row.state === "unapproved"),
+          )
+          .map((row) => ({
+            id: row.id,
+            code: row.code,
+            kind: row.kind,
+            category: row.category,
+            account: row.account,
+            amount: Number(row.amount),
+            note: row.note,
+            state: row.state,
+            settlementMonth: row.settlement_month,
+            createdAtSec: Number(row.created_at),
+          }))
+          .sort((left, right) => right.createdAtSec - left.createdAtSec);
   const reads: BoardReads = {
     partners,
     orderViews,
@@ -609,14 +679,62 @@ async function readScreen(
     blowingInternalDebtsBySeller(env, month, reads),
     blowingBoard(env, reads),
   ]);
+  const focusedVoucher =
+    bounds === null ? undefined : vouchers.find((row) => row.id === open);
+  const visibleVouchers =
+    bounds === null
+      ? vouchers
+      : vouchers.filter((row) => {
+          const created = Date.parse(row.createdAt) / 1000;
+          return created >= bounds.from && created < bounds.until;
+        });
+  const refundOptions = includeRefundOptions
+    ? cashVouchersFromRows(
+        resultRows<RawVoucherRow>(results[14]).map(toVoucherRow),
+        voucherLines,
+        refundedBy,
+        partners,
+        employees,
+      ).flatMap((row) => {
+        const { id, account, createdAt, unallocatedAmount, partnerId } = row;
+        return partnerId === null ||
+          refundReceipts([row], partnerId).length === 0
+          ? []
+          : [{ id, account, createdAt, unallocatedAmount, partnerId }];
+      })
+    : undefined;
+  const periodOpeningBalances = bounds === null ? undefined : { ...openings };
+  if (periodOpeningBalances !== undefined) {
+    const carriedIn = accountBoard(
+      resultRows<Parameters<typeof accountBoard>[0][number]>(
+        results[periodOpeningIndex],
+      ),
+      resultRows<Parameters<typeof accountBoard>[1][number]>(
+        results[periodOpeningIndex + 1],
+      ),
+      openings,
+    );
+    for (const { account, balance } of carriedIn.items)
+      periodOpeningBalances[account] = balance;
+  }
   const base: MoneyScreenData = {
     receivables,
     payables,
     blowingReceivables,
     blowingPayables,
     blowingInternalDebts,
-    accounts: accountBoard(vouchers, transfers, openings),
-    vouchers,
+    accounts:
+      bounds === null
+        ? accountBoard(vouchers, transfers, openings)
+        : accountBoard(
+            resultRows<Parameters<typeof accountBoard>[0][number]>(results[11]),
+            resultRows<Parameters<typeof accountBoard>[1][number]>(results[12]),
+            openings,
+          ),
+    ...(periodOpeningBalances === undefined ? {} : { periodOpeningBalances }),
+    vouchers: visibleVouchers,
+    ...(refundOptions === undefined ? {} : { refundOptions }),
+    ...(focusedVoucher === undefined ? {} : { focusedVoucher }),
     transfers,
     blowing,
     partners: partnerRows

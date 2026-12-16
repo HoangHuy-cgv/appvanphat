@@ -7,11 +7,15 @@ import {
   redirect,
   useLoaderData,
   useLocation,
+  useNavigation,
 } from "react-router";
 
 import {
   apiFetch,
+  notifyApiSignOut,
   isMobileViewport,
+  preloadRoute,
+  preloadRoutes,
   readJson,
   useIsMobile,
 } from "../../platform/public.ts";
@@ -109,6 +113,12 @@ async function readPendingApprovalCount(): Promise<number | undefined> {
 
 export async function shellLoader(): Promise<ShellLoaderData> {
   const me = await readMe();
+  preloadRoutes(
+    me.screens.flatMap((screen) => {
+      const path = SCREEN_PATH[screen];
+      return path === undefined ? [] : [path];
+    }),
+  );
   if (me.employee.role !== "director" || !isMobileViewport()) {
     resetApprovalState();
     return me;
@@ -126,10 +136,11 @@ export async function shellLoader(): Promise<ShellLoaderData> {
 export async function signOutAction() {
   clearMeCache();
   resetApprovalState();
-  await apiFetch("/api/auth/sign-out", {
+  const response = await apiFetch("/api/auth/sign-out", {
     method: "POST",
     json: {},
   });
+  if (response.ok) notifyApiSignOut();
   return redirect("/sign-in");
 }
 
@@ -146,6 +157,7 @@ export default function ShellLayout() {
   const pendingApprovalCount =
     shellData.pendingApprovalCount ?? resizedPendingCount ?? 0;
   const { pathname } = useLocation();
+  const navigation = useNavigation();
   const [navOpen, setNavOpen] = useState(false);
   const currentScreen = me.screens.find((screen) => {
     const path = SCREEN_PATH[screen];
@@ -167,6 +179,23 @@ export default function ShellLayout() {
   return (
     <div
       className="shell"
+      onPointerOver={(event) => {
+        const link =
+          event.target instanceof Element ? event.target.closest("a") : null;
+        if (
+          link instanceof HTMLAnchorElement &&
+          link.origin === window.location.origin
+        )
+          preloadRoute(link.pathname);
+      }}
+      onFocus={(event) => {
+        const link = event.target;
+        if (
+          link instanceof HTMLAnchorElement &&
+          link.origin === window.location.origin
+        )
+          preloadRoute(link.pathname);
+      }}
       onKeyDown={(event) => {
         if (event.key === "Escape") setNavOpen(false);
       }}
@@ -320,6 +349,9 @@ export default function ShellLayout() {
           </Form>
         </div>
       </aside>
+      {navigation.state !== "idle" ? (
+        <div className="shell__progress" aria-hidden="true" />
+      ) : null}
       <main id="main-content" tabIndex={-1} className="shell__main">
         <Outlet context={me} />
       </main>

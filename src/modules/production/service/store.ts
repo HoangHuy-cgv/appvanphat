@@ -142,6 +142,16 @@ export function workOrderRowsStatement(env: Env): D1PreparedStatement {
   );
 }
 
+export function workOrderScreenRowsStatement(
+  env: Env,
+  bounds: { from: number; until: number } | null,
+): D1PreparedStatement {
+  if (bounds === null) return workOrderRowsStatement(env);
+  return env.DB.prepare(
+    `select ${ORDER_COLUMNS} from work_order where state not in ('done', 'cancel') or (created_at >= ? and created_at < ?) order by created_at desc, code desc`,
+  ).bind(bounds.from, bounds.until);
+}
+
 export function workOrderRowsFromResult(result: unknown): WorkOrderRow[] {
   return resultRows<OrderDbRow>(result).map(orderOf);
 }

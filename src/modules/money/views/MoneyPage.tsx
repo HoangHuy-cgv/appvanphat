@@ -11,13 +11,16 @@ import {
 import { ScreenRefusal } from "../../access/public.ts";
 import { labelFor } from "../../../labels/index.ts";
 import {
+  LEDGER_PERIODS,
+  PeriodChips,
+  resolvePeriod,
   PdfPreviewModal,
   SearchField,
   apiFetch,
   useIsMobile,
   usePdfPreview,
 } from "../../platform/public.ts";
-import type { FinancialAccount, TimeSpan } from "../../cash/public.ts";
+import type { FinancialAccount } from "../../cash/public.ts";
 import { composeContext } from "./commands.ts";
 import { partnerDebtStatementSpec } from "./partner-debt-pdf-model.ts";
 import type { PartnerStatement } from "../model/partner-statement.ts";
@@ -37,13 +40,10 @@ import {
 } from "./lens.ts";
 import {
   MONEY_TABS,
-  TIME_SPAN_LABEL,
   moneyErrorLabel,
   moneyKpiDisplayValues,
 } from "./labels.ts";
 import { moneyAction, moneyLoader } from "./post.ts";
-
-const MONEY_TIME_SPANS: readonly TimeSpan[] = ["today", "month", "all"];
 
 export default function MoneyPage() {
   const desk = useLoaderData<typeof moneyLoader>();
@@ -55,7 +55,7 @@ export default function MoneyPage() {
   const invoiceFetcher = useFetcher();
 
   const [query, setQuery] = useState("");
-  const [span, setSpan] = useState<TimeSpan>("all");
+  const span = resolvePeriod(params, LEDGER_PERIODS);
   const [pendingOnly, setPendingOnly] = useState(false);
   const [openPartnerId, setOpenPartnerId] = useState<string | null>(null);
   const [printingPartnerId, setPrintingPartnerId] = useState<string | null>(
@@ -79,7 +79,7 @@ export default function MoneyPage() {
     openPayablePartnerId,
     openAccount,
   });
-  const resolved = resolve(desk, lens, new Date(), span);
+  const resolved = resolve(desk, lens, new Date());
 
   if (resolved.surface === "refused") {
     return <ScreenRefusal screen="money" />;
@@ -110,14 +110,13 @@ export default function MoneyPage() {
       : null;
 
   function go(next: MoneyRoute) {
-    navigate(href(next));
+    const target = new URL(href(next), window.location.origin);
+    if (params.has("period")) target.searchParams.set("period", span);
+    navigate(target.pathname + target.search);
   }
 
   function openTab(tabId: (typeof MONEY_TABS)[number]["id"]) {
     setPendingOnly(false);
-    if (tabId === "payable" || tabId === "accounts") {
-      setSpan("all");
-    }
     setOpenPartnerId(null);
     setOpenPayablePartnerId(null);
     setOpenAccount(null);
@@ -246,8 +245,6 @@ export default function MoneyPage() {
     },
   ];
 
-  const showTimeSpan =
-    resolved.surface === "cashbook" || resolved.surface === "receivable";
   const showPendingOnly =
     resolved.surface === "cashbook" && pendingOnly && resolved.pendingCount > 0;
   const cashbookRows =
@@ -266,25 +263,6 @@ export default function MoneyPage() {
       </h1>
       <div className="catalog-toolbar">
         <div className="catalog-toolbar__actions">
-          {showTimeSpan ? (
-            <div
-              className="seg-group"
-              role="group"
-              aria-label="Khoảng thời gian"
-            >
-              {MONEY_TIME_SPANS.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  className="seg-btn"
-                  aria-pressed={span === id}
-                  onClick={() => setSpan(id)}
-                >
-                  {TIME_SPAN_LABEL[id]}
-                </button>
-              ))}
-            </div>
-          ) : null}
           {resolved.surface === "cashbook" && resolved.pendingCount > 0 ? (
             <button
               type="button"
@@ -320,6 +298,7 @@ export default function MoneyPage() {
           ) : null}
           {!isMobile && resolved.surface === "accounts" ? (
             <AccountsExport
+              periodOpeningBalances={desk.periodOpeningBalances}
               accounts={resolved.accounts}
               vouchers={resolved.vouchers}
               transfers={resolved.transfers}
@@ -364,6 +343,11 @@ export default function MoneyPage() {
           </button>
         ))}
       </div>
+      {resolved.surface === "cashbook" || resolved.surface === "accounts" ? (
+        <div className="catalog-period">
+          <PeriodChips periods={LEDGER_PERIODS} />
+        </div>
+      ) : null}
       {error !== null && resolved.focus.mode === "shut" ? (
         <p className="strip strip--danger" role="alert">
           {moneyErrorLabel(error)}
@@ -383,7 +367,7 @@ export default function MoneyPage() {
         <LedgerTable
           rows={cashbookRows}
           query={resolved.query}
-          span={span}
+          span="all"
           onOpen={(voucherId) =>
             go({ ...route, focus: { mode: "view", voucherId } })
           }
@@ -393,7 +377,7 @@ export default function MoneyPage() {
         <ReceivableTable
           lines={resolved.lines}
           query={resolved.query}
-          span={span}
+          span="all"
           openPartnerId={openPartnerId}
           togglingOrderId={togglingOrderId}
           printingPartnerId={printingPartnerId}

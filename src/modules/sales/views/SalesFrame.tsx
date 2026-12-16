@@ -1,3 +1,4 @@
+import { PeriodChips } from "../../platform/public.ts";
 import {
   Fragment,
   useRef,
@@ -495,6 +496,10 @@ export function SalesFrame({
           ) : null}
           {isMobile ? null : <SalesExport rows={rows} />}
         </div>
+      </div>
+
+      <div className="catalog-period">
+        <PeriodChips />
       </div>
 
       <section className="catalog-section">

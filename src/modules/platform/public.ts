@@ -168,10 +168,15 @@ export {
   apiTransport,
   readJson,
   tryReadJson,
+  notifyApiSignOut,
+  watchApiAuth,
 } from "./views/read-json.ts";
 export {
   preloadDefaultScreen,
   registerScreenPreloader,
+  registerRoutePreloader,
+  preloadRoute,
+  preloadRoutes,
 } from "./views/preload.ts";
 export { shellShouldRevalidate } from "./views/shell-revalidate.ts";
 export { isMobileViewport, useIsMobile } from "./views/use-is-mobile.ts";
@@ -182,3 +187,13 @@ export {
   recordFields,
 } from "./service/change-log.ts";
 export { hasImportMarker } from "./service/import-marker.ts";
+
+export {
+  HISTORY_PERIODS,
+  LEDGER_PERIODS,
+  periodSeconds,
+  resolvePeriod,
+} from "./model/period.ts";
+export { PeriodChips, periodPath } from "./views/PeriodChips.tsx";
+
+export { cacheScreenLoader, clearScreenCache } from "./views/screen-cache.ts";

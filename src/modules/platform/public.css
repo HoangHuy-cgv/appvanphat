@@ -198,6 +198,11 @@ input[type="number"] {
   background: transparent;
 }
 
+.catalog-period {
+  display: flex;
+  margin-bottom: 8px;
+}
+
 .catalog-toolbar,
 .catalog-tabs-bar {
   display: flex;

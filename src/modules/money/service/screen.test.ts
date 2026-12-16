@@ -5,7 +5,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { freshDatabase } from "../../../testing/db.ts";
 import { trackQueries } from "../../../testing/queries.ts";
 import type { Role } from "../../access/public.ts";
-import type { MoneyBoard } from "../../cash/public.ts";
+import type {
+  MoneyBoard,
+  OpeningBalanceMap,
+  TransferView,
+} from "../../cash/public.ts";
 import type { Actor, Env } from "../../platform/public.ts";
 
 const holders = vi.hoisted(() => ({
@@ -18,6 +22,7 @@ vi.mock("./session.ts", async () => {
   return { ...actual, sessionFor: async () => holders.session };
 });
 
+import { accountExportRows } from "../views/csv-columns.ts";
 import { routes } from "../routes.ts";
 import { filmPurchaseViews } from "./film-trades.ts";
 
@@ -171,8 +176,9 @@ beforeEach(() => {
   signIn("director");
 });
 
-type BoardBody = MoneyBoard & { transfers: unknown[] };
+type BoardBody = MoneyBoard & { transfers: TransferView[] };
 type ScreenBody = BoardBody & {
+  periodOpeningBalances?: OpeningBalanceMap;
   partners: {
     id: string;
     code: string;
@@ -202,7 +208,7 @@ describe("GET /api/money/screen", () => {
     const legacy = await bodyOf<BoardBody>(
       await callRoute(env, "/api/money/board"),
     );
-    const screenResponse = await callRoute(env, "/api/money/screen");
+    const screenResponse = await callRoute(env, "/api/money/screen?period=all");
     expect(screenResponse.status).toBe(200);
     const screen = await bodyOf<ScreenBody>(screenResponse);
     const { partners, people, ...board } = screen;
@@ -241,9 +247,86 @@ describe("GET /api/money/screen", () => {
     ]);
   });
 
+  it("scopes vouchers and transfers while keeping cumulative accounts and debts", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-16T03:00:00Z"));
+    try {
+      db.exec(`update cash_voucher set created_at = ${NOV} where id = 'pt-1'`);
+      db.exec(`update cash_voucher set created_at = ${DEC} where id = 'pt-3'`);
+      db.exec(`update cash_transfer set created_at = ${DEC} where id = 't1'`);
+      const paths = ["", "?period=today", "?period=last_month", "?period=all"];
+      const screens = await Promise.all(
+        paths.map(async (query) =>
+          bodyOf<ScreenBody>(await callRoute(env, "/api/money/screen" + query)),
+        ),
+      );
+      const [month, today, previous, all] = screens;
+      expect(month?.vouchers).toHaveLength(1);
+      expect(today?.vouchers).toHaveLength(0);
+      expect(previous?.vouchers).toHaveLength(1);
+      expect(all?.vouchers).toHaveLength(8);
+      expect(month?.transfers).toHaveLength(1);
+      expect(all?.transfers).toHaveLength(2);
+      for (const screen of screens) {
+        expect(screen.accounts).toEqual(all?.accounts);
+        expect(screen.receivables).toEqual(all?.receivables);
+        expect(screen.payables).toEqual(all?.payables);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("carries a November receipt into December Accounts CSV", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-16T03:00:00Z"));
+    try {
+      db.exec(`
+        delete from cash_voucher_line;
+        delete from cash_voucher where id != 'pt-1';
+        delete from cash_transfer;
+        update account_opening_balance set opening_balance = 0;
+        update cash_voucher set amount = 100, created_at = ${NOV} where id = 'pt-1';
+      `);
+      for (const [period, opening, movements] of [
+        ["month", 100, 0],
+        ["today", 100, 0],
+        ["last_month", 0, 1],
+        ["all", 0, 1],
+      ] as const) {
+        const screen = await bodyOf<ScreenBody>(
+          await callRoute(env, "/api/money/screen?period=" + period),
+        );
+        const rows = accountExportRows(
+          screen.accounts.items,
+          screen.vouchers,
+          screen.transfers,
+          screen.periodOpeningBalances,
+        ).filter((row) => row.account === "cash");
+        expect(rows.find((row) => row.date === "")?.inbound).toBe(opening);
+        expect(rows.filter((row) => row.date !== "")).toHaveLength(movements);
+        expect(
+          rows.reduce(
+            (sum, row) => sum + (row.inbound ?? 0) - (row.outbound ?? 0),
+            0,
+          ),
+        ).toBe(100);
+        expect(
+          screen.accounts.items.find((item) => item.account === "cash")
+            ?.balance,
+        ).toBe(100);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("keeps the screen reads and shared sales/supply batch reads within budget", async () => {
     const tracked = trackQueries(env);
-    const response = await callRoute(tracked.env, "/api/money/screen");
+    const response = await callRoute(
+      tracked.env,
+      "/api/money/screen?period=all",
+    );
     expect(response.status).toBe(200);
     // Four concurrent D1 batches (no duplicate or serial read):
     // 11 screen statements, 15 sales order views, 4 purchase-order records, 2 print-job records.

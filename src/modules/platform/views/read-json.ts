@@ -4,6 +4,55 @@ type ApiRequestInit = Omit<RequestInit, "body"> & {
 };
 
 let authEpoch = 0;
+let sessionEpoch = 0;
+let writeEpoch = 0;
+const SESSION_EVENT_KEY = "v3:session-change";
+type SessionChange = "signed-in" | "signed-out";
+const authListeners = new Set<(change: SessionChange) => void>();
+
+function invalidateApiAuth(): void {
+  sessionEpoch += 1;
+  authEpoch += 1;
+}
+
+export function watchApiAuth(
+  onInvalid: (change: SessionChange) => void,
+): () => void {
+  authListeners.add(onInvalid);
+  const onStorage = (event: StorageEvent) => {
+    if (event.key !== SESSION_EVENT_KEY) return;
+    const change = event.newValue?.split(":")[0];
+    if (change !== "signed-in" && change !== "signed-out") return;
+    invalidateApiAuth();
+    onInvalid(change);
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    authListeners.delete(onInvalid);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+function publishSessionChange(change: SessionChange): void {
+  invalidateApiAuth();
+  try {
+    window.localStorage.setItem(
+      SESSION_EVENT_KEY,
+      change + ":" + crypto.randomUUID(),
+    );
+  } catch {
+    // Browsers can deny localStorage access when site storage is disabled.
+  }
+}
+
+export function notifyApiSignOut(): void {
+  publishSessionChange("signed-out");
+  for (const listener of authListeners) listener("signed-out");
+}
+
+export function apiWriteEpoch(): number {
+  return writeEpoch;
+}
 
 export function apiAuthEpoch(): number {
   return authEpoch;
@@ -22,6 +71,7 @@ export function apiFetch(
     json !== undefined
       ? { "content-type": "application/json", ...headers }
       : headers;
+  const requestEpoch = sessionEpoch;
   return fetch(input, {
     credentials: "include",
     ...rest,
@@ -32,7 +82,17 @@ export function apiFetch(
         ? {}
         : { body }),
   }).then((response) => {
-    if (response.status === 401 || response.status === 409) authEpoch += 1;
+    if (input === "/api/auth/sign-in/phone-number") {
+      if (response.ok) publishSessionChange("signed-in");
+    } else if (response.status === 401 && sessionEpoch === requestEpoch) {
+      notifyApiSignOut();
+    }
+    if (response.status === 409) authEpoch += 1;
+    if (
+      rest.method !== undefined &&
+      !["GET", "HEAD"].includes(rest.method.toUpperCase())
+    )
+      writeEpoch += 1;
     return response;
   });
 }

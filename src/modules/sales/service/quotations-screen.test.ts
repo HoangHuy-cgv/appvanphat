@@ -44,9 +44,10 @@ async function callRoute(
   method: string,
   path: string,
 ): Promise<Response> {
-  return route(method, path).handler({
+  const url = new URL(path, "http://local");
+  return route(method, url.pathname).handler({
     env: targetEnv,
-    req: { raw: new Request(`http://local${path}`) },
+    req: { raw: new Request(url) },
   } as never);
 }
 
@@ -282,7 +283,7 @@ describe("GET /api/sales/quotations/screen", () => {
     const screenResponse = await callRoute(
       tracked.env,
       "GET",
-      "/api/sales/quotations/screen",
+      "/api/sales/quotations/screen?period=all",
     );
     expect(screenResponse.status).toBe(200);
     const screenBody = (await screenResponse.json()) as {
@@ -358,7 +359,7 @@ describe("GET /api/sales/quotations/screen", () => {
     const response = await callRoute(
       tracked.env,
       "GET",
-      "/api/sales/quotations/screen",
+      "/api/sales/quotations/screen?period=all",
     );
     expect(response.status).toBe(200);
     const body = (await response.json()) as {
@@ -397,7 +398,7 @@ describe("GET /api/sales/quotations/screen", () => {
     const otherResponse = await callRoute(
       env,
       "GET",
-      "/api/sales/quotations/screen",
+      "/api/sales/quotations/screen?period=all",
     );
     expect(otherResponse.status).toBe(200);
     const otherBody = (await otherResponse.json()) as {
