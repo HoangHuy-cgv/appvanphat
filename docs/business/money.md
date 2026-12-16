@@ -245,3 +245,5 @@ Money collected or paid in the month does not change the result. `Quỹ Máy th�
 ## 7. Refusal cases summary
 
 Refusal cases live in [glossary.md](glossary.md) (`error/` and `refusal/` namespaces); the codes are named inline where each rule raises them.
+
+The cashbook and account activity default to `Tháng này` in Vietnam. The period limits vouchers and transfers shown. Account balances and receivable and payable totals remain cumulative.

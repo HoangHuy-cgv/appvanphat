@@ -1,3 +1,4 @@
+import { periodPath } from "../../platform/public.ts";
 import { redirect } from "react-router";
 
 import { readScreenMe } from "../../access/public.ts";
@@ -19,10 +20,12 @@ type QuotationData =
       products: OptionProduct[];
     };
 
-export async function quotationLoader(): Promise<QuotationData | Response> {
+export async function quotationLoader({
+  request,
+}: { request?: Request } = {}): Promise<QuotationData | Response> {
   const [me, screenResponse] = await Promise.all([
     readScreenMe("quotations"),
-    apiFetch("/api/sales/quotations/screen"),
+    apiFetch(periodPath("/api/sales/quotations/screen", request)),
   ]);
   if (screenResponse.status === 401) return redirect("/sign-in");
   if (me === null || screenResponse.status === 403) return { allowed: false };

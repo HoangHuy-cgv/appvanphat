@@ -99,6 +99,7 @@ export const LABELS = {
     transfer_voucher: "Chuyển quỹ",
     unlock: "Mở khóa",
     unlock_locked_account: "Mở khoá tài khoản",
+    view_history: "Lịch sử",
     view_photo: "Ảnh",
   },
   cash_category: {
@@ -838,6 +839,7 @@ export const LABELS = {
   },
   time_span: {
     all: "Tất cả",
+    last_month: "Tháng trước",
     month: "Tháng này",
     today: "Hôm nay",
     week: "7 ngày",

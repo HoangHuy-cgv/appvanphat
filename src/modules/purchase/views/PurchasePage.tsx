@@ -1,3 +1,5 @@
+import { PeriodChips } from "../../platform/public.ts";
+import { periodPath } from "../../platform/public.ts";
 import { useRef, useState } from "react";
 import {
   useLoaderData,
@@ -50,10 +52,12 @@ export type PurchaseLoaderData =
       options: PurchaseOptionsData;
     };
 
-export async function purchaseLoader(): Promise<PurchaseLoaderData> {
+export async function purchaseLoader({
+  request,
+}: { request?: Request } = {}): Promise<PurchaseLoaderData> {
   const [me, screenRes] = await Promise.all([
     readScreenMe("purchase"),
-    apiFetch("/api/purchase/screen"),
+    apiFetch(periodPath("/api/purchase/screen", request)),
   ]);
   if (me === null || !screenRes.ok) {
     return { allowed: false };
@@ -480,6 +484,7 @@ export default function PurchasePage() {
         </div>
 
         <div className="catalog-toolbar__actions">
+          <PeriodChips />
           <div
             onBlur={commitDraft}
             onKeyDown={commitOnEnter}

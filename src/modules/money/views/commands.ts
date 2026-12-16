@@ -592,17 +592,19 @@ export function composeContext(
         }),
       ),
     ),
-    receipts: desk.board.vouchers.flatMap((row) => {
-      if (row.partnerId === null) return [];
-      const match = refundReceipts([row], row.partnerId);
-      return match.map((receipt) => ({
-        id: receipt.id,
-        createdAt: receipt.createdAt,
-        account: receipt.account,
-        partnerId: row.partnerId ?? receipt.partnerId ?? "",
-        unallocatedAmount: receipt.unallocatedAmount,
-      }));
-    }),
+    receipts:
+      desk.refundOptions ??
+      desk.board.vouchers.flatMap((row) => {
+        if (row.partnerId === null) return [];
+        const match = refundReceipts([row], row.partnerId);
+        return match.map((receipt) => ({
+          id: receipt.id,
+          createdAt: receipt.createdAt,
+          account: receipt.account,
+          partnerId: row.partnerId ?? receipt.partnerId ?? "",
+          unallocatedAmount: receipt.unallocatedAmount,
+        }));
+      }),
   };
 }
 

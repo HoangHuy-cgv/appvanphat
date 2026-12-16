@@ -1,3 +1,4 @@
+import { HISTORY_PERIODS, periodSeconds } from "../../platform/public.ts";
 import { eq } from "drizzle-orm";
 
 import { can } from "../../access/public.ts";
@@ -505,9 +506,22 @@ export async function salesScreen(
     env,
     session.role === "sales" ? session.employeeId : undefined,
   );
+  const params = new URL(request.url).searchParams;
+  const bounds = periodSeconds(params, HISTORY_PERIODS);
+  const open = params.get("open");
   return json(
     {
-      orders: data.orders,
+      orders: data.orders.filter((order) => {
+        if (
+          bounds === null ||
+          order.id === open ||
+          order.state === "draft" ||
+          (order.state === "sale" && !order.completed)
+        )
+          return true;
+        const created = Date.parse(order.createdAt) / 1000;
+        return created >= bounds.from && created < bounds.until;
+      }),
       customers: optionCustomers(data.customers, session),
       products: optionProducts(data.products),
     },

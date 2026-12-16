@@ -7,9 +7,11 @@ import {
 } from "react-router";
 
 import {
+  cacheScreenLoader,
   ErrorBoundary,
   RouteErrorElement,
   registerScreenPreloader,
+  registerRoutePreloader,
   shellShouldRevalidate,
 } from "../src/modules/platform/public.ts";
 
@@ -36,7 +38,59 @@ const modules = await Promise.all(entryLoaders.map(([, load]) => load()));
 const shell = modules.find((module) => module.shell !== undefined)?.shell;
 if (shell === undefined) throw new Error("no module owns the shell route");
 
-const screenRoutes = modules.flatMap((module) => module.routes ?? []);
+const cacheable = new Set([
+  "sales",
+  "quotations",
+  "purchase",
+  "production",
+  "inventory",
+  "money",
+  "overview",
+]);
+const screenRoutes = modules
+  .flatMap((module) => module.routes ?? [])
+  .map((route) => {
+    const { lazy, path } = route;
+    if (
+      typeof lazy !== "function" ||
+      path === undefined ||
+      !cacheable.has(path)
+    )
+      return route;
+    return {
+      ...route,
+      lazy: async () => {
+        const loaded = await lazy();
+        if (typeof loaded.loader !== "function") return loaded;
+        return {
+          ...loaded,
+          loader: cacheScreenLoader(loaded.loader, refreshScreen),
+        };
+      },
+    } satisfies RouteObject;
+  });
+
+function refreshScreen(url: URL): void {
+  const refreshWhenIdle = () => {
+    const { location, navigation } = router.state;
+    if (navigation.state !== "idle") return false;
+    if (location.pathname === url.pathname && location.search === url.search)
+      void router.revalidate();
+    return true;
+  };
+  if (refreshWhenIdle()) return;
+  const unsubscribe = router.subscribe(() => {
+    if (router.state.navigation.state !== "idle") return;
+    unsubscribe();
+    refreshWhenIdle();
+  });
+}
+for (const route of screenRoutes) {
+  const { path, lazy } = route;
+  if (path !== undefined && typeof lazy === "function") {
+    registerRoutePreloader("/" + path, () => lazy());
+  }
+}
 const defaultScreenRoute = screenRoutes.find((route) => route.path === "sales");
 if (
   defaultScreenRoute !== undefined &&

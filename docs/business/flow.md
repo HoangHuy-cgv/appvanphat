@@ -282,3 +282,5 @@ Deducts finished stock from warehouse and delivers finished goods to the custome
 ## 5. Refusal cases summary
 
 Refusal cases live in [glossary.md](glossary.md) (`error/` and `refusal/` namespaces); the codes are named inline where each rule raises them.
+
+Sales orders and production default to `Tháng này`. Open records remain visible across periods. Completed and cancelled history uses the date the record was created in Vietnam. Quotations use the selected period for every status.

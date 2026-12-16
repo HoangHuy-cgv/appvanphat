@@ -1,3 +1,4 @@
+import { periodPath } from "../../platform/public.ts";
 import { redirect, type LoaderFunctionArgs } from "react-router";
 
 import { readScreenMe, type Role } from "../../access/public.ts";
@@ -32,9 +33,10 @@ export type SalesData =
 export async function salesLoader({
   request,
 }: LoaderFunctionArgs): Promise<SalesData | Response> {
+  const screenPath = periodPath("/api/sales/screen", request, ["open"]);
   const [me, screenResponse] = await Promise.all([
     readScreenMe("sales"),
-    apiFetch("/api/sales/screen"),
+    apiFetch(screenPath),
   ]);
   if (screenResponse.status === 401) return redirect("/sign-in");
   if (me === null || screenResponse.status === 403) return { allowed: false };

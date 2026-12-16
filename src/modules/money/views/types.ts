@@ -2,6 +2,7 @@ import type { MaterialRow } from "../../catalog/public.ts";
 import type { BlowingOutputView } from "../../inventory/public.ts";
 import type {
   FilmTradeView,
+  LedgerRow,
   MoneyBoard,
   MoneyRole,
   TransferView,
@@ -41,7 +42,16 @@ export type ScreenPartnerRow = {
   supplier: { kind: string } | null;
 };
 
+type RefundOption = Pick<
+  LedgerRow,
+  "id" | "account" | "createdAt" | "unallocatedAmount"
+> & {
+  partnerId: string;
+};
+
 export type MoneyScreenBody = MoneyBoardBody & {
+  focusedVoucher?: LedgerRow;
+  refundOptions?: RefundOption[];
   partners: ScreenPartnerRow[];
   people: PersonOption[];
 };
@@ -76,6 +86,8 @@ export type MoneyDesk =
       screen: "open";
       role: MoneyRole;
       board: MoneyBoard;
+      focusedVoucher?: LedgerRow;
+      refundOptions?: RefundOption[];
       transfers: readonly TransferView[];
       parties: readonly PartyOption[];
       people: readonly PersonOption[];

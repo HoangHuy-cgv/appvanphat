@@ -322,8 +322,11 @@ export function narrowPartners(
 }
 
 export function accountBoard(
-  vouchers: readonly LedgerRow[],
-  transfers: readonly TransferView[],
+  vouchers: readonly Pick<LedgerRow, "state" | "account" | "kind" | "amount">[],
+  transfers: readonly Pick<
+    TransferView,
+    "state" | "fromAccount" | "toAccount" | "amount"
+  >[],
   openings: Partial<Record<FinancialAccount, number>> = {},
 ): AccountBoard {
   const items = ACCOUNTS.map((account) => {

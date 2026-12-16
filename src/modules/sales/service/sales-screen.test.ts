@@ -56,7 +56,7 @@ async function callRoute(
   method: string,
   path: string,
 ): Promise<Response> {
-  return route(method, path).handler({
+  return route(method, new URL(path, "http://local").pathname).handler({
     env: targetEnv,
     req: { raw: new Request(`http://local${path}`) },
   } as never);
@@ -131,6 +131,31 @@ beforeEach(() => {
 });
 
 describe("GET /api/sales/screen", () => {
+  it("keeps old open sales orders while scoping cancelled history", async () => {
+    signIn("director");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-16T03:00:00Z"));
+    try {
+      db.prepare(
+        "update sales_order set state = 'cancel', created_at = ? where id = 'order-2'",
+      ).run(Date.parse("2026-11-12T03:00:00Z") / 1000);
+      const month = await callRoute(env, "GET", "/api/sales/screen");
+      const previous = await callRoute(
+        env,
+        "GET",
+        "/api/sales/screen?period=last_month",
+      );
+      const ids = async (response: Response) => {
+        const body = (await response.json()) as { orders: { id: string }[] };
+        return body.orders.map(({ id }) => id).sort();
+      };
+      expect(await ids(month)).toEqual(["order-1"]);
+      expect(await ids(previous)).toEqual(["order-1", "order-2"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("matches legacy orders + options shapes, ordering, short names, and single-batch reads", async () => {
     signIn("director");
     const tracked = trackQueries(env);

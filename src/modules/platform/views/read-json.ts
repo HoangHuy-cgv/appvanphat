@@ -4,6 +4,11 @@ type ApiRequestInit = Omit<RequestInit, "body"> & {
 };
 
 let authEpoch = 0;
+let writeEpoch = 0;
+
+export function apiWriteEpoch(): number {
+  return writeEpoch;
+}
 
 export function apiAuthEpoch(): number {
   return authEpoch;
@@ -33,6 +38,11 @@ export function apiFetch(
         : { body }),
   }).then((response) => {
     if (response.status === 401 || response.status === 409) authEpoch += 1;
+    if (
+      rest.method !== undefined &&
+      !["GET", "HEAD"].includes(rest.method.toUpperCase())
+    )
+      writeEpoch += 1;
     return response;
   });
 }

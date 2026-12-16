@@ -202,7 +202,7 @@ describe("GET /api/money/screen", () => {
     const legacy = await bodyOf<BoardBody>(
       await callRoute(env, "/api/money/board"),
     );
-    const screenResponse = await callRoute(env, "/api/money/screen");
+    const screenResponse = await callRoute(env, "/api/money/screen?period=all");
     expect(screenResponse.status).toBe(200);
     const screen = await bodyOf<ScreenBody>(screenResponse);
     const { partners, people, ...board } = screen;
@@ -241,9 +241,42 @@ describe("GET /api/money/screen", () => {
     ]);
   });
 
+  it("scopes vouchers and transfers while keeping cumulative accounts and debts", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-16T03:00:00Z"));
+    try {
+      db.exec(`update cash_voucher set created_at = ${NOV} where id = 'pt-1'`);
+      db.exec(`update cash_voucher set created_at = ${DEC} where id = 'pt-3'`);
+      db.exec(`update cash_transfer set created_at = ${DEC} where id = 't1'`);
+      const paths = ["", "?period=today", "?period=last_month", "?period=all"];
+      const screens = await Promise.all(
+        paths.map(async (query) =>
+          bodyOf<ScreenBody>(await callRoute(env, "/api/money/screen" + query)),
+        ),
+      );
+      const [month, today, previous, all] = screens;
+      expect(month?.vouchers).toHaveLength(1);
+      expect(today?.vouchers).toHaveLength(0);
+      expect(previous?.vouchers).toHaveLength(1);
+      expect(all?.vouchers).toHaveLength(8);
+      expect(month?.transfers).toHaveLength(1);
+      expect(all?.transfers).toHaveLength(2);
+      for (const screen of screens) {
+        expect(screen.accounts).toEqual(all?.accounts);
+        expect(screen.receivables).toEqual(all?.receivables);
+        expect(screen.payables).toEqual(all?.payables);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("keeps the screen reads and shared sales/supply batch reads within budget", async () => {
     const tracked = trackQueries(env);
-    const response = await callRoute(tracked.env, "/api/money/screen");
+    const response = await callRoute(
+      tracked.env,
+      "/api/money/screen?period=all",
+    );
     expect(response.status).toBe(200);
     // Four concurrent D1 batches (no duplicate or serial read):
     // 11 screen statements, 15 sales order views, 4 purchase-order records, 2 print-job records.

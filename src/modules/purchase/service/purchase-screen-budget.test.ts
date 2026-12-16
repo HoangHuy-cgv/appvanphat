@@ -115,6 +115,36 @@ beforeEach(() => {
 });
 
 describe("purchase screen D1 query budget", () => {
+  it("keeps a prior-month open purchase and scopes closed purchases", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-16T03:00:00Z"));
+    try {
+      const prior = Date.parse("2026-11-12T03:00:00Z") / 1000;
+      db.prepare(
+        "insert into purchase_order (id, code, origin, supplier_id, unit, vat_rate, closed_at, created_by, created_at, updated_at) values (?, ?, 'stock', 'supplier-1', 'van_phat', 8, ?, 'employee-director', ?, ?)",
+      ).run("po-closed", "PO-00002", prior, prior, prior);
+      const read = async (query: string) => {
+        const response = await purchaseScreen(
+          env,
+          new Request("http://local/api/purchase/screen" + query),
+        );
+        return (await response.json()) as {
+          orderQueue: { order?: { code: string } }[];
+          stockOrders: { code: string }[];
+        };
+      };
+      const month = await read("");
+      const previous = await read("?period=last_month");
+      expect(month.orderQueue.map((row) => row.order?.code)).toContain(
+        "PO-00001",
+      );
+      expect(month.stockOrders).toEqual([]);
+      expect(previous.stockOrders.map((row) => row.code)).toEqual(["PO-00002"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("reads the whole screen in two D1 batches and matches every legacy read helper", async () => {
     const tracked = trackQueries(env);
     const response = await purchaseScreen(

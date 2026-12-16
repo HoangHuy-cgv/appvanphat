@@ -1,3 +1,4 @@
+import { PeriodChips, periodPath } from "../../platform/public.ts";
 import { useState } from "react";
 import { useLoaderData, useRevalidator, useSearchParams } from "react-router";
 import { labelFor } from "../../../labels/index.ts";
@@ -45,6 +46,7 @@ export type ProductionLoaderData =
       rights: ProductionRights;
       board: ProductionBoardData;
       options: ProductionOptionsData;
+      history?: ProductionHistoryRow[];
     };
 
 function rightsOf(role: Role): ProductionRights {
@@ -62,15 +64,25 @@ function rightsOf(role: Role): ProductionRights {
   };
 }
 
-export async function productionLoader(): Promise<ProductionLoaderData> {
+type ProductionHistoryRow = {
+  id: string;
+  code: string;
+  state: "done" | "cancel";
+  productName: string;
+};
+
+export async function productionLoader({
+  request,
+}: { request?: Request } = {}): Promise<ProductionLoaderData> {
   const [me, screenRes] = await Promise.all([
     readScreenMe("production"),
-    apiFetch("/api/production/screen"),
+    apiFetch(periodPath("/api/production/screen", request)),
   ]);
   if (me === null || !screenRes.ok) return { allowed: false };
   const screenBody = await readJson<{
     board: ProductionBoardData;
     options: ProductionOptionsData;
+    history?: ProductionHistoryRow[];
   }>(screenRes);
   return {
     allowed: true,
@@ -78,6 +90,7 @@ export async function productionLoader(): Promise<ProductionLoaderData> {
     rights: rightsOf(me.employee.role),
     board: screenBody.board,
     options: screenBody.options,
+    history: screenBody.history ?? [],
   };
 }
 
@@ -564,6 +577,7 @@ export default function ProductionPage() {
               ))}
             </div>
             <div className="catalog-toolbar__actions">
+              <PeriodChips />
               <SearchField
                 testId="production-search"
                 searchLabel={labelFor("field", "work_order_search")}
@@ -688,6 +702,27 @@ export default function ProductionPage() {
               );
             })}
           </section>
+          {data.history?.length ? (
+            <details>
+              <summary>
+                {labelFor("action", "view_history")} ({data.history.length})
+              </summary>
+              <ul>
+                {data.history.map((row) => (
+                  <li key={row.id}>
+                    <button
+                      type="button"
+                      className="button"
+                      onClick={() => openOrder(row.id)}
+                    >
+                      {row.code} · {row.productName} ·{" "}
+                      {labelFor("work_order_state", row.state)}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
         </>
       )}
       {error === "" ? null : (

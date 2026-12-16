@@ -1,3 +1,4 @@
+import { PeriodChips } from "../../platform/public.ts";
 import {
   Fragment,
   useRef,
@@ -466,6 +467,7 @@ export function SalesFrame({
         </div>
 
         <div className="catalog-toolbar__actions">
+          <PeriodChips />
           <div
             onBlur={commitDraft}
             onKeyDown={commitOnEnter}

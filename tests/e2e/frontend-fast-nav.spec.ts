@@ -180,3 +180,87 @@ test(
     }
   },
 );
+
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+]) {
+  test(`primary screens keep their content edge at ${viewport.width}px`, async ({
+    page,
+    request,
+  }) => {
+    await page.setViewportSize(viewport);
+    await resetFixture(request);
+    await establishSession(page, DIRECTOR_PHONE);
+    await page.goto("/sales");
+    await expect(page.getByTestId("sales-title")).toBeVisible();
+
+    const edge = () =>
+      page
+        .locator("#main-content")
+        .evaluate(
+          (main) =>
+            main.getBoundingClientRect().left +
+            Number.parseFloat(getComputedStyle(main).paddingLeft),
+        );
+    const initialEdge = await edge();
+    await page.screenshot({
+      path: test.info().outputPath("before-navigation.png"),
+    });
+    let release = () => {};
+    const blocked = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/api/production/screen", async (route) => {
+      await blocked;
+      await route.continue();
+    });
+    const mobile = viewport.width < 768;
+    const navigate = async (screen: string) => {
+      if (mobile) await page.getByRole("button", { name: "Mở menu" }).click();
+      await page.locator(`aside.sidebar a[data-screen="${screen}"]`).click();
+    };
+
+    try {
+      await navigate("production");
+      await expect(page.locator(".shell__progress")).toBeVisible();
+      await expect(page.getByTestId("sales-title")).toBeVisible();
+      expect(await edge()).toBe(initialEdge);
+    } finally {
+      release();
+    }
+    await expect(page).toHaveURL(/\/production$/);
+    expect(await edge()).toBe(initialEdge);
+    await page.screenshot({
+      path: test.info().outputPath("after-navigation.png"),
+    });
+    for (const [screen, path, marker] of [
+      ["purchase", "/purchase", "purchase-title"],
+      ["inventory", "/inventory", "inventory-title"],
+      ["money", "/money", "money-title"],
+      ["catalog", "/catalog", "catalog-title"],
+      ["sales", "/sales", "sales-title"],
+    ] as const) {
+      await navigate(screen);
+      await expect(page).toHaveURL(new RegExp(`${path}$`));
+      await expect(page.getByTestId(marker)).toBeVisible();
+      expect(await edge()).toBe(initialEdge);
+    }
+    const current = page.getByRole("button", {
+      name: "Tháng này",
+      exact: true,
+    });
+    await expect(current).toHaveAttribute("aria-pressed", "true");
+    await page
+      .getByRole("button", { name: "Tháng trước", exact: true })
+      .click();
+    await expect(page).toHaveURL(/period=last_month/);
+    await page.reload();
+    await expect(
+      page.getByRole("button", { name: "Tháng trước", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+    console.log(
+      `Content edge ${initialEdge}px with 0px shift at ${viewport.width}×${viewport.height}`,
+    );
+  });
+}

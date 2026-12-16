@@ -7,6 +7,7 @@ import {
   formatItemId,
   itemIdParts,
   periodWindow,
+  resolveInventoryPeriod,
   sortStockRows,
   stockStatus,
   type InventoryPeriod,
@@ -35,6 +36,17 @@ const periodArb = fc.constantFrom(
 ) as fc.Arbitrary<InventoryPeriod>;
 
 describe("periodWindow invariants", () => {
+  test("last month stays between Vietnam midnights across a year boundary", () => {
+    const period = resolveInventoryPeriod(
+      new URLSearchParams("period=last_month"),
+    );
+    expect(period).toBe("last_month");
+    expect(periodWindow(period, new Date("2026-12-31T17:00:00Z"))).toEqual({
+      from: new Date("2026-11-30T17:00:00Z"),
+      to: new Date("2026-12-31T16:59:59.999Z"),
+    });
+  });
+
   check(
     "all keeps a null from and returns the instant itself",
     fc.property(atArb, (at) => {
