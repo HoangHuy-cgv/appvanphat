@@ -1064,6 +1064,56 @@ describe("atomic create-and-confirm delivery", () => {
     );
   }
 
+  it("dispatches a retry key only once while produced quantity and stock still cover a retry", async () => {
+    seedProduct(
+      PRODUCTION_PRODUCT,
+      "SP-00002",
+      "laminated_roll",
+      "rotogravure",
+    );
+    seedOrder({
+      id: PRODUCTION_ORDER,
+      code: "DH-2611-002",
+      lineId: PRODUCTION_LINE,
+      productId: PRODUCTION_PRODUCT,
+      productGroup: "laminated_roll",
+      printType: "rotogravure",
+      quantityMicros: 600 * PIECE,
+      unitPrice: 40000,
+      paymentMode: "credit",
+    });
+    seedProduction(PRODUCTION_LINE, 600 * PIECE);
+    seedStock(PRODUCTION_PRODUCT, "meter", 1000 * PIECE);
+    seedPhoto(PHOTO_A);
+    signIn("accountant");
+
+    const request = () => {
+      const input = req({
+        salesOrderId: PRODUCTION_ORDER,
+        lines: [{ lineId: PRODUCTION_LINE, quantity: 200 }],
+        photoKey: PHOTO_A,
+        confirm: true,
+      });
+      input.headers.set("idempotency-key", "dispatch-once");
+      return input;
+    };
+    const first = await answered(await createDelivery(env, request()));
+    expect(first).toMatchObject({ status: 201 });
+    const retry = await answered(await createDelivery(env, request()));
+    expect(retry).toEqual({ status: 400, error: "invalid_voucher_state" });
+    expect((await readDeliveryBoard(env)).notes.map((note) => note.id)).toEqual(
+      [deliveryOf(first).id],
+    );
+    expect(deliveryRows()).toEqual([
+      {
+        move: "delivery",
+        quantity_micros: -200 * PIECE,
+        reference_type: "delivery",
+      },
+    ]);
+    expect(balance(PRODUCTION_PRODUCT)).toBe(800 * PIECE);
+  });
+
   it("posts delivery_done and exposes salesOrderId on the board without leaving a draft", async () => {
     seedStockOrder("credit");
     seedStock(STOCK_PRODUCT, "kg", 1000 * PIECE);

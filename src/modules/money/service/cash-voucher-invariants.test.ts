@@ -477,6 +477,57 @@ describe("cash voucher invariants under concurrent operations", () => {
     expect(view.voucher?.allocatedAmount).toBeLessThanOrEqual(10_000_000);
   });
 
+  it("lets exactly one of a receipt allocation and a refund reservation consume the same funds", async () => {
+    signIn("accountant");
+    const receipt = await answered(
+      createCashReceiptVoucher(
+        env,
+        req({ partnerId: CUSTOMER, account: "cash", amount: 10_000_000 }),
+      ),
+    );
+    expect(receipt.status).toBe(201);
+    const id = receipt.voucher!.id;
+    db.exec(`update sales_order set state = 'sale' where id = '${ORDER_2}'`);
+
+    const [allocation, refund] = await Promise.all([
+      answered(
+        allocateVoucherToOrder(
+          env,
+          req({ orderId: ORDER_2, allocatedAmount: 6_000_000 }),
+          id,
+        ),
+      ),
+      answered(
+        createCashRefund(
+          env,
+          req({
+            partnerId: CUSTOMER,
+            voucherId: id,
+            account: "cash",
+            amount: 6_000_000,
+          }),
+        ),
+      ),
+    ]);
+    expect([allocation.status, refund.status].sort()).toEqual(
+      allocation.status === 200 ? [200, 400] : [201, 400],
+    );
+    expect(allocation.status === 200 ? refund.error : allocation.error).toBe(
+      allocation.status === 200
+        ? "over_refund_exceeds_credit"
+        : "allocation_exceeds_amount",
+    );
+
+    const view = await answered(getVoucher(env, req(), id));
+    expect(view.voucher).toMatchObject({
+      allocatedAmount: allocation.status === 200 ? 6_000_000 : 0,
+      unallocatedAmount: 4_000_000,
+    });
+    expect(await nonCancelRefundTotal(env)).toBe(
+      refund.status === 201 ? 6_000_000 : 0,
+    );
+  });
+
   it("keeps concurrent supplier allocations within the document payable", async () => {
     signIn("director");
     const payment = await answered(
