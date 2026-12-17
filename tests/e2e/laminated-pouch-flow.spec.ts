@@ -222,7 +222,7 @@ test("a quoted offset pouch reserves film and becomes ready for lamination", asy
       range.selectNodeContents(label);
       const lines = range.getClientRects();
       return lines.length === 1 &&
-        lines[0].width <= label.getBoundingClientRect().width
+        lines.item(0).width <= label.getBoundingClientRect().width
         ? []
         : [label.textContent];
     }),

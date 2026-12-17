@@ -290,7 +290,7 @@ export function FilmSlitDrawer({
 
           {offcutWidth > 0 ? (
             <label className="inline-row" data-testid="slit-keep-offcut-row">
-              <span className="inline-row__label">Dư {offcutWidth}mm</span>
+              <span className="inline-row__label">{`Dư ${offcutWidth}mm`}</span>
               <input
                 type="checkbox"
                 data-testid="slit-keep-offcut-checkbox"

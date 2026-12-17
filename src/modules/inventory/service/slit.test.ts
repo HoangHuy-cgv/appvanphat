@@ -312,7 +312,9 @@ describe("slitFilmRoll", () => {
     });
     const card = await stockCard(
       env,
-      new Request(`http://local/api/inventory/card/${SOURCE_FILM}`),
+      new Request(
+        `http://local/api/inventory/card/${SOURCE_FILM}?warehouse=van_phat`,
+      ),
       SOURCE_FILM,
     );
     expect(card.status).toBe(200);
@@ -320,7 +322,7 @@ describe("slitFilmRoll", () => {
       rows: expect.arrayContaining([
         expect.objectContaining({
           referenceCode: slit.code,
-          note: "Lệnh sản xuất LSX-123 · Phế biên: 20 mm, 1.25 kg",
+          note: "LSX-123 · Biên 20mm · 1,25kg",
         }),
       ]),
     });
