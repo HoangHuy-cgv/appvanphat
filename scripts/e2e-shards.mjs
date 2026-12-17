@@ -35,6 +35,7 @@ export const E2E_SHARDS = [
     SPEC("ui-tbl-skip-meta", 3.2),
     SPEC("sales-edit-history", 2.9),
     SPEC("table-csv-export", 2.2),
+    SPEC("laminated-pouch-flow"),
   ],
   [
     // Shard 2: measured 126.0s.
