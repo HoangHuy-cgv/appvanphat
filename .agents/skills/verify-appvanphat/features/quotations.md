@@ -35,6 +35,6 @@ Use the isolated director seed. A populated variant needs matching local fixture
 
 ## Gotchas
 
-The `width steering appears only for flexible gravure lines` scenario captures `director-ranked-film-stock.png` after checking the displayed order and quantities.
+The `width steering appears only for flexible gravure lines` scenario captures `director-ranked-film-stock.png` after checking the reference width and four single-line rows in `Tồn màng`. Each row shows a short match badge, material name, width and free quantity. Long names are truncated visually and available on hover.
 
 Use the fixture’s product specification and material data. A draft showing up in the list does not prove conversion.
