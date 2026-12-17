@@ -1,7 +1,7 @@
 {
   "docs/business/flow.md": "6220e1e5d10be664",
   "docs/business/money.md": "4379405247c72409",
-  "docs/business/supply.md": "610c74240489ba4d",
+  "docs/business/supply.md": "d395ede201bc6bed",
   "src/modules/cash/service/vouchers.ts": "d07a8d5a91bdf80a",
   "src/modules/money/service/blowing-close.ts": "2bcfa563be231ae8",
   "src/modules/money/service/refund-credit.ts": "f628c9004ee7ed4d",

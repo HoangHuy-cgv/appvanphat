@@ -3,7 +3,7 @@ import { allocateCode, type Env } from "../../platform/public.ts";
 import {
   availableStockMicros,
   parseMicros,
-  stockLedgerStatement,
+  guardedStockLedgerStatement,
   SupplyError,
   toQuantity,
 } from "../../supply/public.ts";
@@ -131,25 +131,34 @@ export async function slitFilmRoll(
       at: now,
     });
     const at = Math.floor(now.getTime() / 1000);
-    const actualMicros = availableMicros - lengthMicros;
-
     const writeAdjustment = env.DB.prepare(
-      "insert into stock_adjustment (id, code, material_id, product_id, warehouse, unit, book_quantity_micros, actual_quantity_micros, delta_micros, note, created_by, created_at) values (?, ?, ?, null, 'van_phat', 'meter', ?, ?, ?, ?, ?, ?)",
+      "insert into stock_adjustment (id, code, material_id, product_id, warehouse, unit, book_quantity_micros, actual_quantity_micros, delta_micros, note, created_by, created_at) " +
+        "select ?, ?, ?, null, 'van_phat', 'meter', available, available - ?, -?, ?, ?, ? " +
+        "from (select " +
+        "(select coalesce(sum(quantity_micros), 0) from stock_ledger_entry where warehouse = 'van_phat' and material_id = ? and product_id is null) - " +
+        "(select coalesce(sum(quantity_micros), 0) from material_reservation where material_id = ?) as available) " +
+        "where available >= ?",
     ).bind(
       id,
       allocated.code,
       sourceMaterialId,
-      availableMicros,
-      actualMicros,
-      -lengthMicros,
+      lengthMicros,
+      lengthMicros,
       note,
       session.employeeId,
       at,
+      sourceMaterialId,
+      sourceMaterialId,
+      lengthMicros,
     );
 
+    // The adjustment and all ledger rows commit together. A skipped adjustment
+    // leaves no row for the ledger inserts to match.
+    const adjustmentExists =
+      "exists (select 1 from stock_adjustment where id = ?)";
     const statements = [
       writeAdjustment,
-      stockLedgerStatement(
+      guardedStockLedgerStatement(
         env,
         session.employeeId,
         {
@@ -164,8 +173,10 @@ export async function slitFilmRoll(
           referenceLineId: null,
         },
         now,
+        adjustmentExists,
+        id,
       ),
-      stockLedgerStatement(
+      guardedStockLedgerStatement(
         env,
         session.employeeId,
         {
@@ -180,12 +191,14 @@ export async function slitFilmRoll(
           referenceLineId: null,
         },
         now,
+        adjustmentExists,
+        id,
       ),
     ];
 
     if (offcutMaterial !== null) {
       statements.push(
-        stockLedgerStatement(
+        guardedStockLedgerStatement(
           env,
           session.employeeId,
           {
@@ -200,11 +213,20 @@ export async function slitFilmRoll(
             referenceLineId: null,
           },
           now,
+          adjustmentExists,
+          id,
         ),
       );
     }
 
-    await env.DB.batch(statements);
+    const [adjustment] = await env.DB.batch(statements);
+    if (!adjustment) throw new Error("Missing slit adjustment batch result");
+    if (adjustment.meta.changes === 0) {
+      throw new SupplyError(
+        "negative_stock",
+        "available stock in van_phat cannot cover slit lengthMeters",
+      );
+    }
 
     return json(
       {
