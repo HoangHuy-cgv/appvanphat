@@ -21,6 +21,7 @@
     "tests/fixtures/d1-fake-cf.mjs",
     "cloudflare.config.ts",
     "scripts/check-secrets.mjs",
+    "scripts/check-playwright-version.mjs",
     "scripts/d1-backup-drill.mjs"
   ],
   "ignore": ["scripts/**/*.d.mts"],

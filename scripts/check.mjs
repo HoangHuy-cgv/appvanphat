@@ -14,6 +14,10 @@ const steps = [
   { name: "architecture", command: "node scripts/check-architecture.mjs" },
   { name: "e2e shards", command: "node scripts/e2e-shards.mjs --check" },
   {
+    name: "playwright version",
+    command: "node scripts/check-playwright-version.mjs",
+  },
+  {
     name: "labels",
     command: "node scripts/gen-labels.mjs --check",
     docsOnly: true,
