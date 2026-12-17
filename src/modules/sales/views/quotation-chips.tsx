@@ -39,6 +39,7 @@ export function noteRemove(note: string, text: string): string {
 
 export function QuoteChipButton({
   testId,
+  title,
   active,
   disabled,
   locked,
@@ -46,6 +47,7 @@ export function QuoteChipButton({
   children,
 }: {
   testId?: string;
+  title?: string | undefined;
   active?: boolean;
   disabled?: boolean;
   locked?: boolean;
@@ -56,6 +58,7 @@ export function QuoteChipButton({
     <button
       type="button"
       data-testid={testId}
+      title={title}
       className={`quote-chip${active ? " is-on" : ""}${locked ? " is-locked" : ""}`}
       disabled={disabled || locked ? true : undefined}
       onClick={onClick}
@@ -104,18 +107,17 @@ export function DimCell({
   testId: string;
   value: string;
   onChange: (value: string) => void;
-  unit?: string;
+  unit?: string | undefined;
 }) {
   return (
-    <InlineField size="sm" suffix={unit}>
+    <InlineField size="sm" prefix={label} suffix={unit ? unit : undefined}>
       <input
         type="number"
         min={1}
         aria-label={label}
-        placeholder={label}
+        placeholder="0"
         data-testid={testId}
         className="inline-field__input num"
-        style={{ width: 64, flex: "none" }}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />

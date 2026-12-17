@@ -484,6 +484,7 @@ export default function PurchasePage() {
         </div>
 
         <div className="catalog-toolbar__actions">
+          <PeriodChips />
           <div
             onBlur={commitDraft}
             onKeyDown={commitOnEnter}
@@ -569,10 +570,6 @@ export default function PurchasePage() {
             />
           ) : null}
         </div>
-      </div>
-
-      <div className="catalog-period">
-        <PeriodChips />
       </div>
 
       {tab === "order" ? (

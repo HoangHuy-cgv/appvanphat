@@ -255,31 +255,27 @@ export function QuotationFormDrawer({
           </div>
         ) : null}
 
-        <div className="inline-form">
-          <label className="inline-row">
-            <span className="inline-row__label">Khách hàng</span>
-            <InlineField>
-              <select
-                className="inline-field__select"
-                aria-label="Khách hàng xin giá"
-                data-testid="quote-customer-select"
-                value={draft.customerId}
-                onChange={(event) =>
-                  onDraft({ ...draft, customerId: event.target.value })
-                }
-              >
-                <option value="">Chọn khách hàng…</option>
-                {customers.map((customer) => (
-                  <option key={customer.id} value={customer.id}>
-                    {customer.name}
-                  </option>
-                ))}
-              </select>
-            </InlineField>
-          </label>
+        <div className="quote-party-row">
+          <InlineField>
+            <select
+              className="inline-field__select"
+              aria-label="Khách hàng xin giá"
+              data-testid="quote-customer-select"
+              value={draft.customerId}
+              onChange={(event) =>
+                onDraft({ ...draft, customerId: event.target.value })
+              }
+            >
+              <option value="">Chọn khách hàng…</option>
+              {customers.map((customer) => (
+                <option key={customer.id} value={customer.id}>
+                  {customer.name}
+                </option>
+              ))}
+            </select>
+          </InlineField>
 
-          <label className="inline-row">
-            <span className="inline-row__label">Thương hiệu</span>
+          <div className="quote-party-brand">
             <InlineField>
               <input
                 type="text"
@@ -287,11 +283,7 @@ export function QuotationFormDrawer({
                 data-testid="quote-brand-input"
                 className="inline-field__input"
                 list={customerBrands.length > 0 ? brandListId : undefined}
-                placeholder={
-                  isCustomGroup
-                    ? "Thương hiệu (bắt buộc)..."
-                    : `${labelFor("entity", "brand")}...`
-                }
+                placeholder={`${labelFor("entity", "brand")}...`}
                 value={draft.brand}
                 onChange={(event) =>
                   onDraft({ ...draft, brand: event.target.value })
@@ -305,198 +297,243 @@ export function QuotationFormDrawer({
                 ))}
               </datalist>
             ) : null}
-          </label>
+          </div>
         </div>
 
-        <div
-          className="quote-chips-3"
-          role="group"
-          aria-label="Nhóm hàng xin giá"
-        >
-          {QUOTATION_GROUPS.map((group) => (
-            <QuoteChipButton
-              key={group}
-              testId={`quote-group-${group}`}
-              active={draft.productGroup === group}
-              disabled={groupsLocked && draft.productGroup !== group}
-              onClick={() => switchGroup(group)}
-            >
-              {GROUP_LABEL[group]}
-            </QuoteChipButton>
-          ))}
+        <div className="quote-section">
+          <div
+            className="quote-chips-3"
+            role="group"
+            aria-label="Nhóm hàng xin giá"
+          >
+            {QUOTATION_GROUPS.map((group) => (
+              <QuoteChipButton
+                key={group}
+                testId={`quote-group-${group}`}
+                active={draft.productGroup === group}
+                disabled={groupsLocked && draft.productGroup !== group}
+                onClick={() => switchGroup(group)}
+              >
+                {GROUP_LABEL[group]}
+              </QuoteChipButton>
+            ))}
+          </div>
         </div>
 
         {draft.productGroup !== "laminated_roll" ? (
           <>
-            <div
-              className={`quote-chips-${pouchOptions.length === 4 ? 4 : 3} quote-chips--wrap`}
-              role="group"
-              aria-label={labelFor("field", "pouch_style")}
-            >
-              {pouchOptions.map((style) => (
-                <QuoteChipButton
-                  key={style}
-                  testId={`quote-style-${style}`}
-                  active={spec.pouchStyle === style}
-                  onClick={() => switchPouchStyle(style)}
-                >
-                  {QUOTE_POUCH_STYLE_LABEL[style] ?? style}
-                </QuoteChipButton>
-              ))}
+            <div className="quote-section">
+              <div
+                className={`quote-chips-${pouchOptions.length === 4 ? 4 : 3} quote-chips--wrap`}
+                role="group"
+                aria-label={labelFor("field", "pouch_style")}
+              >
+                {pouchOptions.map((style) => (
+                  <QuoteChipButton
+                    key={style}
+                    testId={`quote-style-${style}`}
+                    active={spec.pouchStyle === style}
+                    onClick={() => switchPouchStyle(style)}
+                  >
+                    {QUOTE_POUCH_STYLE_LABEL[style] ?? style}
+                  </QuoteChipButton>
+                ))}
+              </div>
             </div>
 
-            <QuoteChipRow
-              chips={closureChips}
-              label={labelFor("field", "closure")}
-            />
+            {closureChips.length > 0 ? (
+              <div className="quote-section">
+                <QuoteChipRow
+                  chips={closureChips}
+                  label={labelFor("field", "closure")}
+                />
+              </div>
+            ) : null}
           </>
         ) : null}
 
-        <div
-          className="quote-chips-4"
-          role="group"
-          aria-label="Kiểu in xin giá"
-        >
-          {PRINT_TYPES.map((printType) => (
-            <QuoteChipButton
-              key={printType}
-              testId={`quote-print-${printType}`}
-              active={draft.printType === printType}
-              disabled={groupsLocked && draft.printType !== printType}
-              onClick={() => switchPrint(printType)}
-            >
-              {PRINT_TYPE_LABEL[printType]}
-            </QuoteChipButton>
-          ))}
+        <div className="quote-section">
+          <div
+            className="quote-chips-4"
+            role="group"
+            aria-label="Kiểu in xin giá"
+          >
+            {PRINT_TYPES.map((printType) => (
+              <QuoteChipButton
+                key={printType}
+                testId={`quote-print-${printType}`}
+                active={draft.printType === printType}
+                disabled={groupsLocked && draft.printType !== printType}
+                onClick={() => switchPrint(printType)}
+              >
+                {PRINT_TYPE_LABEL[printType]}
+              </QuoteChipButton>
+            ))}
+          </div>
+
+          {draft.printType === "rotogravure" ? (
+            <div className="quote-roto-block" data-testid="quote-roto-tooling">
+              <div className="quote-chips-2">
+                <QuoteChipButton
+                  testId="quote-has-cyl-true"
+                  active={draft.hasCylinder}
+                  onClick={() => onDraft({ ...draft, hasCylinder: true })}
+                >
+                  Đã có trục
+                </QuoteChipButton>
+                <QuoteChipButton
+                  testId="quote-has-cyl-false"
+                  active={!draft.hasCylinder}
+                  onClick={() => onDraft({ ...draft, hasCylinder: false })}
+                >
+                  Chưa có trục
+                </QuoteChipButton>
+              </div>
+            </div>
+          ) : null}
         </div>
 
-        {draft.printType === "rotogravure" ? (
-          <div className="quote-roto-block" data-testid="quote-roto-tooling">
-            <div className="quote-chips-2">
-              <QuoteChipButton
-                testId="quote-has-cyl-true"
-                active={draft.hasCylinder}
-                onClick={() => onDraft({ ...draft, hasCylinder: true })}
+        <div className="quote-section">
+          <div className="quote-dim-meta-row">
+            {draft.printType === "rotogravure" && !draft.hasCylinder ? (
+              <InlineField
+                size="sm"
+                prefix="Số màu"
+                suffix={labelFor("field", "colour_count_suffix")}
+                className="quote-color-count-row"
               >
-                Đã có trục
-              </QuoteChipButton>
-              <QuoteChipButton
-                testId="quote-has-cyl-false"
-                active={!draft.hasCylinder}
-                onClick={() => onDraft({ ...draft, hasCylinder: false })}
+                <input
+                  type="number"
+                  min={1}
+                  step={1}
+                  aria-label="Số màu"
+                  data-testid="quote-color-count"
+                  className="inline-field__input num"
+                  placeholder="Số màu"
+                  value={draft.colorCount}
+                  onChange={(event) =>
+                    onDraft({ ...draft, colorCount: event.target.value })
+                  }
+                />
+              </InlineField>
+            ) : null}
+            <div className="quote-size-control">
+              <span className="quote-size-control__label">Kích thước</span>
+              <div
+                className="quote-size-toggle"
+                role="group"
+                aria-label="Quy định kích thước"
               >
-                Chưa có trục
-              </QuoteChipButton>
-            </div>
-            {!draft.hasCylinder ? (
-              <label className="inline-row">
-                <span className="inline-row__label">Số màu</span>
-                <InlineField
-                  className="quote-color-count-row"
-                  suffix={labelFor("field", "colour_count_suffix")}
+                <button
+                  type="button"
+                  className={`quote-size-toggle__btn${!spec.strictSize ? " is-on" : ""}`}
+                  aria-pressed={!spec.strictSize}
+                  onClick={() => patchSpec({ strictSize: false })}
+                  title="Kích thước có thể điều chỉnh linh hoạt theo khổ màng/xưởng"
                 >
-                  <input
-                    type="number"
-                    min={1}
-                    step={1}
-                    aria-label="Số màu"
-                    data-testid="quote-color-count"
-                    className="inline-field__input num"
-                    placeholder="Số màu"
-                    value={draft.colorCount}
-                    onChange={(event) =>
-                      onDraft({ ...draft, colorCount: event.target.value })
-                    }
+                  Linh hoạt
+                </button>
+                <button
+                  type="button"
+                  className={`quote-size-toggle__btn${spec.strictSize ? " is-on" : ""}`}
+                  aria-pressed={spec.strictSize}
+                  onClick={() => patchSpec({ strictSize: true })}
+                  title="Khách chốt cứng kích thước, không được thay đổi"
+                >
+                  Cố định
+                </button>
+              </div>
+            </div>
+          </div>
+          <div className="quote-dim-wrap">
+            <div className="quote-dim-row">
+              {draft.productGroup === "laminated_roll" ? (
+                <>
+                  <DimCell
+                    label="Cắt"
+                    testId="quote-spec-cut-pitch"
+                    value={spec.cutPitchMm}
+                    onChange={(cutPitchMm) => patchSpec({ cutPitchMm })}
                   />
-                </InlineField>
-              </label>
+                  <DimCell
+                    label="Khổ"
+                    testId="quote-spec-web-width"
+                    value={spec.webWidthMm}
+                    onChange={(webWidthMm) => patchSpec({ webWidthMm })}
+                  />
+                  <DimCell
+                    label="TP"
+                    testId="quote-spec-finished-width"
+                    value={spec.finishedWidthMm}
+                    onChange={(finishedWidthMm) =>
+                      patchSpec({ finishedWidthMm })
+                    }
+                    unit="mm"
+                  />
+                </>
+              ) : (
+                <>
+                  <DimCell
+                    label="Dài"
+                    testId="quote-spec-length"
+                    value={spec.lengthMm}
+                    onChange={(lengthMm) => patchSpec({ lengthMm })}
+                  />
+                  <DimCell
+                    label="Rộng"
+                    testId="quote-spec-width"
+                    value={spec.widthMm}
+                    onChange={(widthMm) => patchSpec({ widthMm })}
+                    unit={!needsBottom && !needsSide ? "mm" : undefined}
+                  />
+                  {needsBottom ? (
+                    <DimCell
+                      label="Đáy"
+                      testId="quote-spec-bottom-gusset"
+                      value={spec.bottomGussetMm}
+                      onChange={(bottomGussetMm) =>
+                        patchSpec({ bottomGussetMm })
+                      }
+                      unit={!needsSide ? "mm" : undefined}
+                    />
+                  ) : null}
+                  {needsSide ? (
+                    <DimCell
+                      label="Hông"
+                      testId="quote-spec-side-gusset"
+                      value={spec.sideGussetMm}
+                      onChange={(sideGussetMm) => patchSpec({ sideGussetMm })}
+                      unit="mm"
+                    />
+                  ) : null}
+                </>
+              )}
+              <DimCell
+                label="Dày"
+                testId="quote-spec-thickness"
+                value={spec.thicknessMic}
+                onChange={(thicknessMic) => patchSpec({ thicknessMic })}
+                unit="mic"
+              />
+            </div>
+            {draft.productGroup === "laminated_roll" &&
+            Number(spec.finishedWidthMm) > 0 ? (
+              <span className="quote-section__meta quote-dim-lanes">
+                {`${Math.floor(Number(spec.webWidthMm) / Number(spec.finishedWidthMm))} làn`}
+              </span>
             ) : null}
           </div>
-        ) : null}
-
-        <div className="quote-dim-bar">
-          <div className="quote-dim-bar__group">
-            {draft.productGroup === "laminated_roll" ? (
-              <span className="quote-dim-cluster">
-                <DimCell
-                  label="Cắt"
-                  testId="quote-spec-cut-pitch"
-                  value={spec.cutPitchMm}
-                  onChange={(cutPitchMm) => patchSpec({ cutPitchMm })}
-                />
-                <DimCell
-                  label="Khổ màng"
-                  testId="quote-spec-web-width"
-                  value={spec.webWidthMm}
-                  onChange={(webWidthMm) => patchSpec({ webWidthMm })}
-                />
-                <DimCell
-                  label="TP"
-                  testId="quote-spec-finished-width"
-                  value={spec.finishedWidthMm}
-                  onChange={(finishedWidthMm) => patchSpec({ finishedWidthMm })}
-                />
-                <span className="sales-hint">
-                  mm{" "}
-                  {Number(spec.finishedWidthMm) > 0
-                    ? `(${Math.floor(Number(spec.webWidthMm) / Number(spec.finishedWidthMm))} làn)`
-                    : ""}
-                </span>
-              </span>
-            ) : (
-              <span className="quote-dim-cluster">
-                <DimCell
-                  label="Dài"
-                  testId="quote-spec-length"
-                  value={spec.lengthMm}
-                  onChange={(lengthMm) => patchSpec({ lengthMm })}
-                />
-                <DimCell
-                  label="Rộng"
-                  testId="quote-spec-width"
-                  value={spec.widthMm}
-                  onChange={(widthMm) => patchSpec({ widthMm })}
-                />
-                {needsBottom ? (
-                  <DimCell
-                    label="Đáy"
-                    testId="quote-spec-bottom-gusset"
-                    value={spec.bottomGussetMm}
-                    onChange={(bottomGussetMm) => patchSpec({ bottomGussetMm })}
-                  />
-                ) : null}
-                {needsSide ? (
-                  <DimCell
-                    label="Hông"
-                    testId="quote-spec-side-gusset"
-                    value={spec.sideGussetMm}
-                    onChange={(sideGussetMm) => patchSpec({ sideGussetMm })}
-                  />
-                ) : null}
-                <span className="sales-hint">mm</span>
-              </span>
-            )}
-          </div>
-          <span className="quote-sep">│</span>
-          <DimCell
-            label="Dày"
-            testId="quote-spec-thickness"
-            value={spec.thicknessMic}
-            onChange={(thicknessMic) => patchSpec({ thicknessMic })}
-            unit="mic"
-          />
         </div>
 
-        <div className="quote-structure-block">
+        <div className="quote-section quote-structure-block">
           {draft.productGroup !== "single_film_pouch" ? (
             <div
               className="quote-film-bar"
               role="group"
               aria-label="Cấu trúc màng"
             >
-              {LAMINATED_STRUCTURE_LAYERS.map((layer, idx) => (
+              {LAMINATED_STRUCTURE_LAYERS.map((layer) => (
                 <div key={layer.key} className="quote-film-bar__layer">
-                  {idx > 0 ? <span className="quote-sep">│</span> : null}
                   {layer.options.map((opt) => {
                     const active = layerChips[layer.key] === opt;
                     return (
@@ -525,7 +562,7 @@ export function QuotationFormDrawer({
             </div>
           ) : (
             <div
-              className="quote-film-bar"
+              className="quote-film-bar quote-film-bar--single"
               role="group"
               aria-label="Chất liệu màng đơn"
             >
@@ -558,23 +595,26 @@ export function QuotationFormDrawer({
           />
         </div>
 
-        <div className="quote-spec-detail-block">
+        <div className="quote-section quote-spec-detail-block">
+          <span className="quote-section__label">Sản phẩm xin giá</span>
           <div className="quote-new-line-row">
-            <input
-              type="text"
-              aria-label="Mô tả hoặc tên sản phẩm"
-              data-testid="quote-new-name"
-              className="quote-title-input quote-new-name-input"
-              placeholder={
-                draft.lines.length > 0
-                  ? "Tên mẫu in tiếp theo…"
-                  : "Mô tả sản phẩm…"
-              }
-              value={draft.primaryName}
-              onChange={(event) =>
-                onDraft({ ...draft, primaryName: event.target.value })
-              }
-            />
+            <InlineField className="quote-new-name-input">
+              <input
+                type="text"
+                aria-label="Mô tả hoặc tên sản phẩm"
+                data-testid="quote-new-name"
+                className="inline-field__input"
+                placeholder={
+                  draft.lines.length > 0
+                    ? "Tên mẫu in tiếp theo…"
+                    : "Mô tả sản phẩm…"
+                }
+                value={draft.primaryName}
+                onChange={(event) =>
+                  onDraft({ ...draft, primaryName: event.target.value })
+                }
+              />
+            </InlineField>
 
             <InlineField
               className="quote-new-qty-box"
@@ -618,17 +658,6 @@ export function QuotationFormDrawer({
             </button>
           </div>
         </div>
-
-        <label>
-          <input
-            type="checkbox"
-            checked={spec.strictSize}
-            onChange={(event) =>
-              patchSpec({ strictSize: event.target.checked })
-            }
-          />
-          {" Khách chỉ định cứng kích thước"}
-        </label>
 
         {unpricedMatches.length > 0 ? (
           <div className="quote-existing-toggle">
@@ -719,24 +748,9 @@ export function QuotationFormDrawer({
                     <tr key={line.key} data-testid={`quote-line-item-${index}`}>
                       <td className="order-line__name">
                         <strong>{line.productName}</strong>
-                        <label>
-                          <input
-                            type="checkbox"
-                            checked={line.strictSize}
-                            onChange={(event) => {
-                              const strictSize = event.target.checked;
-                              onDraft({
-                                ...draft,
-                                lines: draft.lines.map((entry) =>
-                                  entry.key === line.key
-                                    ? { ...entry, strictSize }
-                                    : entry,
-                                ),
-                              });
-                            }}
-                          />
-                          {" Khách chỉ định cứng kích thước"}
-                        </label>
+                        {line.strictSize ? (
+                          <span className="sales-hint"> · KT cố định</span>
+                        ) : null}
                       </td>
                       <td className="num">
                         {Number(line.quantity) > 0
@@ -777,39 +791,37 @@ export function QuotationFormDrawer({
         ) : null}
 
         {chips.length > 0 ? (
-          <QuoteChipRow
-            chips={chips}
-            label={labelFor("field", "exception_chips")}
-          />
-        ) : null}
-
-        <div className="quote-media-split">
-          <div className="quote-media-left">
-            <MediaThumb
-              printType={draft.printType}
-              designFileKey={draft.designFileKey}
-              editable
-              onDesignChange={(key) =>
-                onDraft({ ...draft, designFileKey: key })
-              }
+          <div className="quote-section">
+            <span className="quote-section__label">Tùy chọn thêm</span>
+            <QuoteChipRow
+              chips={chips}
+              label={labelFor("field", "exception_chips")}
             />
           </div>
+        ) : null}
 
-          <label className="field">
-            <span className="field__label">Ghi chú xin giá</span>
+        <MediaThumb
+          layout="wide"
+          printType={draft.printType}
+          designFileKey={draft.designFileKey}
+          editable
+          headerTitle="Ghi chú"
+          onDesignChange={(key) => onDraft({ ...draft, designFileKey: key })}
+        >
+          <InlineField className="inline-field--multiline quote-note-field">
             <textarea
               aria-label="Ghi chú xin giá"
               data-testid="quote-note-input"
-              className="quote-note-box"
-              rows={5}
-              placeholder="Ghi chú thêm (số màu in, số lượng khách cần, yêu cầu giao hàng...)"
+              className="inline-field__textarea quote-note-textarea"
+              rows={3}
+              placeholder="Yêu cầu giao hàng, đóng gói, lưu ý khác..."
               value={draft.note}
               onChange={(event) =>
                 onDraft({ ...draft, note: event.target.value })
               }
             />
-          </label>
-        </div>
+          </InlineField>
+        </MediaThumb>
       </div>
 
       <div className="drawer-footer">

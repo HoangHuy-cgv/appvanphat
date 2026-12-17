@@ -363,7 +363,7 @@ test(
       `delivery-candidate-${unpaid.id}`,
     );
     await expect(unpaidCandidate).toBeVisible();
-    await expect(unpaidCandidate).toContainText("Chặn giao · Chưa thu đủ");
+    await expect(unpaidCandidate).toContainText("Chưa thu đủ");
     await expect(
       accountant.getByTestId(`delivery-open-${unpaid.id}`),
     ).toHaveCount(0);

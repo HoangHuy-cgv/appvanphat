@@ -198,11 +198,6 @@ input[type="number"] {
   background: transparent;
 }
 
-.catalog-period {
-  display: flex;
-  margin-bottom: 8px;
-}
-
 .catalog-toolbar,
 .catalog-tabs-bar {
   display: flex;
@@ -258,23 +253,43 @@ input[type="number"] {
 }
 
 @media (min-width: 1280px) {
-  .catalog-toolbar {
+  .catalog-toolbar,
+  .catalog-tabs-bar {
     flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .catalog-toolbar .tabs,
+  .catalog-tabs-bar .tabs {
+    gap: 10px;
+    flex-shrink: 0;
+    white-space: nowrap;
   }
 
   .catalog-toolbar__actions {
     flex-wrap: nowrap;
     min-width: 0;
-    gap: 8px;
+    gap: 6px;
   }
 
   .catalog-toolbar__actions > .button,
-  .catalog-toolbar__actions > .seg-group {
+  .catalog-toolbar__actions > .seg-group,
+  .catalog-toolbar__actions > div,
+  .catalog-toolbar__actions > select,
+  .money-month-select {
     flex-shrink: 0;
   }
 
+  .catalog-toolbar .seg-btn {
+    padding: 0 7px;
+  }
+
+  .catalog-toolbar .button {
+    padding: 0 10px;
+  }
+
   .catalog-toolbar__actions .catalog-search {
-    flex: 1 1 360px;
+    flex: 1 1 220px;
     min-width: 96px;
   }
 
@@ -1426,23 +1441,6 @@ td.center {
 
 .pill--success {
   color: var(--success);
-}
-
-div.money-kpi.money-kpi--static {
-  cursor: default;
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-  padding: 2px 0;
-}
-
-div.money-kpi.money-kpi--static .money-kpi__label {
-  color: var(--text-muted);
-}
-
-div.money-kpi.money-kpi--static .money-kpi__value {
-  color: var(--text);
 }
 
 .loading-hint {

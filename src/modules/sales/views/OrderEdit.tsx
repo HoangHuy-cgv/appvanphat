@@ -346,62 +346,53 @@ export function OrderFormBody({
           </div>
         ) : null}
 
-        <div className="inline-form">
+        <div
+          className={
+            showBulkBrand
+              ? "quote-party-row"
+              : "quote-party-row quote-party-row--single"
+          }
+        >
           {lockCustomer ? (
-            <div className="inline-row">
-              <span className="inline-row__label">
-                {labelFor("entity", "customer")}
-              </span>
-              <div
-                className="sales-customer-locked"
-                data-testid="sales-customer-locked"
-              >
-                {selectedCustomer ? selectedCustomer.name : draft.customerId}
-              </div>
+            <div
+              className="sales-customer-locked"
+              data-testid="sales-customer-locked"
+            >
+              {selectedCustomer ? selectedCustomer.name : draft.customerId}
             </div>
           ) : (
-            <label className="inline-row">
-              <span className="inline-row__label">
-                {labelFor("entity", "customer")}
-              </span>
-              <InlineField>
-                <select
-                  className="inline-field__select"
-                  aria-label={labelFor("entity", "customer")}
-                  data-testid="sales-customer-select"
-                  value={draft.customerId}
-                  onChange={(event) => updateCustomer(event.target.value)}
-                >
-                  <option value="">Chọn khách hàng…</option>
-                  {customers.map((customer) => (
-                    <option key={customer.id} value={customer.id}>
-                      {customer.name}
-                    </option>
-                  ))}
-                </select>
-              </InlineField>
-            </label>
+            <InlineField>
+              <select
+                className="inline-field__select"
+                aria-label={labelFor("entity", "customer")}
+                data-testid="sales-customer-select"
+                value={draft.customerId}
+                onChange={(event) => updateCustomer(event.target.value)}
+              >
+                <option value="">Chọn khách hàng…</option>
+                {customers.map((customer) => (
+                  <option key={customer.id} value={customer.id}>
+                    {customer.name}
+                  </option>
+                ))}
+              </select>
+            </InlineField>
           )}
 
           {showBulkBrand ? (
-            <label className="inline-row">
-              <span className="inline-row__label">
-                {labelFor("entity", "brand")}
-              </span>
-              <InlineField>
-                <input
-                  type="text"
-                  className="inline-field__input"
-                  aria-label={labelFor("entity", "brand")}
-                  data-testid="sales-brand-input"
-                  list={customerBrands.length > 0 ? brandListId : undefined}
-                  placeholder={`${labelFor("entity", "brand")}...`}
-                  value={draft.brand}
-                  onChange={(event) =>
-                    onDraft({ ...draft, brand: event.target.value })
-                  }
-                />
-              </InlineField>
+            <InlineField className="quote-party-brand">
+              <input
+                type="text"
+                className="inline-field__input"
+                aria-label={labelFor("entity", "brand")}
+                data-testid="sales-brand-input"
+                list={customerBrands.length > 0 ? brandListId : undefined}
+                placeholder={`${labelFor("entity", "brand")}...`}
+                value={draft.brand}
+                onChange={(event) =>
+                  onDraft({ ...draft, brand: event.target.value })
+                }
+              />
               {customerBrands.length > 0 ? (
                 <datalist id={brandListId}>
                   {customerBrands.map((brand) => (
@@ -409,7 +400,7 @@ export function OrderFormBody({
                   ))}
                 </datalist>
               ) : null}
-            </label>
+            </InlineField>
           ) : null}
         </div>
 

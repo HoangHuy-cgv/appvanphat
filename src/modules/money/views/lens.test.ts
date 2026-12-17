@@ -259,10 +259,10 @@ describe("resolve", () => {
       throw new Error("cashbook focus");
     if (blowing.focus.mode !== "view") throw new Error("blowing focus");
     expect(cashbook.focus.grid.map((field) => field.label)).toContain(
-      "Còn chưa phân bổ",
+      "Chưa phân bổ",
     );
     expect(blowing.focus.grid.map((field) => field.label)).not.toContain(
-      "Còn chưa phân bổ",
+      "Chưa phân bổ",
     );
     expect(blowing.focus.row.state).toBe("posted");
   });

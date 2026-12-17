@@ -164,7 +164,7 @@ test(
     const fields = await director
       .locator('[data-testid="change-log-row"] code')
       .allInnerTexts();
-    expect(fields.sort()).toEqual(["Nhân viên phụ trách", "Tên"]);
+    expect(fields.sort()).toEqual(["NV phụ trách", "Tên"]);
     await expect(
       secondForm.getByTestId("edit-partner-salesperson"),
     ).toHaveValue(salespersonId ?? "");
