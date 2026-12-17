@@ -42,6 +42,7 @@ export type MaterialInput = {
   unit?: MaterialUnit | null;
   widthMm?: number | null;
   thicknessMic?: number | null;
+  isOffcut?: boolean;
   kind?: string | null;
   packKg?: number | null;
   mixNote?: string | null;
@@ -62,6 +63,7 @@ export type MaterialRow = {
   unit: MaterialUnit | null;
   widthMm: number | null;
   thicknessMic: number | null;
+  isOffcut: boolean;
   kind: string | null;
   packKg: number | null;
   mixNote: string | null;
@@ -329,6 +331,15 @@ export function parseMaterialInput(raw: unknown): MaterialInput {
   if ("kind" in record) {
     parsed.kind = parseKind(record.kind, GROUP_KINDS[group] ?? []);
   }
+  if ("isOffcut" in record) {
+    if (typeof record.isOffcut !== "boolean") {
+      attrError("isOffcut must be a boolean");
+    }
+    if (record.isOffcut && group !== "film") {
+      attrError(`isOffcut does not belong to material group ${group}`);
+    }
+    parsed.isOffcut = record.isOffcut;
+  }
 
   assertGroupAttrs(group, parsed);
   return parsed;
@@ -353,6 +364,7 @@ export function materialChanges(
     ["unit", before.unit ?? null, after.unit ?? null],
     ["width_mm", before.widthMm ?? null, after.widthMm ?? null],
     ["thickness_mic", before.thicknessMic ?? null, after.thicknessMic ?? null],
+    ["is_offcut", before.isOffcut ? "1" : "0", after.isOffcut ? "1" : "0"],
     ["kind", before.kind ?? null, after.kind ?? null],
     ["pack_kg", before.packKg ?? null, after.packKg ?? null],
     ["mix_note", before.mixNote ?? null, after.mixNote ?? null],

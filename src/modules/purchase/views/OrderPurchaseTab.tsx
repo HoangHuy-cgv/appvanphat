@@ -8,6 +8,11 @@ import {
   useIsMobile,
   useTablePage,
 } from "../../platform/public.ts";
+import {
+  rankFilmStockForWidth,
+  toQuantity,
+  type AvailableFilmStock,
+} from "../../supply/public.ts";
 import { formatNumber, purchaseOrderTone } from "./format.ts";
 import { orderPurchaseCsvColumns } from "./csv-columns.ts";
 import type { OrderQueueItem, OrderQueueNeed } from "./types.ts";
@@ -60,11 +65,13 @@ export function OrderPurchaseExport({
 export function OrderPurchaseTab({
   items,
   query,
+  availableFilmStock = [],
   onSelectOrder,
   onCreateFromNeed,
 }: {
   items: OrderQueueItem[];
   query: string;
+  availableFilmStock?: AvailableFilmStock[];
   onSelectOrder: (orderId: string) => void;
   onCreateFromNeed: (need: OrderQueueNeed) => void;
 }) {
@@ -134,6 +141,33 @@ export function OrderPurchaseTab({
               : "";
             const productNames = item.lines.map((l) => l.name).join(", ");
             const isMissingRoute = item.blockedBy === "missing_route";
+            const needsFilm = item.lines.some(
+              (l) =>
+                l.kind === "printed_film" ||
+                l.productGroup === "laminated_pouch" ||
+                l.productGroup === "laminated_roll",
+            );
+            const targetWidthMm =
+              item.lines.find(
+                (l) => l.webWidthMm !== null && l.webWidthMm !== undefined,
+              )?.webWidthMm ?? 0;
+            const rankedFilm =
+              needsFilm && availableFilmStock.length > 0
+                ? rankFilmStockForWidth(availableFilmStock, targetWidthMm)
+                : [];
+            const offcutMatch =
+              rankedFilm.find((r) => r.priority === "offcut") ??
+              (targetWidthMm === 0
+                ? rankedFilm.find((r) => r.isOffcut)
+                : undefined);
+            const widerMatch = rankedFilm.find(
+              (r) => r.priority === "exact" || r.priority === "slit",
+            );
+            const filmHint = offcutMatch
+              ? `Cuộn dư ${offcutMatch.widthMm ? `${offcutMatch.widthMm}mm · ` : ""}${formatNumber(toQuantity(offcutMatch.quantityMicros))} m`
+              : widerMatch
+                ? `${widerMatch.priority === "exact" ? "Đủ khổ" : "Có thể chia"} ${widerMatch.widthMm}mm · ${formatNumber(toQuantity(widerMatch.quantityMicros))} m`
+                : null;
             return (
               <tr
                 key={`need-${item.salesOrder.id}`}
@@ -154,7 +188,22 @@ export function OrderPurchaseTab({
                 >
                   {item.salesOrder.customer.name}
                 </td>
-                <td title={productNames}>{productNames}</td>
+                <td title={productNames}>
+                  <div>{productNames}</div>
+                  {filmHint ? (
+                    <div
+                      className="purchase-need-film-hint"
+                      data-testid={`need-film-hint-${item.salesOrder.id}`}
+                    >
+                      <span
+                        className={`pill ${offcutMatch ? "pill--warning" : "pill--info"}`}
+                      >
+                        {offcutMatch ? "Cuộn dư" : "Tồn màng"}
+                      </span>{" "}
+                      <span>{filmHint}</span>
+                    </div>
+                  ) : null}
+                </td>
                 <td className="num">
                   {formatNumber(totalQty)}
                   {unit}

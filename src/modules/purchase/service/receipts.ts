@@ -1,5 +1,6 @@
 import { assertBlowingMonthOpen } from "../../cash/public.ts";
 import { readIdempotencyKey, type Env } from "../../platform/public.ts";
+import { syncPrintedFilmPrep } from "../../production/public.ts";
 import {
   cancelDraftReceipt,
   closePurchaseOrderRecord,
@@ -72,6 +73,31 @@ async function respond(
   );
 }
 
+async function syncPrintedReceiptPrep(
+  env: Env,
+  record: PurchaseOrderRecord,
+  purchaseOrderLineIds: readonly string[],
+) {
+  const lineIdSet = new Set(purchaseOrderLineIds);
+  const salesOrderLineIds = record.lines
+    .filter(
+      (line) =>
+        lineIdSet.has(line.id) &&
+        line.kind === "printed_film" &&
+        line.salesOrderLineId !== null,
+    )
+    .flatMap((line) =>
+      line.salesOrderLineId === null ? [] : [line.salesOrderLineId],
+    );
+  if (salesOrderLineIds.length > 0) {
+    await syncPrintedFilmPrep(env, {
+      purchaseOrderId: record.id,
+      salesOrderLineIds,
+      status: "ready",
+    });
+  }
+}
+
 export function createReceipt(
   env: Env,
   request: Request,
@@ -91,17 +117,25 @@ export function createReceipt(
     }
     if (body.closeShort === true)
       await assertBlowingMonthOpen(env, record.unit, record.createdAt);
+    const receiptLines = parseReceiptLines(record, body.lines);
     const entry = await receiveGoods(
       env,
       session.actor,
       session.employeeId,
       record,
       {
-        lines: parseReceiptLines(record, body.lines),
+        lines: receiptLines,
         note: optionalText(body.note),
         post,
       },
     );
+    if (post) {
+      await syncPrintedReceiptPrep(
+        env,
+        record,
+        receiptLines.map((line) => line.purchaseOrderLineId),
+      );
+    }
     if (body.closeShort === true) {
       const fresh = await loadPurchaseOrder(env, record.id);
       if (fresh.state === "partial_receipt")
@@ -218,6 +252,13 @@ export function postReceipt(
       new Date(),
       readIdempotencyKey(request),
     );
+    if (entry && !entry.isReturn) {
+      await syncPrintedReceiptPrep(
+        env,
+        record,
+        entry.lines.map((line) => line.purchaseOrderLineId),
+      );
+    }
     return respond(env, session, record, receiptId, 200);
   });
 }

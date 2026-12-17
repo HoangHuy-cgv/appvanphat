@@ -495,3 +495,85 @@
     gap: 2px;
   }
 }
+
+.purchase-film-stock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+  font-size: var(--text-compact);
+}
+
+.purchase-film-stock__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+}
+
+.purchase-film-stock__target {
+  color: var(--text-muted);
+  font-weight: var(--weight-medium);
+}
+
+.purchase-film-stock__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.purchase-film-stock__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  border: 1px solid var(--border-hairline);
+}
+
+.purchase-film-stock__row.is-offcut {
+  border-color: var(--warning-border, var(--border));
+}
+
+.purchase-film-stock__name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.purchase-film-stock__spec {
+  color: var(--text-muted);
+}
+
+.purchase-film-stock__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.purchase-film-stock__qty {
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.purchase-need-film-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: var(--text-compact);
+  color: var(--text-muted);
+}

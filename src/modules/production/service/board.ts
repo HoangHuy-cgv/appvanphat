@@ -319,6 +319,9 @@ type MaterialRow = {
   full_name: string | null;
   material_group: CatalogMaterial["group"];
   material_unit: CatalogMaterial["unit"];
+  width_mm: number | null;
+  thickness_mic: number | null;
+  is_offcut: number;
   kind: string | null;
   status: string;
 };
@@ -330,7 +333,7 @@ type ComponentRow = {
 };
 
 const MATERIAL_COLUMNS =
-  "id, code, name, full_name, material_group, material_unit, kind, status";
+  "id, code, name, full_name, material_group, material_unit, width_mm, thickness_mic, is_offcut, kind, status";
 
 export async function loadProductionScreenReads(
   env: Env,
@@ -382,6 +385,9 @@ export async function loadProductionScreenReads(
     fullName: externalName(row.full_name, "") || null,
     group: row.material_group,
     unit: row.material_unit,
+    widthMm: row.width_mm,
+    thicknessMic: row.thickness_mic,
+    isOffcut: row.is_offcut === 1,
     kind: row.kind,
     active: row.status === "active",
   }));
@@ -571,7 +577,7 @@ export function planFor(
     origin === "sales" &&
     route === "in_house" &&
     product.productGroup === "laminated_pouch" &&
-    product.printType === "offset"
+    (product.printType === "offset" || product.printType === "rotogravure")
   ) {
     return ["laminate" as const, ...stages];
   }

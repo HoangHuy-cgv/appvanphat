@@ -1466,4 +1466,7 @@ The phone-only shell (`<= 768px`): Overview, Director expense approval, and the 
 | `field/recipient`           | Đối tượng                                                             | The recipient or subject field on the mobile approval detail.                            |
 | `field/scrap_kind`          | Loại phế liệu                                                         | The scrap kind select label on the mobile production output sheet.                       |
 | `field/general_note`        | Ghi chú                                                               | The generic note label on the mobile approval and order detail cards.                    |
+| `action/slit_film`          | Chia cuộn                                                             | Slits a plain film roll into narrower cut rolls and an optional offcut roll.             |
+| `field/offcut_roll`         | Cuộn dư                                                               | Marks a Type 2 leftover film roll created by slitting.                                   |
+| `field/prefer_offcut`       | Ưu tiên dùng                                                          | Highlights an offcut roll that covers the requested width.                               |
 | `mobile/nav_label`          | Điều hướng di động                                                    | The accessible label for the mobile bottom navigation bar.                               |

@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { isOneOf } from "../../platform/public.ts";
 import { labelFor } from "../../../labels/index.ts";
 import {
@@ -73,7 +74,17 @@ export function MaterialPrepSheet({
             }}
           >
             <fieldset disabled={!canEdit || pending}>
-              <legend>{TRACK_NAMES[track]}</legend>
+              <legend>
+                {TRACK_NAMES[track]}
+                {track === "plainFilmSlitting" ? (
+                  <>
+                    {" "}
+                    <Link to="/inventory" data-testid="material-prep-slit-link">
+                      Chia cuộn
+                    </Link>
+                  </>
+                ) : null}
+              </legend>
               <label>
                 {labelFor("field", "status")}{" "}
                 <select name="status" defaultValue={entry.status}>

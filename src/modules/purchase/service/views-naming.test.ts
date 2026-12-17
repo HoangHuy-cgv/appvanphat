@@ -12,6 +12,9 @@ const MATERIAL: CatalogMaterial = {
   fullName: "Màng PET in đầy đủ 12mic",
   group: "film",
   unit: "kg",
+  widthMm: null,
+  thicknessMic: null,
+  isOffcut: false,
   kind: null,
   active: true,
 };

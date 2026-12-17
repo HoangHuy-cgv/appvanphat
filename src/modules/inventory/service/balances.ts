@@ -142,11 +142,18 @@ export function balanceDataOf(reads: BalanceReads, query: BalanceQuery) {
       thresholds.get(
         `${formatItemId(total.materialId, total.productId)}|${total.warehouse}`,
       ) ?? null;
+    const material =
+      total.productId === null && total.materialId !== null
+        ? catalog.materials.get(total.materialId)
+        : undefined;
     return {
       id: formatItemId(total.materialId, total.productId),
       materialId: total.materialId,
       productId: total.productId,
       warehouse: total.warehouse,
+      widthMm: material?.widthMm ?? null,
+      isOffcut: material?.isOffcut ?? false,
+      active: material?.active ?? true,
       name:
         identity.name === ""
           ? formatItemId(total.materialId, total.productId)
@@ -192,11 +199,18 @@ export function balanceDataOf(reads: BalanceReads, query: BalanceQuery) {
       );
       const id = formatItemId(materialId, productId);
       const minStock = thresholds.get(`${id}|${warehouse}`) ?? null;
+      const material =
+        productId === null && materialId !== null
+          ? catalog.materials.get(materialId)
+          : undefined;
       return {
         id,
         materialId,
         productId,
         warehouse,
+        widthMm: material?.widthMm ?? null,
+        isOffcut: material?.isOffcut ?? false,
+        active: material?.active ?? true,
         name: identity.name === "" ? id : identity.name,
         fullName: identity.fullName === "" ? id : identity.fullName,
         code: identity.code,

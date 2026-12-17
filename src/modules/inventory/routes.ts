@@ -21,6 +21,7 @@ import {
   listScrapSales,
 } from "./service/scrap-sales.ts";
 import { inventoryScreen } from "./service/screen.ts";
+import { slitFilmRoll } from "./service/slit.ts";
 import { readDeliveryPhoto, uploadDeliveryPhoto } from "./service/uploads.ts";
 
 export const gates: ApiGateEntry[] = [
@@ -57,6 +58,12 @@ export const routes: ApiRoute[] = [
     path: "/api/inventory/adjust",
     access: "employee",
     handler: (c) => adjustStock(c.env, c.req.raw),
+  },
+  {
+    method: "POST",
+    path: "/api/inventory/slit",
+    access: "employee",
+    handler: (c) => slitFilmRoll(c.env, c.req.raw),
   },
   {
     method: "POST",

@@ -52,7 +52,7 @@ const PARTNER_COLUMNS =
 
 const MATERIAL_COLUMNS =
   "id, code, name, full_name, material_group, material_spec, material_unit, width_mm, " +
-  "thickness_mic, kind, pack_kg, mix_note, size_mm, colour, length_mm, height_mm, ply, updated_at";
+  "thickness_mic, is_offcut, kind, pack_kg, mix_note, size_mm, colour, length_mm, height_mm, ply, updated_at";
 
 const PRODUCT_COLUMNS =
   "id, code, name, full_name, product_group, print_type, pouch_style, seal_type, closure, " +
@@ -93,6 +93,7 @@ type RawMaterialRow = {
   material_unit: MaterialUnit | null;
   width_mm: number | null;
   thickness_mic: number | null;
+  is_offcut: number;
   kind: string | null;
   pack_kg: number | null;
   mix_note: string | null;
@@ -206,6 +207,7 @@ function toMaterial(row: RawMaterialRow): MaterialRow {
     unit: row.material_unit,
     widthMm: row.width_mm,
     thicknessMic: row.thickness_mic,
+    isOffcut: row.is_offcut === 1,
     kind: row.kind,
     packKg: row.pack_kg,
     mixNote: row.mix_note,

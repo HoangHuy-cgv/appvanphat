@@ -78,6 +78,7 @@ type RawMaterialRow = {
   material_unit: string | null;
   width_mm: number | null;
   thickness_mic: number | null;
+  is_offcut: number;
   kind: string | null;
   pack_kg: number | null;
   mix_note: string | null;
@@ -300,6 +301,9 @@ function toCatalogMaterial(row: RawMaterialRow): CatalogMaterial {
     fullName: externalName(row.full_name, "") || null,
     group: row.material_group as CatalogMaterial["group"],
     unit: row.material_unit as CatalogMaterial["unit"],
+    widthMm: row.width_mm,
+    thicknessMic: row.thickness_mic,
+    isOffcut: row.is_offcut === 1,
     kind: row.kind,
     active: row.status === "active",
   };
@@ -316,6 +320,7 @@ function toMaterialRow(row: RawMaterialRow): MaterialRow {
     unit: row.material_unit as MaterialRow["unit"],
     widthMm: row.width_mm,
     thicknessMic: row.thickness_mic,
+    isOffcut: row.is_offcut === 1,
     kind: row.kind,
     packKg: row.pack_kg,
     mixNote: row.mix_note,
@@ -448,7 +453,7 @@ function screenStatements(
     ),
     env.DB.prepare(
       "select id, code, name, full_name, material_group, material_spec, material_unit, width_mm, " +
-        "thickness_mic, kind, pack_kg, mix_note, size_mm, colour, length_mm, height_mm, ply, status, updated_at " +
+        "thickness_mic, is_offcut, kind, pack_kg, mix_note, size_mm, colour, length_mm, height_mm, ply, status, updated_at " +
         "from material order by code",
     ),
     env.DB.prepare(

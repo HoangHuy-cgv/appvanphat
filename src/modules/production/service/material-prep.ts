@@ -1,6 +1,7 @@
-import { eq } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { isOneOf, type Env } from "../../platform/public.ts";
+import { salesOrderLine } from "../../sales/public.ts";
 import { purchaseOrder } from "../../supply/public.ts";
 import {
   PREP_STATUSES,
@@ -15,7 +16,7 @@ import type { WorkOrderRow } from "./store.ts";
 
 export function prepLineId(order: WorkOrderRow): string | null {
   return order.productGroup === "laminated_pouch" &&
-    order.printType === "offset" &&
+    (order.printType === "offset" || order.printType === "rotogravure") &&
     order.route === "in_house"
     ? order.salesOrderLineId
     : null;
@@ -121,4 +122,55 @@ export async function saveMaterialPrep(
       target: [pouchMaterialPrep.salesOrderLineId, pouchMaterialPrep.track],
       set: entry,
     });
+}
+
+export async function syncPrintedFilmPrep(
+  env: Env,
+  input: {
+    purchaseOrderId: string;
+    salesOrderLineIds: readonly string[];
+    status: "ordered" | "ready";
+  },
+): Promise<void> {
+  const uniqueIds = [
+    ...new Set(input.salesOrderLineIds.filter((id) => id !== "")),
+  ];
+  if (uniqueIds.length === 0) return;
+  const db = drizzle(env.DB);
+  const eligible = await db
+    .select({ id: salesOrderLine.id })
+    .from(salesOrderLine)
+    .where(
+      and(
+        inArray(salesOrderLine.id, uniqueIds),
+        eq(salesOrderLine.productGroup, "laminated_pouch"),
+        eq(salesOrderLine.route, "in_house"),
+        inArray(salesOrderLine.printType, ["offset", "rotogravure"]),
+      ),
+    )
+    .all();
+  if (eligible.length === 0) return;
+  for (const line of eligible) {
+    await db
+      .insert(pouchMaterialPrep)
+      .values({
+        salesOrderLineId: line.id,
+        track: "printedFilm",
+        status: input.status,
+        purchaseOrderId: input.purchaseOrderId,
+      })
+      .onConflictDoUpdate({
+        target: [pouchMaterialPrep.salesOrderLineId, pouchMaterialPrep.track],
+        set:
+          input.status === "ready"
+            ? {
+                status: "ready",
+                purchaseOrderId: input.purchaseOrderId,
+              }
+            : {
+                status: sql`case when ${pouchMaterialPrep.status} = 'ready' then 'ready' else 'ordered' end`,
+                purchaseOrderId: sql`case when ${pouchMaterialPrep.status} = 'ready' then ${pouchMaterialPrep.purchaseOrderId} else ${input.purchaseOrderId} end`,
+              },
+      });
+  }
 }

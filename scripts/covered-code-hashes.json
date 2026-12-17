@@ -1,7 +1,7 @@
 {
-  "docs/business/flow.md": "272c90beb286d373",
+  "docs/business/flow.md": "6220e1e5d10be664",
   "docs/business/money.md": "4379405247c72409",
-  "docs/business/supply.md": "3a8f18612b2f20f2",
+  "docs/business/supply.md": "610c74240489ba4d",
   "src/modules/cash/service/vouchers.ts": "d07a8d5a91bdf80a",
   "src/modules/money/service/blowing-close.ts": "2bcfa563be231ae8",
   "src/modules/money/service/refund-credit.ts": "f628c9004ee7ed4d",
@@ -16,5 +16,5 @@
   "src/modules/sales/model/order.ts": "05b0d34bc379f03b",
   "src/modules/sales/service/cancel.ts": "88535e654adfef81",
   "src/modules/sales/service/deliveries.ts": "9579d71ee3b3c10c",
-  "src/modules/supply/service/stock.ts": "072fe968f87ed3b8"
+  "src/modules/supply/service/stock.ts": "643c6269f697b024"
 }

@@ -1,4 +1,8 @@
-import type { PrintUnit, StockUnit } from "../../supply/public.ts";
+import type {
+  AvailableFilmStock,
+  PrintUnit,
+  StockUnit,
+} from "../../supply/public.ts";
 import type { SupplierKind } from "../../catalog/public.ts";
 
 export type PurchaseTab = "order" | "silk" | "stock";
@@ -15,6 +19,7 @@ export type DrawerState =
       orderType?: "new_print" | "reprint" | "reprint_edit" | null | undefined;
       route?: "in_house" | "combine" | "trading" | null | undefined;
       designFileKey?: string | null | undefined;
+      webWidthMm?: number | null | undefined;
       initialLines?: Array<{
         materialId?: string | null | undefined;
         quantity: string;
@@ -69,6 +74,8 @@ export type SuggestedLine = {
   fullName: string | null;
   unit: "meter" | "kg" | "piece" | "roll";
   quantity: number;
+  webWidthMm?: number | null;
+  productGroup?: string | null;
 };
 
 export type ReceiptLineView = {
@@ -266,4 +273,5 @@ export type MaterialOption = {
 export type PurchaseOptionsData = {
   suppliers: SupplierOption[];
   materials: MaterialOption[];
+  availableFilmStock: AvailableFilmStock[];
 };

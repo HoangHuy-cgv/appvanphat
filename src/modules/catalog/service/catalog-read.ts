@@ -362,6 +362,9 @@ export type CatalogMaterial = {
   fullName: string | null;
   group: MaterialGroup;
   unit: MaterialUnit | null;
+  widthMm: number | null;
+  thicknessMic: number | null;
+  isOffcut: boolean;
   kind: string | null;
   active: boolean;
 };
@@ -373,13 +376,16 @@ type MaterialRow = {
   full_name: string | null;
   material_group: MaterialGroup;
   material_unit: MaterialUnit | null;
+  width_mm: number | null;
+  thickness_mic: number | null;
+  is_offcut: number;
   kind: string | null;
   status: string;
 };
 
 export async function listMaterials(env: Env): Promise<CatalogMaterial[]> {
   const result = await env.DB.prepare(
-    "select id, code, name, full_name, material_group, material_unit, kind, status from material order by code",
+    "select id, code, name, full_name, material_group, material_unit, width_mm, thickness_mic, is_offcut, kind, status from material order by code",
   ).all<MaterialRow>();
   return (result.results ?? []).map((row) => {
     return {
@@ -389,6 +395,9 @@ export async function listMaterials(env: Env): Promise<CatalogMaterial[]> {
       fullName: externalName(row.full_name, "") || null,
       group: row.material_group,
       unit: row.material_unit,
+      widthMm: row.width_mm,
+      thicknessMic: row.thickness_mic,
+      isOffcut: row.is_offcut === 1,
       kind: row.kind,
       active: row.status === "active",
     };

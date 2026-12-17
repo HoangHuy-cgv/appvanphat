@@ -6,8 +6,13 @@ import {
   InlineField,
   parseGroupedInput,
 } from "../../platform/public.ts";
+import {
+  rankFilmStockForWidth,
+  toQuantity,
+  type AvailableFilmStock,
+} from "../../supply/public.ts";
 import { PurchaseDesignThumb, PurchaseLedgerRows } from "./drawer-shared.tsx";
-import { formatMoney } from "./format.ts";
+import { formatMoney, formatNumber } from "./format.ts";
 import {
   materialsForSupplier,
   orderFilmSuppliers,
@@ -33,9 +38,11 @@ export function PurchaseOrderCreateDrawer({
   orderType,
   route,
   designFileKey,
+  webWidthMm,
   initialLines,
   suppliers,
   materials,
+  availableFilmStock = [],
   onClose,
   onSubmit,
 }: {
@@ -46,6 +53,7 @@ export function PurchaseOrderCreateDrawer({
   orderType?: "new_print" | "reprint" | "reprint_edit" | null | undefined;
   route?: "in_house" | "combine" | "trading" | null | undefined;
   designFileKey?: string | null | undefined;
+  webWidthMm?: number | null | undefined;
   initialLines?:
     | Array<{
         materialId?: string | null | undefined;
@@ -60,6 +68,7 @@ export function PurchaseOrderCreateDrawer({
     | undefined;
   suppliers: SupplierOption[];
   materials: MaterialOption[];
+  availableFilmStock?: AvailableFilmStock[];
   onClose: () => void;
   onSubmit: (payload: {
     origin: "order" | "stock";
@@ -254,6 +263,12 @@ export function PurchaseOrderCreateDrawer({
   );
   const vatTotal = Math.round(goodsTotal * 0.08);
   const grandTotal = goodsTotal + vatTotal;
+  const showFilmStock =
+    (origin === "order" || lines.some((l) => l.kind === "printed_film")) &&
+    availableFilmStock.length > 0;
+  const rankedFilmStock = showFilmStock
+    ? rankFilmStockForWidth(availableFilmStock, webWidthMm ?? 0)
+    : [];
 
   return (
     <Drawer
@@ -446,6 +461,59 @@ export function PurchaseOrderCreateDrawer({
           >
             + {labelFor("action", "bom_add_line")}
           </button>
+        ) : null}
+
+        {showFilmStock ? (
+          <section
+            className="purchase-film-stock"
+            data-testid="po-film-stock-panel"
+          >
+            <div className="purchase-film-stock__head">
+              <span>Tồn màng nguyên liệu (van_phat)</span>
+              {webWidthMm ? (
+                <span className="purchase-film-stock__target">
+                  Khổ cần: {webWidthMm}mm
+                </span>
+              ) : null}
+            </div>
+            <ul className="purchase-film-stock__list">
+              {rankedFilmStock.map((item) => (
+                <li
+                  key={`${item.id}-${item.unit}`}
+                  className={`purchase-film-stock__row${item.priority === "offcut" ? " is-offcut" : ""}`}
+                >
+                  <div className="purchase-film-stock__name">
+                    <span>{item.name}</span>
+                    {item.widthMm !== null ? (
+                      <span className="purchase-film-stock__spec">
+                        {item.widthMm}mm
+                        {item.thicknessMic !== null
+                          ? ` · ${item.thicknessMic}mic`
+                          : ""}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="purchase-film-stock__meta">
+                    {item.priority === "offcut" ? (
+                      <>
+                        <span className="pill pill--warning">Cuộn dư</span>
+                        <span className="pill pill--success">Ưu tiên dùng</span>
+                      </>
+                    ) : item.priority === "exact" ? (
+                      <span className="pill pill--info">Đủ khổ</span>
+                    ) : item.priority === "slit" ? (
+                      <span className="pill pill--neutral">Có thể chia</span>
+                    ) : item.isOffcut ? (
+                      <span className="pill pill--warning">Cuộn dư</span>
+                    ) : null}
+                    <span className="purchase-film-stock__qty">
+                      {formatNumber(toQuantity(item.quantityMicros))} m
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
         ) : null}
 
         {origin === "order" ? (

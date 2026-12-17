@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import type { ActionCode } from "../../access/public.ts";
@@ -54,6 +54,7 @@ function toRow(row: typeof material.$inferSelect): MaterialRow {
     unit: row.materialUnit,
     widthMm: row.widthMm,
     thicknessMic: row.thicknessMic,
+    isOffcut: row.isOffcut,
     kind: row.kind,
     packKg: row.packKg,
     mixNote: row.mixNote,
@@ -75,6 +76,7 @@ function inputOf(row: typeof material.$inferSelect): MaterialInput {
     unit: row.materialUnit,
     widthMm: row.widthMm,
     thicknessMic: row.thicknessMic,
+    isOffcut: row.isOffcut,
     kind: row.kind,
     packKg: row.packKg,
     mixNote: row.mixNote,
@@ -107,6 +109,7 @@ function toValues(input: MaterialInput) {
     materialUnit: input.unit ?? null,
     widthMm: input.widthMm ?? null,
     thicknessMic: input.thicknessMic ?? null,
+    isOffcut: input.isOffcut ?? false,
     kind: input.kind ?? null,
     packKg: input.packKg ?? null,
     mixNote: input.mixNote ?? null,
@@ -269,4 +272,116 @@ export async function deactivateMaterialMaster(
     .where(eq(material.id, materialId))
     .get();
   return json({ material: updated ? toRow(updated) : null, changed: 1 }, 200);
+}
+
+function slitFilmName(
+  sourceName: string,
+  sourceWidthMm: number | null,
+  targetWidthMm: number,
+  isOffcut: boolean,
+): string {
+  const stripped = sourceName.replace(/\s*\(Cuộn dư\s+\d+mm\)\s*$/i, "").trim();
+  const base =
+    sourceWidthMm !== null &&
+    new RegExp(`\\b${sourceWidthMm}mm\\b`, "i").test(stripped)
+      ? stripped.replace(
+          new RegExp(`\\b${sourceWidthMm}mm\\b`, "gi"),
+          `${targetWidthMm}mm`,
+        )
+      : `${stripped} ${targetWidthMm}mm`;
+  return isOffcut ? `${base} (Cuộn dư ${targetWidthMm}mm)` : base;
+}
+
+export async function findOrCreateSlitFilmMaterial(
+  env: Env,
+  input: {
+    sourceMaterialId: string;
+    widthMm: number;
+    isOffcut: boolean;
+    now?: Date;
+  },
+): Promise<{ id: string; code: string; name: string }> {
+  const db = dbFor(env);
+  const source = await db
+    .select()
+    .from(material)
+    .where(eq(material.id, input.sourceMaterialId))
+    .get();
+  if (!source) {
+    throw new MaterialError(
+      "invalid_material_attr",
+      "source material not found",
+    );
+  }
+  const conditions = [
+    eq(material.materialGroup, "film"),
+    eq(material.status, "active"),
+    eq(material.widthMm, input.widthMm),
+    eq(material.isOffcut, input.isOffcut),
+    source.thicknessMic === null
+      ? isNull(material.thicknessMic)
+      : eq(material.thicknessMic, source.thicknessMic),
+    source.materialSpec === null
+      ? isNull(material.materialSpec)
+      : eq(material.materialSpec, source.materialSpec),
+  ];
+  const existing = await db
+    .select()
+    .from(material)
+    .where(and(...conditions))
+    .orderBy(asc(material.code))
+    .get();
+  if (existing) {
+    return {
+      id: existing.id,
+      code: existing.code,
+      name: shortName(existing.name, existing.fullName),
+    };
+  }
+  const id = crypto.randomUUID();
+  const allocated = await allocateCode(env, {
+    request: { kind: "master", prefix: "NVL" },
+    requestId: `material:${id}`,
+  });
+  const baseSourceName = shortName(source.name, source.fullName);
+  let candidateName = slitFilmName(
+    baseSourceName,
+    source.widthMm,
+    input.widthMm,
+    input.isOffcut,
+  );
+  const keyTaken = await db
+    .select({ id: material.id })
+    .from(material)
+    .where(eq(material.nameKey, nameKey(candidateName)))
+    .get();
+  if (keyTaken) {
+    candidateName = `${candidateName} ${allocated.code}`;
+  }
+  const full = source.fullName
+    ? slitFilmName(
+        source.fullName,
+        source.widthMm,
+        input.widthMm,
+        input.isOffcut,
+      )
+    : candidateName;
+  const now = input.now ?? new Date();
+  await db.insert(material).values({
+    id,
+    code: allocated.code,
+    name: candidateName,
+    nameKey: nameKey(candidateName),
+    fullName: full,
+    materialGroup: "film",
+    materialSpec: source.materialSpec,
+    materialUnit: source.materialUnit ?? "meter",
+    widthMm: input.widthMm,
+    thicknessMic: source.thicknessMic,
+    isOffcut: input.isOffcut,
+    status: "active",
+    createdAt: now,
+    updatedAt: now,
+  });
+  return { id, code: allocated.code, name: candidateName };
 }
