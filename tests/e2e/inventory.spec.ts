@@ -42,6 +42,7 @@ async function createMaterial(
     group: "film" | "chemical" | "scrap";
     kind?: string;
     unit: "meter" | "kg";
+    widthMm?: number;
   },
 ): Promise<string> {
   const material = await api(page, "POST", "/api/catalog/materials", {
@@ -50,6 +51,7 @@ async function createMaterial(
     group: input.group,
     ...(input.kind === undefined ? {} : { kind: input.kind }),
     unit: input.unit,
+    widthMm: input.widthMm,
   });
   expect(material.status).toBe(201);
   return must(material.material as { id: string } | undefined, "material").id;
@@ -484,6 +486,116 @@ test(
     });
   },
 );
+
+test("plain-film toolbar opens one split action and the split survives reload", async ({
+  page,
+}, testInfo) => {
+  await resetFixture(page.request);
+  await establishSession(page, DIRECTOR);
+  const sourceName = "Màng kiểm chia 1100mm";
+  const sourceId = await createMaterial(page, {
+    name: sourceName,
+    group: "film",
+    unit: "meter",
+    widthMm: 1100,
+  });
+  await seedStock(page, {
+    itemId: sourceId,
+    warehouse: "van_phat",
+    quantity: 100,
+  });
+
+  await page.goto("/inventory");
+  await page.getByRole("tab", { name: "Màng NVL", exact: true }).click();
+  const sourceRow = page.getByTestId(`inventory-row-${sourceId}`);
+  await expect(sourceRow).toContainText(sourceName);
+  await page.screenshot({
+    path: testInfo.outputPath("film-split-toolbar.png"),
+  });
+  const open = page.getByRole("button", { name: "Chia cuộn", exact: true });
+  await expect(open).toHaveCount(1);
+  await expect(open).toBeVisible();
+  await open.click();
+
+  const drawer = page.getByRole("dialog");
+  await drawer.getByTestId("slit-source-select").selectOption(sourceId);
+  await drawer.getByTestId("slit-length-input").fill("25");
+  await drawer.getByTestId("slit-target-width-input").fill("450");
+  await drawer.getByTestId("slit-cut-count-input").fill("2");
+  await expect(drawer.getByTestId("slit-keep-offcut-checkbox")).toBeChecked();
+  await page.screenshot({ path: testInfo.outputPath("film-split-drawer.png") });
+  const [created] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === "/api/inventory/slit" &&
+        response.request().method() === "POST",
+    ),
+    drawer.getByTestId("slit-submit-btn").click(),
+  ]);
+  expect(created.status()).toBe(201);
+  const { slit } = (await created.json()) as {
+    slit: {
+      code: string;
+      targetMaterial: { id: string };
+      offcutMaterial: { id: string };
+    };
+  };
+  await expect(drawer).toHaveCount(0);
+  await page.reload();
+
+  const balance = await api(
+    page,
+    "GET",
+    "/api/inventory/stock-balance?period=all&group=plain_film",
+  );
+  expect(balance.status).toBe(200);
+  const rows = balance.rows as Array<{
+    id: string;
+    warehouse: string;
+    closingQuantity: number;
+  }>;
+  for (const [id, name, quantity, closingQuantity] of [
+    [sourceId, sourceName, -25, 75],
+    [slit.targetMaterial.id, "Màng kiểm chia 450mm", 50, 50],
+    [slit.offcutMaterial.id, "Màng kiểm chia 200mm (Cuộn dư 200mm)", 25, 25],
+  ] as const) {
+    const row = page.getByTestId(`inventory-row-${id}`);
+    await expect(row).toContainText(name);
+    await expect(row.getByRole("cell").nth(5)).toHaveText(
+      String(closingQuantity),
+    );
+    expect(
+      rows.find((entry) => entry.id === id && entry.warehouse === "van_phat")
+        ?.closingQuantity,
+    ).toBe(closingQuantity);
+    const card = await api(
+      page,
+      "GET",
+      `/api/inventory/stock-card/${id}?warehouse=van_phat`,
+    );
+    expect(card.status).toBe(200);
+    expect(card.rows).toContainEqual(
+      expect.objectContaining({
+        referenceCode: slit.code,
+        move: "adjustment",
+        quantity,
+      }),
+    );
+  }
+  await page.screenshot({
+    path: testInfo.outputPath("film-split-reloaded.png"),
+  });
+  await sourceRow.click();
+  const sourceMove = page
+    .getByTestId("inventory-card-table")
+    .getByRole("row")
+    .filter({ has: page.getByRole("cell", { name: "-25", exact: true }) });
+  await expect(sourceMove).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("film-split-ledger.png") });
+  console.log(
+    `Verified ${slit.code} after reload (m): source -25 / 75 remaining, 450 mm +50, 200 mm offcut +25.`,
+  );
+});
 
 test(
   "I-access sales is refused on the inventory screen",
