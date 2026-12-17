@@ -568,7 +568,7 @@ test("plain-film stock reflects a standalone production split after reload", asy
   ] as const) {
     const row = page.getByTestId(`inventory-row-${id}`);
     await expect(row).toContainText(name);
-    await expect(row.getByRole("cell").nth(7)).toHaveText(
+    await expect(row.locator('td[data-label="Tồn cuối"]')).toHaveText(
       String(closingQuantity),
     );
     expect(
