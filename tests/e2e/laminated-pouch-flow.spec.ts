@@ -193,7 +193,10 @@ test("a quoted offset pouch reserves film and becomes ready for lamination", asy
   await expect(page).toHaveURL(/\/production$/);
   const drawer = page.getByRole("dialog", { name: "Chia cuộn" });
   await expect(drawer).toContainText(workOrder.code);
-  await drawer.getByTestId("slit-source-select").selectOption(material.id);
+  const slitSource = drawer.getByTestId("slit-source-select");
+  await slitSource.selectOption(material.id);
+  // Work-order approval has already issued the 10 m reserved by the BOM.
+  await expect(slitSource.locator("option:checked")).toContainText("90 m");
   await drawer.getByTestId("slit-length-input").fill("25");
   await expect(drawer.getByTestId("slit-target-width-input")).toHaveValue(
     "450",
@@ -242,7 +245,7 @@ test("a quoted offset pouch reserves film and becomes ready for lamination", asy
   const sourceRow = page.getByTestId(`inventory-row-${material.id}`);
   const targetRow = page.getByTestId(`inventory-row-${slit.targetMaterial.id}`);
   const offcutRow = page.getByTestId(`inventory-row-${slit.offcutMaterial.id}`);
-  await expect(sourceRow.getByRole("cell").nth(5)).toHaveText("75");
+  await expect(sourceRow.getByRole("cell").nth(5)).toHaveText("65");
   await expect(targetRow).toContainText("450mm");
   await expect(targetRow.getByRole("cell").nth(5)).toHaveText("50");
   await expect(offcutRow).toContainText("Cuộn dư 180mm");
