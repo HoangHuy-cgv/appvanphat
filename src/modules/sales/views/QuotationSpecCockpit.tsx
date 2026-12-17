@@ -5,6 +5,7 @@ import {
   SmartDate,
   formatGroupedInput,
   formatNumber,
+  formatQuantityNumber,
   parseGroupedInput,
 } from "../../platform/public.ts";
 import { lineGoodsFromMicros, withVat } from "../model/order.ts";
@@ -12,7 +13,6 @@ import { labelFor } from "../../../labels/index.ts";
 import {
   type AvailableFilmStock,
   rankFilmStockForWidth,
-  toQuantity,
 } from "../../supply/public.ts";
 import {
   quotationFilmWidthMm,
@@ -31,12 +31,7 @@ import {
   quoteQtyLabel,
 } from "./quotation-frame.ts";
 
-const FILM_MATCH_LABEL = {
-  offcut: "Ưu tiên xả · Cuộn dư khớp khổ",
-  near_offcut: "Tư vấn đổi khổ · Cuộn dư gần khổ",
-  exact: "Cuộn nguyên sẵn",
-  slit: "Cuộn nguyên đủ khổ chia",
-} as const;
+import { formatQuotationFilmMatch } from "./quotation-film-stock.ts";
 
 export type PriceInputRow = { unitPrice: string; moq: string };
 
@@ -76,8 +71,9 @@ export function QuotationSpecCockpit({
       const films = rankFilmStockForWidth(filmStock, width, "quotation").filter(
         (
           film,
-        ): film is typeof film & { priority: keyof typeof FILM_MATCH_LABEL } =>
-          film.priority !== "other",
+        ): film is typeof film &
+          Parameters<typeof formatQuotationFilmMatch>[0] =>
+          film.priority !== "other" && film.widthMm !== null,
       );
       return { line, width, films };
     })
@@ -127,25 +123,44 @@ export function QuotationSpecCockpit({
           open
           data-testid="quote-film-stock"
         >
-          <summary>Ưu tiên khổ màng có sẵn</summary>
+          <summary>Tồn màng</summary>
           {filmMatches.map(({ line, width, films }) => (
             <div key={line.id} data-testid="quote-film-line">
-              <strong>
-                {line.productName} · Khổ tham khảo {width} mm
+              <strong className="quote-film-stock__heading">
+                {quote.lines.length > 1 ? (
+                  <span
+                    className="quote-film-stock__name"
+                    title={line.productName}
+                  >
+                    {line.productName}
+                  </span>
+                ) : null}
+                <span>
+                  {quote.lines.length > 1 ? "· " : ""}~
+                  {formatQuantityNumber(width)}mm
+                </span>
               </strong>
-              <ul>
+              <ul role="list">
                 {films.map((film) => {
-                  const gap = (film.widthMm ?? width) - width;
+                  const {
+                    badge,
+                    width: rollWidth,
+                    quantity,
+                  } = formatQuotationFilmMatch(film, width);
                   return (
-                    <li key={film.id + film.unit}>
-                      <strong>{FILM_MATCH_LABEL[film.priority]}</strong>
-                      {" · "}
-                      {film.name} · {film.widthMm} mm · Còn{" "}
-                      {formatNumber(toQuantity(film.quantityMicros))}{" "}
-                      {labelFor("unit", film.unit)}
-                      {film.priority === "near_offcut"
-                        ? ` · Lệch ${gap > 0 ? "+" : ""}${gap} mm, có thể tư vấn đổi khổ`
-                        : null}
+                    <li
+                      key={film.id + film.unit}
+                      className="quote-film-stock__row"
+                    >
+                      <span className="quote-film-stock__badge">{badge}</span>{" "}
+                      <span
+                        className="quote-film-stock__name"
+                        title={film.name}
+                      >
+                        {film.name}
+                      </span>{" "}
+                      <span className="num">{rollWidth}</span>{" "}
+                      <span className="num">{quantity}</span>
                     </li>
                   );
                 })}

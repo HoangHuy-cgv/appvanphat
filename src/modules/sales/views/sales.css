@@ -2310,7 +2310,46 @@
 }
 
 .quote-film-stock ul {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content max-content;
   max-height: 10rem;
   overflow-y: auto;
-  margin-bottom: 0;
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+}
+
+.quote-film-stock__heading,
+.quote-film-stock__row {
+  align-items: baseline;
+  column-gap: 8px;
+  white-space: nowrap;
+}
+
+.quote-film-stock__heading {
+  display: flex;
+}
+
+.quote-film-stock__row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  padding-block: 2px;
+}
+
+.quote-film-stock__row .num {
+  justify-self: end;
+}
+
+.quote-film-stock__badge {
+  justify-self: start;
+  padding: 0 4px;
+  border-radius: var(--radius-sm);
+  background: var(--border);
+}
+
+.quote-film-stock__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

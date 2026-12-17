@@ -993,13 +993,24 @@ test("width steering appears only for flexible gravure lines", async ({
     await expect(director.getByTestId("quote-spec-cockpit")).toBeVisible();
     const stock = director.getByTestId("quote-film-stock");
     if (quote.show) {
-      await expect(stock).toContainText("Khổ tham khảo 300 mm");
-      await expect(stock.getByRole("listitem")).toHaveText([
-        /Cuộn dư khớp khổ · PET cuộn dư đúng khổ · 300 mm · Còn 120 m/,
-        /Cuộn dư gần khổ · PET cuộn dư gần · 320 mm · Còn 120 m · Lệch \+20 mm/,
-        /Cuộn nguyên sẵn · PET cuộn nguyên đúng khổ · 300 mm · Còn 120 m/,
-        /Cuộn nguyên đủ khổ chia · PET cuộn nguyên rộng · 620 mm · Còn 120 m/,
+      await expect(stock.locator("summary")).toHaveText("Tồn màng");
+      await expect(stock.locator(".quote-film-stock__heading")).toHaveText(
+        "~300mm",
+      );
+      const rolls = stock.getByRole("listitem");
+      await expect(rolls).toHaveText([
+        "Cuộn dư PET cuộn dư đúng khổ 300mm 120m",
+        "Dư +20mm PET cuộn dư gần 320mm 120m",
+        "Sẵn PET cuộn nguyên đúng khổ 300mm 120m",
+        "Chia PET cuộn nguyên rộng 620mm 120m",
       ]);
+      await expect(rolls.first().locator("[title]")).toHaveCSS(
+        "text-overflow",
+        "ellipsis",
+      );
+      for (const roll of await rolls.all()) {
+        await expect(roll).toHaveCSS("white-space", "nowrap");
+      }
       await captureInto(director, "director-ranked-film-stock");
     } else {
       await expect(stock).toHaveCount(0);
