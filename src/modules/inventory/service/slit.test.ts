@@ -76,7 +76,7 @@ describe("slitFilmRoll", () => {
   });
 
   it("lists only stocked, active film from the Vạn Phát warehouse", async () => {
-    signIn("warehouse");
+    signIn("workshop_manager");
     db.exec(`
       insert into material (id, code, name, name_key, full_name, material_group, material_unit, width_mm, status, created_at, updated_at)
       values
