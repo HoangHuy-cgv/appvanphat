@@ -919,11 +919,14 @@ test("width steering appears only for flexible gravure lines", async ({
 }) => {
   await resetFixture(request);
   const director = await newPage(browser, DIRECTOR_PHONE);
-  for (const [name, widthMm, isOffcut] of [
-    ["PET cuộn nguyên rộng", 620, false],
-    ["PET cuộn nguyên đúng khổ", 300, false],
-    ["PET cuộn dư gần", 320, true],
-    ["PET cuộn dư đúng khổ", 300, true],
+  for (const [name, widthMm, thicknessMic, isOffcut] of [
+    ["PET cuộn nguyên rộng", 620, 12, false],
+    ["PET cuộn nguyên đúng khổ", 300, 12, false],
+    ["PET cuộn dư quá rộng", 331, 12, true],
+    ["PET cuộn dư quá hẹp", 279, 12, true],
+    ["PE cuộn dư hẹp", 285, 60, true],
+    ["PET cuộn dư rộng hơn", 325, 12, true],
+    ["PET cuộn dư đúng khổ", 300, 12, true],
   ] as const) {
     const material = await api(director, "POST", "/api/catalog/materials", {
       name,
@@ -931,6 +934,7 @@ test("width steering appears only for flexible gravure lines", async ({
       group: "film",
       unit: "meter",
       widthMm,
+      thicknessMic,
       isOffcut,
     });
     expect(material.status).toBe(201);
@@ -955,10 +959,11 @@ test("width steering appears only for flexible gravure lines", async ({
   expect(customer.status).toBe(201);
   const sales = await newPage(browser, SALES_PHONE);
   const quotes = [];
-  for (const [printType, strictSize] of [
-    ["rotogravure", false],
-    ["rotogravure", true],
-    ["offset", false],
+  for (const [printType, strictSize, pouchWidthMm, kind] of [
+    ["rotogravure", false, 150, "mixed"],
+    ["rotogravure", false, 310, "uniform"],
+    ["rotogravure", true, 150, "hidden"],
+    ["offset", false, 150, "hidden"],
   ] as const) {
     const result = await api(sales, "POST", "/api/sales/quotations", {
       customerId: must(customer.partner).id,
@@ -968,7 +973,7 @@ test("width steering appears only for flexible gravure lines", async ({
       hasCylinder: true,
       lines: [
         {
-          productName: `Túi An Nhiên ${printType} ${strictSize}`,
+          productName: `Túi An Nhiên ${printType} ${strictSize} ${pouchWidthMm}`,
           strictSize,
           quantity: 1000,
           materialSpec: "PET / PE",
@@ -976,7 +981,7 @@ test("width steering appears only for flexible gravure lines", async ({
           sealType: "none",
           closure: "open",
           lengthMm: 200,
-          widthMm: 150,
+          widthMm: pouchWidthMm,
           thicknessMic: 80,
         },
       ],
@@ -984,7 +989,7 @@ test("width steering appears only for flexible gravure lines", async ({
     expect(result.status).toBe(201);
     quotes.push({
       code: must(result.quotation).code,
-      show: printType === "rotogravure" && !strictSize,
+      kind,
     });
   }
   await director.goto("/quotations");
@@ -992,17 +997,18 @@ test("width steering appears only for flexible gravure lines", async ({
     await director.getByTestId(`quote-row-${quote.code}`).click();
     await expect(director.getByTestId("quote-spec-cockpit")).toBeVisible();
     const stock = director.getByTestId("quote-film-stock");
-    if (quote.show) {
+    if (quote.kind === "mixed") {
       await expect(stock.locator("summary")).toHaveText("Tồn màng");
       await expect(stock.locator(".quote-film-stock__heading")).toHaveText(
         "~300mm",
       );
       const rolls = stock.getByRole("listitem");
       await expect(rolls).toHaveText([
-        "Cuộn dư PET cuộn dư đúng khổ 300mm 120m",
-        "Dư +20mm PET cuộn dư gần 320mm 120m",
-        "Sẵn PET cuộn nguyên đúng khổ 300mm 120m",
-        "Chia PET cuộn nguyên rộng 620mm 120m",
+        "Cuộn dư PET cuộn dư đúng khổ 300mm 12mic 120m",
+        "Dư +25mm PET cuộn dư rộng hơn 325mm 12mic 120m",
+        "Dư -15mm PE cuộn dư hẹp 285mm 60mic 120m",
+        "Sẵn PET cuộn nguyên đúng khổ 300mm 12mic 120m",
+        "Chia PET cuộn nguyên rộng 620mm 12mic 120m",
       ]);
       await expect(rolls.first().locator("[title]")).toHaveCSS(
         "text-overflow",
@@ -1010,8 +1016,17 @@ test("width steering appears only for flexible gravure lines", async ({
       );
       for (const roll of await rolls.all()) {
         await expect(roll).toHaveCSS("white-space", "nowrap");
+        const box = await roll.boundingBox();
+        expect(box?.height ?? 0).toBeLessThanOrEqual(28);
       }
       await captureInto(director, "director-ranked-film-stock");
+    } else if (quote.kind === "uniform") {
+      await expect(stock.locator(".quote-film-stock__heading")).toHaveText(
+        "~620mm · 12mic",
+      );
+      await expect(stock.getByRole("listitem")).toHaveText([
+        "Sẵn PET cuộn nguyên rộng 620mm 120m",
+      ]);
     } else {
       await expect(stock).toHaveCount(0);
     }

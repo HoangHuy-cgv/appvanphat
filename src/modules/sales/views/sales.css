@@ -2319,6 +2319,10 @@
   padding: 0;
 }
 
+.quote-film-stock ul.quote-film-stock__list--thickness {
+  grid-template-columns: max-content minmax(0, 1fr) repeat(3, max-content);
+}
+
 .quote-film-stock__heading,
 .quote-film-stock__row {
   align-items: baseline;
@@ -2339,6 +2343,10 @@
 
 .quote-film-stock__row .num {
   justify-self: end;
+}
+
+.quote-film-stock__thickness {
+  color: var(--text-muted);
 }
 
 .quote-film-stock__badge {
