@@ -7,7 +7,7 @@ Kho provides stock balances and stock cards for inventory items, with ledger mov
 - `inventory-balances` shows on-hand items and filters by stock group.
 - `inventory-card` opens dated movements for the selected item and warehouse.
 - `inventory-missing` handles an unavailable stock-card link.
-- `inventory-offcut` badges retained rolls and filters `Màng NVL` to `Cuộn dư`. The stock card shows linked slitting adjustments.
+- `inventory-offcut` badges retained rolls, displays film width (`Khổ`, mm) and thickness (`Dày`, mic) on `Màng NVL`, and filters `Màng NVL` by `Cuộn dư` plus multi-token search across material name, width, and thickness (e.g. `PET 300`, `12mic`, `PE 285`, `280-330`). Quotation links apply material and width to available offcuts and show a removable filter chip. The stock card shows linked slitting adjustments.
 - `inventory-persist` shows the closing balance after a stock movement or reload.
 
 ## How to get to it (user POV)

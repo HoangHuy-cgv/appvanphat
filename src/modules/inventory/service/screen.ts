@@ -1,5 +1,10 @@
+import {
+  matchQuotationOffcuts,
+  readAvailableFilmStock,
+} from "../../supply/public.ts";
 import type { Env } from "../../platform/public.ts";
 import {
+  readOffcutFilter,
   resolveInventoryGroup,
   resolveInventoryPeriod,
   resolveInventoryView,
@@ -33,11 +38,15 @@ export async function inventoryScreen(
       .toLocaleLowerCase("vi");
     const cardId = (url.searchParams.get("card") ?? "").trim();
 
+    const filter =
+      group === "plain_film" ? readOffcutFilter(url.searchParams) : null;
+    const targetWidth = filter?.targetWidth ?? null;
     const now = new Date();
     const catalog = await loadItemCatalog(env);
-    const [balanceReads, scrapReads] = await Promise.all([
+    const [balanceReads, scrapReads, availableFilm] = await Promise.all([
       loadBalanceReads(env, period, now, catalog),
       canSellScrap ? loadScrapReads(env, catalog) : Promise.resolve(null),
+      targetWidth === null ? [] : readAvailableFilmStock(env),
     ]);
     const cardResult =
       cardId === ""
@@ -49,9 +58,20 @@ export async function inventoryScreen(
             url.searchParams.get("warehouse"),
             scope,
           );
+    const balance = balanceDataOf(balanceReads, { group, search });
+    if (filter && targetWidth !== null) {
+      const byItem = new Map(
+        balance.rows.map((row) => [`${row.id}|${row.unit}`, row]),
+      );
+      balance.rows = matchQuotationOffcuts(
+        availableFilm,
+        targetWidth,
+        filter.materials,
+      ).flatMap((item) => byItem.get(`${item.id}|${item.unit}`) ?? []);
+    }
     return json(
       {
-        balance: balanceDataOf(balanceReads, { group, search }),
+        balance,
         card: cardResult.card,
         cardError: cardResult.cardError,
         scrapSales: scrapReads === null ? [] : scrapSaleViewsOf(scrapReads),

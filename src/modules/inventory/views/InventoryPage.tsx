@@ -14,6 +14,7 @@ import {
   CatalogTable,
   ExportCsvButton,
   formatNumber,
+  formatQuantityNumber,
   formatTableMoney,
   Pagination,
   readJson,
@@ -23,6 +24,8 @@ import {
   useTablePage,
 } from "../../platform/public.ts";
 import {
+  clearOffcutFilter,
+  readOffcutFilter,
   INVENTORY_PERIODS,
   VAN_PHAT_STOCK_TABS,
   resolveInventoryGroup,
@@ -89,6 +92,10 @@ async function loadInventory(
     "search",
     "card",
     "warehouse",
+    "offcut",
+    "offcuts",
+    "targetWidth",
+    "materials",
   ]) {
     const value = url.searchParams.get(key);
     if (value !== null) query.set(key, value);
@@ -171,8 +178,14 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
   const search = params.get("search") ?? "";
   const balance = data.allowed ? data.balance : null;
   const rows = balance?.rows ?? [];
-  const offcutsOnly =
-    !isBlowing && group === "plain_film" && params.get("offcuts") === "1";
+  const isPlainFilm = !isBlowing && group === "plain_film";
+  const offcutFilter = isPlainFilm ? readOffcutFilter(params) : null;
+  const offcutsOnly = offcutFilter !== null;
+  const checkboxFilter =
+    navigation.location?.pathname === "/inventory"
+      ? readOffcutFilter(new URLSearchParams(navigation.location.search))
+      : offcutFilter;
+  const targetWidth = offcutFilter?.targetWidth ?? null;
   const visibleRows = offcutsOnly ? rows.filter((row) => row.isOffcut) : rows;
   const scopedScrapSales = data.allowed
     ? data.scrapSales.filter((entry) => entry.warehouse === scope)
@@ -199,6 +212,9 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
     if (isBlowing || nextView === "scrap") query.delete("group");
     else if (nextGroup === "printed_film") query.delete("group");
     else query.set("group", nextGroup);
+    if (isPlainFilm && (nextView !== "stock" || nextGroup !== "plain_film")) {
+      clearOffcutFilter(query);
+    }
     if (nextSearch.trim() === "") query.delete("search");
     else query.set("search", nextSearch);
     setParams(query, { replace: true });
@@ -304,20 +320,41 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
         )}
         {showsTable || (view === "scrap" && data.canSellScrap) ? (
           <div className="catalog-toolbar__actions">
-            {!isBlowing && showsTable && group === "plain_film" ? (
+            {showsTable && isPlainFilm ? (
               <label className="button button--ghost">
                 <input
                   type="checkbox"
-                  checked={offcutsOnly}
+                  data-testid="inventory-offcuts-only"
+                  checked={checkboxFilter !== null}
                   onChange={(event) => {
                     const query = new URLSearchParams(params);
-                    if (event.target.checked) query.set("offcuts", "1");
-                    else query.delete("offcuts");
+                    query.delete("page");
+                    if (event.target.checked) query.set("offcut", "1");
+                    else clearOffcutFilter(query);
                     setParams(query, { replace: true });
                   }}
                 />
                 Cuộn dư
               </label>
+            ) : null}
+            {targetWidth !== null && offcutFilter ? (
+              <button
+                type="button"
+                className="button button--ghost"
+                data-testid="inventory-offcut-filter"
+                aria-label="Bỏ lọc cuộn dư theo khổ và vật liệu"
+                onClick={() => {
+                  const query = new URLSearchParams(params);
+                  clearOffcutFilter(query);
+                  setParams(query, { replace: true });
+                }}
+              >
+                ~{formatQuantityNumber(targetWidth)}mm
+                {offcutFilter.materials.length > 0
+                  ? ` · ${offcutFilter.materials.join("/")}`
+                  : ""}
+                {" ×"}
+              </button>
             ) : null}
             {!isMobile && view === "scrap" && data.canSellScrap ? (
               <button
@@ -352,8 +389,16 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
             {showsTable ? (
               <SearchField
                 testId="inventory-search"
-                searchLabel={labelFor("field", "stock_search")}
-                placeholder={labelFor("field", "stock_search")}
+                searchLabel={
+                  isPlainFilm
+                    ? "Tìm tên, khổ, dày"
+                    : labelFor("field", "stock_search")
+                }
+                placeholder={
+                  isPlainFilm
+                    ? "Tìm tên, khổ, dày"
+                    : labelFor("field", "stock_search")
+                }
                 query={search}
                 onQuery={(value) => setView({ search: value })}
               />
@@ -379,7 +424,8 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
       {showsTable ? (
         <StockBalanceTable
           rows={visibleRows}
-          queryKey={`${scope}:${period}:${group}:${search}:${offcutsOnly}`}
+          isPlainFilm={isPlainFilm}
+          queryKey={`${scope}:${period}:${group}:${search}:${offcutsOnly}:${targetWidth}:${offcutFilter?.materials.join(",")}`}
           busy={busy}
           onSelectRow={(row) => {
             void loadCard(row);
@@ -435,17 +481,90 @@ export function StockBalanceExport({ rows }: { rows: StockBalanceRow[] }) {
 
 function StockBalanceTable({
   rows,
+  isPlainFilm,
   queryKey,
   busy,
   onSelectRow,
 }: {
   rows: StockBalanceRow[];
+  isPlainFilm: boolean;
   queryKey: string;
   busy: boolean;
   onSelectRow: (row: StockBalanceRow) => void;
 }) {
   const page = useTablePage(rows.length, queryKey);
   const visible = rows.slice(page.start, page.start + page.pageSize);
+  const headers = [
+    <th scope="col" key="stock-item">
+      {labelFor("field", "stock_item")}
+    </th>,
+    ...(isPlainFilm
+      ? [
+          <th scope="col" key="width-mm" className="num">
+            Khổ
+          </th>,
+          <th scope="col" key="thickness-mic" className="num">
+            Dày
+          </th>,
+        ]
+      : []),
+    <th scope="col" key="unit">
+      {labelFor("field", "unit")}
+    </th>,
+    <th scope="col" key="opening-quantity" className="num">
+      {labelFor("field", "opening_quantity")}
+    </th>,
+    <th scope="col" key="in-quantity" className="num">
+      {labelFor("field", "in_quantity")}
+    </th>,
+    <th scope="col" key="out-quantity" className="num">
+      {labelFor("field", "out_quantity")}
+    </th>,
+    <th scope="col" key="closing-quantity" className="num">
+      {labelFor("field", "closing_quantity")}
+    </th>,
+    <th scope="col" key="incoming-quantity" className="num">
+      {labelFor("field", "incoming_quantity")}
+    </th>,
+    <th scope="col" key="unit-price" className="num">
+      {labelFor("field", "unit_price")}
+    </th>,
+    <th scope="col" key="closing-value" className="num">
+      {labelFor("field", "closing_value")}
+    </th>,
+    <th scope="col" key="status" className="center">
+      {labelFor("field", "status")}
+    </th>,
+  ];
+  const colgroup = isPlainFilm ? (
+    <colgroup>
+      <col style={{ width: "18%" }} />
+      <col style={{ width: "6.5%" }} />
+      <col style={{ width: "6%" }} />
+      <col style={{ width: "8.5%" }} />
+      <col style={{ width: "7%" }} />
+      <col style={{ width: "6%" }} />
+      <col style={{ width: "6%" }} />
+      <col style={{ width: "7.5%" }} />
+      <col style={{ width: "7%" }} />
+      <col style={{ width: "9%" }} />
+      <col style={{ width: "9.5%" }} />
+      <col style={{ width: "9%" }} />
+    </colgroup>
+  ) : (
+    <colgroup>
+      <col style={{ width: "18%" }} />
+      <col style={{ width: "10%" }} />
+      <col style={{ width: "9%" }} />
+      <col style={{ width: "8%" }} />
+      <col style={{ width: "8%" }} />
+      <col style={{ width: "10%" }} />
+      <col style={{ width: "8%" }} />
+      <col style={{ width: "10%" }} />
+      <col style={{ width: "10%" }} />
+      <col style={{ width: "9%" }} />
+    </colgroup>
+  );
 
   return (
     <section className="catalog-section" aria-busy={busy}>
@@ -454,52 +573,8 @@ function StockBalanceTable({
         wrapRef={page.wrapRef}
         padY={page.padY}
         total={rows.length}
-        headers={[
-          <th scope="col" key="stock-item">
-            {labelFor("field", "stock_item")}
-          </th>,
-          <th scope="col" key="unit">
-            {labelFor("field", "unit")}
-          </th>,
-          <th scope="col" key="opening-quantity" className="num">
-            {labelFor("field", "opening_quantity")}
-          </th>,
-          <th scope="col" key="in-quantity" className="num">
-            {labelFor("field", "in_quantity")}
-          </th>,
-          <th scope="col" key="out-quantity" className="num">
-            {labelFor("field", "out_quantity")}
-          </th>,
-          <th scope="col" key="closing-quantity" className="num">
-            {labelFor("field", "closing_quantity")}
-          </th>,
-          <th scope="col" key="incoming-quantity" className="num">
-            {labelFor("field", "incoming_quantity")}
-          </th>,
-          <th scope="col" key="unit-price" className="num">
-            {labelFor("field", "unit_price")}
-          </th>,
-          <th scope="col" key="closing-value" className="num">
-            {labelFor("field", "closing_value")}
-          </th>,
-          <th scope="col" key="status" className="center">
-            {labelFor("field", "status")}
-          </th>,
-        ]}
-        colgroup={
-          <colgroup>
-            <col style={{ width: "18%" }} />
-            <col style={{ width: "10%" }} />
-            <col style={{ width: "9%" }} />
-            <col style={{ width: "8%" }} />
-            <col style={{ width: "8%" }} />
-            <col style={{ width: "10%" }} />
-            <col style={{ width: "8%" }} />
-            <col style={{ width: "10%" }} />
-            <col style={{ width: "10%" }} />
-            <col style={{ width: "9%" }} />
-          </colgroup>
-        }
+        headers={headers}
+        colgroup={colgroup}
       >
         {visible.map((row) => (
           <tr
@@ -523,6 +598,24 @@ function StockBalanceTable({
                 </>
               ) : null}
             </td>
+            {isPlainFilm ? (
+              <td className="num" data-testid={`inventory-width-${row.id}`}>
+                {row.widthMm !== null && row.widthMm !== undefined ? (
+                  `${formatQuantityNumber(row.widthMm)}mm`
+                ) : (
+                  <span className="cell-faint">—</span>
+                )}
+              </td>
+            ) : null}
+            {isPlainFilm ? (
+              <td className="num" data-testid={`inventory-thickness-${row.id}`}>
+                {row.thicknessMic !== null && row.thicknessMic !== undefined ? (
+                  `${formatQuantityNumber(row.thicknessMic)}mic`
+                ) : (
+                  <span className="cell-faint">—</span>
+                )}
+              </td>
+            ) : null}
             <td>{labelFor("unit", row.unit)}</td>
             <td className="num">{formatNumber(row.openingQuantity)}</td>
             <td className="num">{formatNumber(row.inQuantity)}</td>

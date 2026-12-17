@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { freshDatabase } from "../../../testing/db.ts";
 import type { Role } from "../../access/public.ts";
 import type { Actor, Env } from "../../platform/public.ts";
+import { readAvailableFilmStock } from "../../supply/public.ts";
 import type { OrderView } from "../model/order.ts";
 import type { QuotationView } from "../model/quotation.ts";
 
@@ -150,32 +151,7 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     signIn("director");
     expect((await confirmOrder(env, req(), "hold-1")).status).toBe(200);
 
-    signIn("sales", SELLER);
-    expect(
-      (
-        await createQuotation(
-          env,
-          req({
-            customerId: CUSTOMER_POSTPAID,
-            brand: "Bao Bi Xanh",
-            productGroup: "laminated_pouch",
-            printType: "rotogravure",
-            hasCylinder: true,
-            lines: [{ ...pouchSpec("Bao Bi Xanh PET"), strictSize: false }],
-          }),
-        )
-      ).status,
-    ).toBe(201);
-    signIn("director");
-    const freeFilm = async () =>
-      (
-        await read(
-          await quotationsScreen(
-            env,
-            new Request("http://local/api/sales/quotations/screen?period=all"),
-          ),
-        )
-      ).filmStock;
+    const freeFilm = () => readAvailableFilmStock(env);
     expect(await freeFilm()).toMatchObject([
       { id: "reserved-film", quantityMicros: 2_000_000 },
     ]);
@@ -205,68 +181,65 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     expect(held.all()).toEqual([]);
   });
 
-  it("returns positive, shared film stock only for flexible gravure pricing", async () => {
+  it("returns only the offcut hint for an authorized flexible gravure quote", async () => {
     db.exec(`
-      insert into material (id, code, name, material_group, width_mm, created_at, updated_at) values
-        ('film', 'NVL-1', 'PET', 'film', 620, 1, 1),
-        ('empty', 'NVL-2', 'PE', 'film', null, 1, 1),
-        ('other', 'NVL-3', 'Other warehouse', 'film', 600, 1, 1);
+      insert into material (id, code, name, material_group, width_mm, is_offcut, created_at, updated_at) values
+        ('film', 'NVL-1', 'PET', 'film', 320, 1, 1, 1),
+        ('empty', 'NVL-2', 'PE', 'film', null, 1, 1, 1),
+        ('other', 'NVL-3', 'Other warehouse', 'film', 320, 1, 1, 1);
       insert into stock_ledger_entry (id, move, material_id, product_id, warehouse, unit, quantity_micros, reference_type, reference_id, created_by, created_at) values
         ('a', 'adjustment', 'film', null, 'van_phat', 'kg', 5000000, 'adjustment', 'first', 'director', 1),
         ('b', 'adjustment', 'film', null, 'van_phat', 'kg', -2000000, 'adjustment', 'second', 'director', 1),
         ('c', 'adjustment', 'other', null, 'blowing_machine', 'kg', 8000000, 'adjustment', 'third', 'director', 1),
         ('d', 'adjustment', 'film', 'product-ngcs-priced', 'van_phat', 'kg', 1000000, 'adjustment', 'fourth', 'director', 1);
     `);
-    for (const [printType, strictSize] of [
-      ["offset", false],
-      ["rotogravure", true],
-      ["rotogravure", false],
-    ] as const) {
-      signIn("sales", SELLER);
-      const created = await read(
-        await createQuotation(
-          env,
-          req({
-            customerId: CUSTOMER_POSTPAID,
-            brand: "Bao Bi Xanh",
-            productGroup: "laminated_pouch",
-            printType,
-            hasCylinder: true,
-            lines: [
-              {
-                ...pouchSpec(`Bao Bi Xanh ${printType} ${strictSize}`),
-                strictSize,
-              },
-            ],
-          }),
-        ),
-      );
-      expect(created.status).toBe(201);
-      const request = new Request(
-        "http://local/api/sales/quotations/screen?period=all",
-      );
-      expect(
-        (await read(await quotationsScreen(env, request))).filmStock,
-      ).toEqual([]);
-      signIn("director");
-      expect(
-        (await read(await quotationsScreen(env, request))).filmStock,
-      ).toEqual(
-        printType === "rotogravure" && !strictSize
-          ? [
-              {
-                id: "film",
-                name: "PET",
-                widthMm: 620,
-                thicknessMic: null,
-                isOffcut: false,
-                unit: "kg",
-                quantityMicros: 3_000_000,
-              },
-            ]
-          : [],
-      );
-    }
+    signIn("sales", SELLER);
+    const created = await read(
+      await createQuotation(
+        env,
+        req({
+          customerId: CUSTOMER_POSTPAID,
+          brand: "Bao Bi Xanh",
+          productGroup: "laminated_pouch",
+          printType: "rotogravure",
+          hasCylinder: true,
+          lines: [
+            {
+              ...pouchSpec("Bao Bi Xanh PET", 240, "PET / PE"),
+              strictSize: false,
+            },
+          ],
+        }),
+      ),
+    );
+    expect(created.status).toBe(201);
+    const request = new Request(
+      "http://local/api/sales/quotations/screen?period=all",
+    );
+    expect(
+      (await read(await quotationsScreen(env, request))).offcutHints,
+    ).toEqual({});
+    signIn("director");
+    const screen = await read(await quotationsScreen(env, request));
+    expect(screen.offcutHints).toEqual({
+      [must(must(created.quotation).lines[0]).id]: {
+        count: 1,
+        targetWidth: 320,
+        materials: ["PET", "PE"],
+      },
+    });
+    expect("filmStock" in screen).toBe(false);
+    expect(await readAvailableFilmStock(env)).toEqual([
+      {
+        id: "film",
+        name: "PET",
+        widthMm: 320,
+        thicknessMic: null,
+        isOffcut: true,
+        unit: "kg",
+        quantityMicros: 3_000_000,
+      },
+    ]);
   });
 
   it("runs multi-variant rotogravure Xin giá -> uniform QLSX pricing -> MOQ guard -> SP-NNNNN + draft DH conversion", async () => {

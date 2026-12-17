@@ -12,7 +12,7 @@ import {
   readProducts,
   type CatalogPartner,
 } from "../../catalog/public.ts";
-import { listSalespeople } from "../../access/public.ts";
+import { canOpenScreen, listSalespeople } from "../../access/public.ts";
 import {
   HISTORY_PERIODS,
   periodSeconds,
@@ -26,7 +26,10 @@ import {
   textOrNull,
   type Env,
 } from "../../platform/public.ts";
-import { readAvailableFilmStock } from "../../supply/public.ts";
+import {
+  matchQuotationOffcuts,
+  readAvailableFilmStock,
+} from "../../supply/public.ts";
 import { quotation, quotationLine } from "../schema.ts";
 import {
   isCustomOwnedGroup,
@@ -44,6 +47,7 @@ import {
   parseQuoteProductGroup,
   parseQuoteQuantityMicros,
   parseQuoteUnitPrice,
+  quotationFilmWidthMm,
   stockSteeringLines,
   type QuotationView,
 } from "../model/quotation.ts";
@@ -240,18 +244,51 @@ export async function quotationsScreen(
     snapshot.customers,
     people,
   );
+  const candidates =
+    canOpenScreen(session.role, "inventory") &&
+    allowedOnQuotations(session, "price_or_reject_quotation")
+      ? quotations.flatMap((quote) =>
+          quote.effectiveState === "pending_price"
+            ? stockSteeringLines(quote).flatMap((line) => {
+                const targetWidth = quotationFilmWidthMm(
+                  quote.productGroup,
+                  line.spec,
+                );
+                return targetWidth > 0 ? [{ line, targetWidth }] : [];
+              })
+            : [],
+        )
+      : [];
+  const stock = candidates.length > 0 ? await readAvailableFilmStock(env) : [];
+  const offcutHints = Object.fromEntries(
+    candidates.flatMap(({ line, targetWidth }) => {
+      const structure =
+        typeof line.spec.materialSpec === "string"
+          ? line.spec.materialSpec
+          : "";
+      const materials = [
+        ...new Set(
+          structure
+            .toUpperCase()
+            .split(/[/+]/)
+            .flatMap(
+              (part) =>
+                part
+                  .trim()
+                  .match(
+                    /^(PET|MPET|OPP|BOPP|AL|PA|PE|LDPE|HDPE|HD|PP|CPP|MCPP)(?=$|\s|\d)/,
+                  )?.[1] ?? [],
+            ),
+        ),
+      ];
+      const count = matchQuotationOffcuts(stock, targetWidth, materials).length;
+      return count > 0 ? [[line.id, { targetWidth, materials, count }]] : [];
+    }),
+  );
   return json(
     {
       quotations,
-      filmStock:
-        allowedOnQuotations(session, "price_or_reject_quotation") &&
-        quotations.some(
-          (quote) =>
-            quote.effectiveState === "pending_price" &&
-            stockSteeringLines(quote).length > 0,
-        )
-          ? await readAvailableFilmStock(env)
-          : [],
+      offcutHints,
       customers: optionCustomers(snapshot.customers, session),
       products: optionProducts(snapshot.products),
     },

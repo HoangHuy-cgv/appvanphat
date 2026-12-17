@@ -13,6 +13,7 @@ export type StockBalanceRow = {
   group: StockGroup;
   unit: StockUnit;
   widthMm?: number | null;
+  thicknessMic?: number | null;
   isOffcut?: boolean;
   active?: boolean;
   openingQuantity: number;

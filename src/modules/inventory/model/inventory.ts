@@ -56,6 +56,27 @@ export function resolveInventoryGroup(
     : "printed_film";
 }
 
+export function readOffcutFilter(params: URLSearchParams) {
+  if (params.get("offcut") !== "1" && params.get("offcuts") !== "1")
+    return null;
+  const targetWidth = Number(params.get("targetWidth"));
+  const materials = (params.get("materials") ?? "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+  return {
+    targetWidth:
+      Number.isFinite(targetWidth) && targetWidth > 0 ? targetWidth : null,
+    materials,
+  };
+}
+
+export function clearOffcutFilter(params: URLSearchParams) {
+  for (const key of ["offcut", "offcuts", "targetWidth", "materials", "page"]) {
+    params.delete(key);
+  }
+}
+
 export const STOCK_STATUSES = [
   "in_stock",
   "low_stock",
@@ -101,6 +122,102 @@ export function groupMatchesFilter(
   filter: StockGroup,
 ): boolean {
   return rowGroup === filter;
+}
+
+export type StockSearchableRow = {
+  name: string;
+  fullName?: string;
+  code: string;
+  widthMm?: number | null;
+  thicknessMic?: number | null;
+  isOffcut?: boolean;
+};
+
+const NEARBY_WIDTH_NARROWER_MM = 20;
+const NEARBY_WIDTH_WIDER_MM = 30;
+
+function foldSearchText(value: string): string {
+  return value
+    .toLocaleLowerCase("vi")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d");
+}
+
+function matchesStockToken(
+  row: StockSearchableRow,
+  haystack: string,
+  token: string,
+): boolean {
+  const width = row.widthMm ?? null;
+  const thickness = row.thicknessMic ?? null;
+
+  const mmMatch = /^(\d+)mm$/.exec(token);
+  if (mmMatch !== null) {
+    const target = Number(mmMatch[1]);
+    return width === target || haystack.includes(token);
+  }
+
+  const micMatch = /^(\d+)(?:mic|um|µm)$/.exec(token);
+  if (micMatch !== null) {
+    const target = Number(micMatch[1]);
+    return thickness === target || haystack.includes(token);
+  }
+
+  const rangeMatch = /^(\d+)-(\d+)(?:mm)?$/.exec(token);
+  if (rangeMatch !== null) {
+    const a = Number(rangeMatch[1]);
+    const b = Number(rangeMatch[2]);
+    const low = Math.min(a, b);
+    const high = Math.max(a, b);
+    return (
+      (width !== null && width >= low && width <= high) ||
+      haystack.includes(token)
+    );
+  }
+
+  const nearMatch = /^~(\d+)(?:mm)?$/.exec(token);
+  if (nearMatch !== null) {
+    const target = Number(nearMatch[1]);
+    return (
+      (width !== null &&
+        width >= target - NEARBY_WIDTH_NARROWER_MM &&
+        width <= target + NEARBY_WIDTH_WIDER_MM) ||
+      haystack.includes(token)
+    );
+  }
+
+  if (/^\d+$/.test(token)) {
+    const target = Number(token);
+    return width === target || thickness === target || haystack.includes(token);
+  }
+
+  return haystack.includes(token);
+}
+
+/**
+ * Matches an inventory row against a space-separated query across material name,
+ * code, offcut flag, width (mm), and thickness (mic). Supports multi-token AND
+ * queries (e.g. "PET 300", "PE 285 12mic", "PET 280-330", "PET ~300").
+ */
+export function matchesStockSearch(
+  row: StockSearchableRow,
+  search: string,
+): boolean {
+  const normalized = foldSearchText(search)
+    .trim()
+    .replace(/(\d+)\s+(mm|mic|um|µm)\b/g, "$1$2");
+  if (normalized === "") return true;
+  const tokens = normalized.split(/\s+/).filter((token) => token !== "");
+  const haystack = foldSearchText(
+    [
+      row.name,
+      row.fullName ?? "",
+      row.code,
+      row.isOffcut ? "cuộn dư" : "",
+    ].join(" "),
+  );
+  return tokens.every((token) => matchesStockToken(row, haystack, token));
 }
 
 export function stockStatus(

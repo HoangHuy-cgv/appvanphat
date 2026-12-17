@@ -80,3 +80,22 @@ export function rankFilmStockForWidth<T extends FilmStockCandidate>(
     })
     .map(({ item, priority }) => ({ ...item, priority }));
 }
+
+/** Picks the reusable offcuts inside the quotation width band. */
+export function matchQuotationOffcuts<
+  T extends FilmStockCandidate & { name: string },
+>(stock: readonly T[], targetWidth: number, materials: readonly string[]) {
+  const layers = materials.map((material) => material.toUpperCase());
+  return rankFilmStockForWidth(
+    stock.filter(
+      (item) =>
+        item.isOffcut &&
+        (layers.length === 0 ||
+          layers.some((layer) => item.name.toUpperCase().includes(layer))),
+    ),
+    targetWidth,
+    "quotation",
+  ).filter(
+    (item) => item.priority === "offcut" || item.priority === "near_offcut",
+  );
+}

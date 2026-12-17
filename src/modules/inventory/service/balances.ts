@@ -17,6 +17,7 @@ import {
   closingValue,
   formatItemId,
   groupMatchesFilter,
+  matchesStockSearch,
   periodWindow,
   sortStockRows,
   stockStatus,
@@ -152,6 +153,7 @@ export function balanceDataOf(reads: BalanceReads, query: BalanceQuery) {
       productId: total.productId,
       warehouse: total.warehouse,
       widthMm: material?.widthMm ?? null,
+      thicknessMic: material?.thicknessMic ?? null,
       isOffcut: material?.isOffcut ?? false,
       active: material?.active ?? true,
       name:
@@ -209,6 +211,7 @@ export function balanceDataOf(reads: BalanceReads, query: BalanceQuery) {
         productId,
         warehouse,
         widthMm: material?.widthMm ?? null,
+        thicknessMic: material?.thicknessMic ?? null,
         isOffcut: material?.isOffcut ?? false,
         active: material?.active ?? true,
         name: identity.name === "" ? id : identity.name,
@@ -231,12 +234,7 @@ export function balanceDataOf(reads: BalanceReads, query: BalanceQuery) {
 
   const filtered = [...rows, ...pending]
     .filter((row) => group === null || groupMatchesFilter(row.group, group))
-    .filter(
-      (row) =>
-        search === "" ||
-        row.name.toLocaleLowerCase("vi").includes(search) ||
-        row.code.toLocaleLowerCase("vi").includes(search),
-    );
+    .filter((row) => matchesStockSearch(row, search));
   const ordered = sortStockRows(filtered).map(
     ({ code: _code, materialId: _material, productId: _product, ...row }) =>
       row,

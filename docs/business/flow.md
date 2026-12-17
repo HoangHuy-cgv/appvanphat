@@ -26,7 +26,7 @@ Independent request-for-price workflow strictly for **uncataloged custom specs (
 - **Quantity & Precision**: `quantity_micros` and quoted `moq_micros` follow the unit table in [glossary.md §3](glossary.md); a `piece` line is a whole integer and `kg` or `meter` allows decimals (`400 invalid_quantity`).
 
 - Each quote line records `strictSize` (default `false`, “Khách chỉ định cứng kích thước”). Conversion copies it to the sales line spec. It can differ across print variants with the same physical dimensions.
-- While pricing rotogravure quotes, the director and workshop manager see available shared film and its catalog width where known, for flexible lines only. Offset quotes skip width steering, since front and back can use separate rolls. See [supply.md §2](supply.md).
+- For pending-price rotogravure quotations with flexible sizes, the Director sees one line below the bag specs for each quote line with matching available offcuts. `Xem kho →` opens those rolls in `Kho → Màng NVL`. See [supply.md §2](supply.md).
 
 ### 1.2 State machine & conversion
 

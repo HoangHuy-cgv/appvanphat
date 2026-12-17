@@ -14,9 +14,9 @@ export default function QuotationPage() {
   return (
     <QuotationFrame
       quotations={data.quotations}
+      offcutHints={data.offcutHints}
       customers={data.customers}
       products={data.products}
-      filmStock={data.filmStock}
       actionData={actionData}
       actions={data.actions}
     />
