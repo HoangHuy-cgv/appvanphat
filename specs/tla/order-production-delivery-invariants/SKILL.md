@@ -12,8 +12,12 @@ lands only when TLC explores the whole state space with every invariant green.
 ## Scope and source of truth
 
 Business rules come only from `docs/business/flow.md` (§2 orders, §3 work orders,
-§4 delivery), `docs/business/supply.md` (§2 ledger), and the feature map
-(`production.md`, `sales.md`, `inventory.md`). The model mirrors the service layer:
+§4 delivery) and `docs/business/supply.md` (§2 ledger). The feature map covers
+[sales](../../../.agents/skills/verify-appvanphat/features/sales.md),
+[production](../../../.agents/skills/verify-appvanphat/features/production.md),
+[delivery](../../../.agents/skills/verify-appvanphat/features/delivery.md), and
+[inventory](../../../.agents/skills/verify-appvanphat/features/inventory.md).
+The model mirrors the service layer:
 
 | Operation                                               | Code                                       |
 | ------------------------------------------------------- | ------------------------------------------ |
