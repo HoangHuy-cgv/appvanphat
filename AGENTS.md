@@ -3,10 +3,12 @@
 Index only. The compiler, ESLint, the architecture check, tests, and CI hold the
 rules they can; this file holds the judgment they cannot and points to the rest.
 
+For every code change, read and follow [WORKFLOW.md](WORKFLOW.md).
+
 ## Commands
 
-- `node scripts/wt-start.mjs <branch> [--parallel]` - worktree per job (`../worktrees/`); `pnpm pr:merge <num>` auto-cleans after merge (or run `--cleanup <branch> [--force-branch]` manually).
-- `gh pr create --draft --base main --title ... --body ...` - solo-dev batch PR: push WIP to a Draft PR (CI skips heavy checks/E2E while Draft), then mark `gh pr ready` once local checks pass so full E2E runs once before `pnpm pr:merge <num>`.
+- `node scripts/wt-start.mjs <branch> [--parallel]` - worktree per job (`../worktrees/`); after merge, remove with `--cleanup <branch> [--force-branch]` (or `pnpm pr:merge <num>` for manual merge + auto-cleanup).
+- `gh pr create --draft --base main --title ... --body ...` - solo-dev batch PR: push WIP to a Draft PR (CI skips heavy checks/E2E while Draft), mark `gh pr ready` once local checks pass, then enable GitHub built-in auto-merge via `gh pr merge <num> --auto --squash` (or `pnpm pr:merge <num>` for manual merge).
 - `pnpm check:fast` - local static gates (enforced by `.githooks/pre-push`); pair with targeted `vitest run <files>`. Full `pnpm check` + 4-shard E2E run once when PR is Ready for review.
 - `pnpm labels` - regenerate `src/labels/labels.ts` from `docs/business/glossary.md`.
 - `pnpm db:migrate` - apply `drizzle/*.sql` to the local dev database.
@@ -16,18 +18,18 @@ rules they can; this file holds the judgment they cannot and points to the rest.
 
 ## Boundaries | Enforced by
 
-| Boundary                                                                                                          | Enforced by                                    |
-| :---------------------------------------------------------------------------------------------------------------- | :--------------------------------------------- |
-| Business rules only from `docs/business/`; never invent a rule in code                                            | PR review; `gen-labels.mjs --check`            |
-| Behavior change updates its owner doc; `src/\|api/\|app/` move should touch `docs/business/` or `docs/BACKLOG.md` | PR review; non-blocking doc-drift notice       |
-| Never weaken an assertion or skip a check                                                                         | PR review; ESLint `local/no-test-skip`         |
-| `.cloudflare/state` never wiped; `.cloudflare/state-e2e` disposable                                               | `control-v3.mjs`                               |
-| No `.log`/images/PDF/binary in `docs/proof/` (only `.md`/`.txt`)                                                  | `check-proof-logs.mjs`                         |
-| TLA+ models live in `specs/tla/`; hash bump needs green TLC transcript cited in PR                                | `check-tla-freshness.mjs`                      |
-| Labels match glossary; refusal codes + shrinking untested list kept                                               | `gen-labels.mjs --check`, `check-refusals.mjs` |
-| Prose stays scannable: index over restated mechanisms                                                             | PR review                                      |
-| No high-confidence secrets committed                                                                              | `check-secrets.mjs`                            |
-| Solo-dev batch PR: group cohesive changes into 1 Draft PR; mark Ready for review only after local verification    | `.githooks/pre-push`; `check.yml` draft skip   |
+| Boundary                                                                                                                                                             | Enforced by                                    |
+| :------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------- |
+| Business rules only from `docs/business/`; never invent a rule in code                                                                                               | PR review; `gen-labels.mjs --check`            |
+| Behavior change updates its owner doc; `src/\|api/\|app/` move should touch `docs/business/` or `docs/BACKLOG.md`                                                    | PR review; non-blocking doc-drift notice       |
+| Never weaken an assertion or skip a check                                                                                                                            | PR review; ESLint `local/no-test-skip`         |
+| `.cloudflare/state` never wiped; `.cloudflare/state-e2e` disposable                                                                                                  | `control-v3.mjs`                               |
+| No `.log`/images/PDF/binary in `docs/proof/` (only `.md`/`.txt`)                                                                                                     | `check-proof-logs.mjs`                         |
+| TLA+ models live in `specs/tla/`; hash bump needs green TLC transcript cited in PR                                                                                   | `check-tla-freshness.mjs`                      |
+| Labels match glossary; refusal codes + shrinking untested list kept                                                                                                  | `gen-labels.mjs --check`, `check-refusals.mjs` |
+| Prose stays scannable: index over restated mechanisms                                                                                                                | PR review                                      |
+| No high-confidence secrets committed                                                                                                                                 | `check-secrets.mjs`                            |
+| Solo-dev batch PR: group cohesive changes into 1 Draft PR; mark Ready after local verification and merge via GitHub auto-merge (`gh pr merge <num> --auto --squash`) | `.githooks/pre-push`; `check.yml` draft skip   |
 
 ## Pointers
 
