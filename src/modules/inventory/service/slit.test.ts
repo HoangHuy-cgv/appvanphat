@@ -172,6 +172,74 @@ describe("slitFilmRoll", () => {
     expect(db.prepare("pragma foreign_key_check").all()).toEqual([]);
   });
 
+  it.each([350, 400])(
+    "allows only one overlapping slit when both read enough stock (second width %i)",
+    async (secondWidth) => {
+      signIn("workshop_manager");
+      const batch = env.DB.batch.bind(env.DB);
+      let arrivals = 0;
+      let release!: () => void;
+      const bothReady = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      vi.spyOn(env.DB, "batch").mockImplementation(async (statements) => {
+        if (statements.length === 4) {
+          arrivals += 1;
+          if (arrivals === 2) release();
+          await bothReady;
+        }
+        return batch(statements);
+      });
+
+      const slit = (targetWidthMm: number) =>
+        slitFilmRoll(
+          env,
+          request({
+            sourceMaterialId: SOURCE_FILM,
+            lengthMeters: 1200,
+            targetWidthMm,
+            cutCount: 2,
+            offcutWidthMm: targetWidthMm === 350 ? 100 : 150,
+          }),
+          NOW,
+        );
+      const responses = await Promise.all([slit(350), slit(secondWidth)]);
+      expect(arrivals).toBe(2);
+      expect(responses.map((response) => response.status).sort()).toEqual([
+        201, 400,
+      ]);
+      const rejected = responses.find((response) => response.status === 400);
+      expect(await rejected?.json()).toEqual({ error: "negative_stock" });
+
+      expect(
+        db
+          .prepare(
+            "select sum(quantity_micros) as total from stock_ledger_entry where material_id = ?",
+          )
+          .get(SOURCE_FILM),
+      ).toEqual({ total: 800_000_000 });
+      expect(
+        db
+          .prepare(
+            "select count(*) as count, sum(quantity_micros) as total from stock_ledger_entry where material_id <> ?",
+          )
+          .get(SOURCE_FILM),
+      ).toEqual({ count: 2, total: 3600_000_000 });
+      expect(
+        db
+          .prepare(
+            "select book_quantity_micros, actual_quantity_micros from stock_adjustment",
+          )
+          .all(),
+      ).toEqual([
+        {
+          book_quantity_micros: 2000_000_000,
+          actual_quantity_micros: 800_000_000,
+        },
+      ]);
+    },
+  );
+
   it("refuses invalid widths, non-film materials, and insufficient stock", async () => {
     signIn("director");
     const nonFilm = await slitFilmRoll(

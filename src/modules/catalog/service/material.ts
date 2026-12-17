@@ -325,12 +325,14 @@ export async function findOrCreateSlitFilmMaterial(
       ? isNull(material.materialSpec)
       : eq(material.materialSpec, source.materialSpec),
   ];
-  const existing = await db
-    .select()
-    .from(material)
-    .where(and(...conditions))
-    .orderBy(asc(material.code))
-    .get();
+  const findMatching = () =>
+    db
+      .select()
+      .from(material)
+      .where(and(...conditions))
+      .orderBy(asc(material.code))
+      .get();
+  const existing = await findMatching();
   if (existing) {
     return {
       id: existing.id,
@@ -344,20 +346,12 @@ export async function findOrCreateSlitFilmMaterial(
     requestId: `material:${id}`,
   });
   const baseSourceName = shortName(source.name, source.fullName);
-  let candidateName = slitFilmName(
+  const candidateName = slitFilmName(
     baseSourceName,
     source.widthMm,
     input.widthMm,
     input.isOffcut,
   );
-  const keyTaken = await db
-    .select({ id: material.id })
-    .from(material)
-    .where(eq(material.nameKey, nameKey(candidateName)))
-    .get();
-  if (keyTaken) {
-    candidateName = `${candidateName} ${allocated.code}`;
-  }
   const full = source.fullName
     ? slitFilmName(
         source.fullName,
@@ -367,7 +361,7 @@ export async function findOrCreateSlitFilmMaterial(
       )
     : candidateName;
   const now = input.now ?? new Date();
-  await db.insert(material).values({
+  const values = {
     id,
     code: allocated.code,
     name: candidateName,
@@ -382,6 +376,30 @@ export async function findOrCreateSlitFilmMaterial(
     status: "active",
     createdAt: now,
     updatedAt: now,
+  } as const;
+  const inserted = await db
+    .insert(material)
+    .values(values)
+    .onConflictDoNothing({ target: material.nameKey })
+    .returning({ id: material.id })
+    .get();
+  if (inserted) return { id, code: allocated.code, name: candidateName };
+
+  const winner = await findMatching();
+  if (winner) {
+    return {
+      id: winner.id,
+      code: winner.code,
+      name: shortName(winner.name, winner.fullName),
+    };
+  }
+
+  const uniqueName = `${candidateName} ${allocated.code}`;
+  await db.insert(material).values({
+    ...values,
+    name: uniqueName,
+    nameKey: nameKey(uniqueName),
+    fullName: source.fullName ? full : uniqueName,
   });
-  return { id, code: allocated.code, name: candidateName };
+  return { id, code: allocated.code, name: uniqueName };
 }
