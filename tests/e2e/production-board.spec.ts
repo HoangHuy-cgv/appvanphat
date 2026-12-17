@@ -1096,9 +1096,7 @@ test(
     expect(body.order.code).toMatch(/^SX-\d{4}-\d{3}$/);
     expect(body.order.salesOrderCode).toBeNull();
     expect(body.order.salesOrderLineId).toBeNull();
-    await expect(page.getByTestId("production-view-pill")).toHaveText(
-      "Nháp lệnh",
-    );
+    await expect(page.getByTestId("production-view-pill")).toHaveText("Nháp");
     await test.step("the draft drawer shows its action footer", async () => {
       await expect(page.locator(".drawer-panel .drawer-footer")).toBeVisible();
     });
@@ -1356,9 +1354,7 @@ test(
     const orderId = createdBody.order.id;
     const orderCode = createdBody.order.code;
     expect(orderCode).toMatch(/^SX-\d{4}-\d{3}$/);
-    await expect(page.getByTestId("production-view-pill")).toHaveText(
-      "Nháp lệnh",
-    );
+    await expect(page.getByTestId("production-view-pill")).toHaveText("Nháp");
 
     const [approved] = await Promise.all([
       page.waitForResponse(

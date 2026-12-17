@@ -138,7 +138,7 @@ describe("sales frame live names and export fields", () => {
 });
 
 describe("sales frame projection and role gates", () => {
-  it("places orders into tabs and Chờ cọc / Nháp / Đã giao (chờ thu) / Hoàn thành / Đã hủy faces", () => {
+  it("places orders into tabs and Chờ cọc / Nháp / Đã giao · Chờ thu / Hoàn thành / Đã hủy faces", () => {
     expect(
       placeOrder(
         makeOrder({ state: "draft", paymentMode: "prepaid", orderPaid: 0 }),
@@ -195,7 +195,7 @@ describe("sales frame projection and role gates", () => {
       face: "cancel",
     });
     expect(FACE_LABEL.pending_deposit).toBe("Chờ cọc");
-    expect(FACE_LABEL.delivered).toBe("Đã giao (chờ thu)");
+    expect(FACE_LABEL.delivered).toBe("Đã giao · Chờ thu");
   });
 
   it("projects brand column for bulk vs custom (+N), decimal kg quantities, and search", () => {

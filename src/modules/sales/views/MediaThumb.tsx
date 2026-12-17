@@ -4,12 +4,14 @@ import {
   useState,
   type DragEvent,
   type KeyboardEvent,
+  type ReactNode,
 } from "react";
 
 import { labelFor } from "../../../labels/index.ts";
 import {
   apiFetch,
   LoadingHint,
+  Modal,
   readJson,
   tryReadJson,
 } from "../../platform/public.ts";
@@ -333,20 +335,27 @@ export function MediaThumb({
   printType,
   designFileKey,
   editable,
+  layout = "thumb",
+  headerTitle,
+  children,
   onDesignChange,
 }: {
   printType: string;
   designFileKey: string | null;
   editable?: boolean;
+  layout?: "thumb" | "wide";
+  headerTitle?: string;
+  children?: ReactNode;
   onDesignChange?: (key: string) => void;
 }) {
   const [loadError, setLoadError] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const fileInputId = useId();
   const { uploading, uploadError, handleFile } = useDesignUpload((key) =>
     onDesignChange?.(key),
   );
 
-  if (printType === "no_print") {
+  if (printType === "no_print" && layout !== "wide") {
     return (
       <div className="order-thumb quote-media-thumb">
         <span className="sales-hint">{labelFor("print_type", "no_print")}</span>
@@ -435,22 +444,155 @@ export function MediaThumb({
     pouchSvg
   );
 
+  const fileInput = !editable ? null : (
+    <input
+      type="file"
+      id={fileInputId}
+      className="quote-media-file-input"
+      accept={DESIGN_ACCEPT}
+      aria-label="Tải file thiết kế"
+      data-testid="design-file-upload"
+      disabled={uploading}
+      onChange={(event) => {
+        setLoadError(false);
+        void handleFile(event.target.files?.[0]);
+        event.target.value = "";
+      }}
+    />
+  );
+
+  if (layout === "wide") {
+    const showMedia = printType !== "no_print";
+    const hasImage = showMedia && Boolean(designFileKey);
+    const displayLabel =
+      designFileKey && !designFileKey.startsWith("design-file-")
+        ? designFileKey.split("/").pop() || "Hình mẫu"
+        : "Hình mẫu";
+
+    return (
+      <div className="quote-notes-media">
+        {showMedia ? fileInput : null}
+        {editable && showMedia ? (
+          <input
+            type="text"
+            aria-label="Tệp thiết kế xin giá"
+            data-testid="quote-design-input"
+            className="quote-media-input--has-image"
+            value={designFileKey ?? ""}
+            onChange={(event) => {
+              setLoadError(false);
+              onDesignChange?.(event.target.value);
+            }}
+          />
+        ) : null}
+
+        <div className="quote-notes-media__header">
+          <span className="field__label">
+            {headerTitle ?? "Ghi chú xin giá"}
+          </span>
+          {editable && showMedia && !hasImage ? (
+            <label
+              htmlFor={fileInputId}
+              className="quote-notes-media__add"
+              aria-disabled={uploading ? true : undefined}
+            >
+              {uploading ? <LoadingHint /> : "+ Thêm hình"}
+            </label>
+          ) : null}
+        </div>
+
+        {children}
+
+        {uploadError === null ? null : (
+          <span className="strip strip--danger" role="alert">
+            {uploadError}
+          </span>
+        )}
+
+        {hasImage && designFileKey ? (
+          <div className="quote-media-card" data-testid="quote-media-card">
+            <div className="quote-media-card__bar">
+              <span className="quote-media-card__title">{displayLabel}</span>
+              {editable ? (
+                <div className="quote-media-card__actions">
+                  <label
+                    htmlFor={fileInputId}
+                    className="quote-media-card__btn"
+                    aria-disabled={uploading ? true : undefined}
+                  >
+                    {uploading ? <LoadingHint /> : "Đổi ảnh"}
+                  </label>
+                  <button
+                    type="button"
+                    className="quote-media-card__btn quote-media-card__btn--danger"
+                    title="Xóa hình"
+                    aria-label="Xóa hình"
+                    onClick={() => onDesignChange?.("")}
+                  >
+                    Xóa
+                  </button>
+                </div>
+              ) : null}
+            </div>
+            {isPdf ? (
+              <div className="quote-media-card__pdf">
+                <a
+                  className="sales-inline-link"
+                  href={imageSrc ?? undefined}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Mở file
+                </a>
+              </div>
+            ) : !loadError && imageSrc ? (
+              <button
+                type="button"
+                className="quote-media-card__stage"
+                aria-label="Xem tệp thiết kế"
+                onClick={() => setLightboxOpen(true)}
+              >
+                <img
+                  src={imageSrc}
+                  alt="Ảnh thiết kế"
+                  onError={() => setLoadError(true)}
+                />
+              </button>
+            ) : (
+              <div className="quote-media-card__stage quote-media-card__stage--fallback">
+                {pouchSvg}
+              </div>
+            )}
+          </div>
+        ) : null}
+
+        {lightboxOpen && imageSrc && !isPdf ? (
+          <Modal
+            title="Xem tệp thiết kế"
+            wide
+            onClose={() => setLightboxOpen(false)}
+            actions={
+              <button
+                type="button"
+                className="button button--secondary"
+                onClick={() => setLightboxOpen(false)}
+              >
+                {labelFor("action", "close")}
+              </button>
+            }
+          >
+            <div className="quote-media-lightbox">
+              <img src={imageSrc} alt="Ảnh thiết kế" />
+            </div>
+          </Modal>
+        ) : null}
+      </div>
+    );
+  }
+
   const uploadBox = !editable ? null : (
     <div className="quote-media-upload">
-      <input
-        type="file"
-        id={fileInputId}
-        className="quote-media-file-input"
-        accept="image/png,image/jpeg,image/webp,application/pdf"
-        aria-label="Tải file thiết kế"
-        data-testid="design-file-upload"
-        disabled={uploading}
-        onChange={(event) => {
-          setLoadError(false);
-          void handleFile(event.target.files?.[0]);
-          event.target.value = "";
-        }}
-      />
+      {fileInput}
       <label
         htmlFor={fileInputId}
         className="quote-media-pick"

@@ -107,19 +107,19 @@ describe("money labels", () => {
       updatedAt: "2026-11-18T00:00:00Z",
     };
     expect(ledgerGrid(base)).toContainEqual({
-      label: "Còn chưa phân bổ",
+      label: "Chưa phân bổ",
       value: "500.000 đ",
     });
     expect(
       ledgerGrid({ ...base, category: "supplier_refund" }).map(
         (field) => field.label,
       ),
-    ).not.toContain("Còn chưa phân bổ");
+    ).not.toContain("Chưa phân bổ");
     expect(
       ledgerGrid({ ...base, kind: "pay", category: "supplier_payment" }).map(
         (field) => field.label,
       ),
-    ).not.toContain("Còn chưa phân bổ");
+    ).not.toContain("Chưa phân bổ");
   });
 });
 

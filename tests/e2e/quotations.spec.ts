@@ -242,7 +242,7 @@ test(
         "PET / MPET / PE Sữa",
       );
       await expect(workshop.getByTestId("quote-cockpit-pouch")).toContainText(
-        "Túi đáy đứng",
+        "Đáy đứng",
       );
       await expect(workshop.getByTestId("quote-cockpit-pouch")).toContainText(
         "Zipper",
@@ -785,7 +785,7 @@ test(
         "Zipper",
       );
       await expect(sales.getByTestId("quote-style-quad_seal")).toHaveText(
-        "Túi xếp hông 4 cạnh (4 biên)",
+        "4 cạnh",
       );
 
       await sales.getByTestId("quote-closure-open").click();

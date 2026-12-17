@@ -1,5 +1,6 @@
 import {
   blowingActions,
+  hoChiMinhMonth,
   inSpan,
   LEDGER_FILTER_STATES,
   ledgerActions,
@@ -474,6 +475,19 @@ export function resolve(
     ),
     focus: resolveLedgerFocus(desk, lens.focus),
   };
+}
+
+export function ictMonth(now: Date): string {
+  return hoChiMinhMonth(now);
+}
+
+export function previousIctMonth(month: string): string {
+  const [yearStr, monthStr] = month.split("-");
+  const year = Number(yearStr);
+  const m = Number(monthStr);
+  if (!year || !m) return month;
+  if (m === 1) return `${year - 1}-12`;
+  return `${year}-${String(m - 1).padStart(2, "0")}`;
 }
 
 export function resolveBlowing(

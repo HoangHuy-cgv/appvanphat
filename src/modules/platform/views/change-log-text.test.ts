@@ -17,10 +17,8 @@ describe("history field labels", () => {
 
   it("keeps entity-specific names apart", () => {
     expect(changeFieldLabel("full_name", "material")).toBe("Tên đầy đủ");
-    expect(changeFieldLabel("full_name", "partner")).toBe("Tên pháp lý đầy đủ");
-    expect(changeFieldLabel("full_name", "product")).toBe(
-      "Tên đầy đủ (chứng từ)",
-    );
+    expect(changeFieldLabel("full_name", "partner")).toBe("Tên pháp lý");
+    expect(changeFieldLabel("full_name", "product")).toBe("Tên chứng từ");
   });
 
   it("names line, allocation, and file fields", () => {
@@ -51,7 +49,7 @@ describe("history values", () => {
   it("renders document states per entity", () => {
     expect(changeValueText("state", "draft", "sales_order")).toBe("Chờ cọc");
     expect(changeValueText("state", "sale", "sales_order")).toBe("Đã chốt");
-    expect(changeValueText("state", "draft", "work_order")).toBe("Nháp lệnh");
+    expect(changeValueText("state", "draft", "work_order")).toBe("Nháp");
     expect(changeValueText("state", "draft", "cash_voucher")).toBe("Nháp");
     expect(changeValueText("state", "draft", "sales_tool_charge")).toBe(
       "Chờ duyệt",

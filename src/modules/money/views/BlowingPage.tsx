@@ -26,7 +26,13 @@ import {
   type BlowingDocumentKind,
 } from "./blowing/DocumentForms.tsx";
 import { ComposeForm } from "./compose/Form.tsx";
-import { knownDocument, resolveBlowing, type ComposeDocument } from "./lens.ts";
+import {
+  ictMonth,
+  knownDocument,
+  previousIctMonth,
+  resolveBlowing,
+  type ComposeDocument,
+} from "./lens.ts";
 import { formatDong, moneyErrorLabel } from "./labels.ts";
 import { blowingAction, blowingLoader } from "./post.ts";
 
@@ -155,17 +161,23 @@ export default function BlowingPage({
         ? ({ mode: "view", voucherId: openId } as const)
         : ({ mode: "shut" } as const);
 
+  const now = new Date();
+  const currentIctMonth = ictMonth(now);
+  const prevIctMonth = previousIctMonth(currentIctMonth);
   const resolved = resolveBlowing(
     desk,
     monthParam,
-    new Date(),
+    now,
     focus,
     desk.outputs.map((output) => output.month),
   );
-  const visibleRows =
-    statusFilter === null
-      ? resolved.rows
-      : resolved.rows.filter((row) => row.state === statusFilter);
+  const pendingCount = resolved.rows.filter(
+    (row) => row.state === "unapproved",
+  ).length;
+  const showPendingOnly = statusFilter === "unapproved" && pendingCount > 0;
+  const visibleRows = showPendingOnly
+    ? resolved.rows.filter((row) => row.state === "unapproved")
+    : resolved.rows;
   const visibleSales =
     sellerFilter === null
       ? resolved.sales
@@ -286,42 +298,48 @@ export default function BlowingPage({
       </h1>
       {view === "cash" ? (
         <div className="catalog-toolbar">
-          <div className="seg-group">
-            <button
-              type="button"
-              className="seg-btn"
-              data-testid="blowing-status-all"
-              aria-pressed={statusFilter === null}
-              onClick={() => setStatusFilter(null)}
-            >
-              Tất cả
-            </button>
-            <button
-              type="button"
-              className="seg-btn"
-              data-testid="blowing-status-unapproved"
-              aria-pressed={statusFilter === "unapproved"}
-              onClick={() =>
-                setStatusFilter(
-                  statusFilter === "unapproved" ? null : "unapproved",
-                )
-              }
-            >
-              {labelFor("cash_voucher_state", "unapproved")}
-            </button>
-            <button
-              type="button"
-              className="seg-btn"
-              data-testid="blowing-status-posted"
-              aria-pressed={statusFilter === "posted"}
-              onClick={() =>
-                setStatusFilter(statusFilter === "posted" ? null : "posted")
-              }
-            >
-              {labelFor("cash_voucher_state", "posted")}
-            </button>
+          <div className="catalog-toolbar__actions">
+            {pendingCount > 0 ? (
+              <button
+                type="button"
+                className="money-pending-pill"
+                data-testid="blowing-pending-filter"
+                aria-pressed={showPendingOnly}
+                onClick={() =>
+                  setStatusFilter((current) =>
+                    current === "unapproved" ? null : "unapproved",
+                  )
+                }
+              >
+                <span className="money-pending-pill__dot" aria-hidden="true" />
+                <span>{labelFor("cash_voucher_state", "unapproved")}</span>
+                <span className="money-pending-pill__count">
+                  {pendingCount}
+                </span>
+              </button>
+            ) : null}
           </div>
           <div className="catalog-toolbar__actions">
+            <div className="seg-group" role="group" aria-label="Kỳ nhanh">
+              <button
+                type="button"
+                className="seg-btn"
+                data-testid="blowing-month-current"
+                aria-pressed={resolved.month === currentIctMonth}
+                onClick={() => handleMonth(currentIctMonth)}
+              >
+                Tháng này
+              </button>
+              <button
+                type="button"
+                className="seg-btn"
+                data-testid="blowing-month-previous"
+                aria-pressed={resolved.month === prevIctMonth}
+                onClick={() => handleMonth(prevIctMonth)}
+              >
+                Tháng trước
+              </button>
+            </div>
             <div>
               <select
                 className="money-month-select"
@@ -346,14 +364,7 @@ export default function BlowingPage({
             />
             {!isMobile ? (
               <>
-                <button
-                  type="button"
-                  className="button button--primary"
-                  data-testid="blowing-open-compose"
-                  onClick={handleOpenCompose}
-                >
-                  {labelFor("action", "create_voucher")}
-                </button>
+                <BlowingExport rows={visibleRows} query={query} />
                 <button
                   type="button"
                   className="button button--secondary"
@@ -362,7 +373,14 @@ export default function BlowingPage({
                 >
                   {labelFor("action", "close_blowing_month")}
                 </button>
-                <BlowingExport rows={visibleRows} query={query} />
+                <button
+                  type="button"
+                  className="button button--primary"
+                  data-testid="blowing-open-compose"
+                  onClick={handleOpenCompose}
+                >
+                  {labelFor("action", "create_voucher")}
+                </button>
               </>
             ) : null}
           </div>
@@ -448,6 +466,13 @@ export default function BlowingPage({
             </div>
             {!isMobile ? (
               <>
+                <BlowingDocumentsExport
+                  outputs={desk.outputs}
+                  sales={visibleSales}
+                  trades={visibleTrades}
+                  docTab={docTab}
+                  query={query}
+                />
                 <button
                   type="button"
                   className="button button--primary"
@@ -464,13 +489,6 @@ export default function BlowingPage({
                 >
                   Tạo chứng từ
                 </button>
-                <BlowingDocumentsExport
-                  outputs={desk.outputs}
-                  sales={visibleSales}
-                  trades={visibleTrades}
-                  docTab={docTab}
-                  query={query}
-                />
               </>
             ) : null}
           </div>
@@ -482,19 +500,22 @@ export default function BlowingPage({
           role="region"
           aria-label={labelFor("screen", "blowing")}
         >
-          <div className="money-kpi money-kpi--static">
+          <div className="money-kpi money-kpi--static" data-tone="receivable">
             <span className="money-kpi__label">Doanh thu</span>
             <span className="money-kpi__value">
               {formatDong(resolved.totals.revenue)}
             </span>
           </div>
-          <div className="money-kpi money-kpi--static">
+          <div className="money-kpi money-kpi--static" data-tone="payable">
             <span className="money-kpi__label">Chi phí</span>
             <span className="money-kpi__value">
               {formatDong(resolved.totals.expense)}
             </span>
           </div>
-          <div className="money-kpi money-kpi--static">
+          <div
+            className="money-kpi money-kpi--static"
+            data-tone={resolved.totals.result < 0 ? "payable" : "accounts"}
+          >
             <span className="money-kpi__label">
               {labelFor("accounting_unit", "unit_result")}
             </span>
@@ -502,7 +523,7 @@ export default function BlowingPage({
               {formatDong(resolved.totals.result)}
             </span>
           </div>
-          <div className="money-kpi money-kpi--static">
+          <div className="money-kpi money-kpi--static" data-tone="cashbook">
             <span className="money-kpi__label">
               {labelFor("accounting_unit", "blowing_fund")}
             </span>

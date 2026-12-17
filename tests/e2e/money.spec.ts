@@ -496,9 +496,7 @@ test(
     await expect(page.getByRole("dialog")).toContainText(supplierName);
     await expect(page.getByRole("dialog")).toContainText("331 · NCC hoàn tiền");
     await expect(page.getByRole("dialog")).toContainText("+500.000 đ");
-    await expect(page.getByRole("dialog")).not.toContainText(
-      "Còn chưa phân bổ",
-    );
+    await expect(page.getByRole("dialog")).not.toContainText("Chưa phân bổ");
     await expect(
       page.getByRole("dialog").getByTestId("money-allocate-order"),
     ).toHaveCount(0);
@@ -679,9 +677,7 @@ test(
     await expect(page.getByRole("dialog")).toContainText(dualName);
     await expect(page.getByRole("dialog")).toContainText("331 · NCC hoàn tiền");
     await expect(page.getByRole("dialog")).toContainText("+500.000 đ");
-    await expect(page.getByRole("dialog")).not.toContainText(
-      "Còn chưa phân bổ",
-    );
+    await expect(page.getByRole("dialog")).not.toContainText("Chưa phân bổ");
     await expect(
       page.getByRole("dialog").getByTestId("money-allocate-order"),
     ).toHaveCount(0);
@@ -699,9 +695,7 @@ test(
     await expect(page.getByRole("dialog")).toContainText(dualName);
     await expect(page.getByRole("dialog")).toContainText("331 · NCC hoàn tiền");
     await expect(page.getByRole("dialog")).toContainText("+500.000 đ");
-    await expect(page.getByRole("dialog")).not.toContainText(
-      "Còn chưa phân bổ",
-    );
+    await expect(page.getByRole("dialog")).not.toContainText("Chưa phân bổ");
     await expect(
       page.getByRole("dialog").getByTestId("money-allocate-order"),
     ).toHaveCount(0);

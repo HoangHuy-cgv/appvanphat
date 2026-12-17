@@ -484,6 +484,7 @@ export default function PurchasePage() {
         </div>
 
         <div className="catalog-toolbar__actions">
+          <PeriodChips />
           <div
             onBlur={commitDraft}
             onKeyDown={commitOnEnter}
@@ -499,35 +500,24 @@ export default function PurchasePage() {
           </div>
 
           {tab === "stock" ? (
-            <div className="seg-group" role="group" aria-label="Lọc đơn vị">
-              <button
-                type="button"
-                className="seg-btn"
-                aria-pressed={unitFilter === "all"}
-                onClick={() => setUnitFilter("all")}
-                data-testid="filter-unit-all"
-              >
-                {labelFor("time_span", "all")}
-              </button>
-              <button
-                type="button"
-                className="seg-btn"
-                aria-pressed={unitFilter === "van_phat"}
-                onClick={() => setUnitFilter("van_phat")}
-                data-testid="filter-unit-van-phat"
-              >
+            <select
+              className="money-month-select"
+              data-testid="filter-unit-select"
+              aria-label="Lọc đơn vị"
+              value={unitFilter}
+              onChange={(e) => {
+                const v = e.target.value;
+                setUnitFilter(v === "van_phat" || v === "may_thoi" ? v : "all");
+              }}
+            >
+              <option value="all">{labelFor("time_span", "all")}</option>
+              <option value="van_phat">
                 {labelFor("accounting_unit", "van_phat")}
-              </button>
-              <button
-                type="button"
-                className="seg-btn"
-                aria-pressed={unitFilter === "may_thoi"}
-                onClick={() => setUnitFilter("may_thoi")}
-                data-testid="filter-unit-may-thoi"
-              >
+              </option>
+              <option value="may_thoi">
                 {labelFor("accounting_unit", "blowing_machine")}
-              </button>
-            </div>
+              </option>
+            </select>
           ) : null}
 
           {tab === "silk" && !isMobile ? (
@@ -569,10 +559,6 @@ export default function PurchasePage() {
             />
           ) : null}
         </div>
-      </div>
-
-      <div className="catalog-period">
-        <PeriodChips />
       </div>
 
       {tab === "order" ? (

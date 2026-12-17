@@ -280,6 +280,10 @@ export default function MoneyPage() {
           ) : null}
         </div>
         <div className="catalog-toolbar__actions">
+          {resolved.surface === "cashbook" ||
+          resolved.surface === "accounts" ? (
+            <PeriodChips periods={LEDGER_PERIODS} />
+          ) : null}
           <SearchField
             testId="money-search"
             searchLabel="Tìm đối tác, mã, nội dung"
@@ -343,11 +347,6 @@ export default function MoneyPage() {
           </button>
         ))}
       </div>
-      {resolved.surface === "cashbook" || resolved.surface === "accounts" ? (
-        <div className="catalog-period">
-          <PeriodChips periods={LEDGER_PERIODS} />
-        </div>
-      ) : null}
       {error !== null && resolved.focus.mode === "shut" ? (
         <p className="strip strip--danger" role="alert">
           {moneyErrorLabel(error)}

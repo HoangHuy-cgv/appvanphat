@@ -530,7 +530,7 @@ test(
         "Chờ chốt",
       );
       await expect(page.getByTestId("overview-orders-card")).toContainText(
-        "Đã giao — Chờ thu",
+        "Chờ thu tiền",
       );
       await expect(page.getByTestId("overview-production-card")).toContainText(
         "Đang chạy",

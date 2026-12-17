@@ -106,37 +106,37 @@ settled for an upcoming screen.
 
 ## 1. Core entities
 
-| Code                        | Label                   | Meaning                                                                                                                                                                                                                                                             | Status  |
-| :-------------------------- | :---------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------ |
-| `entity/quotation`          | Phiếu xin giá           | Request for price on uncataloged or unpriced products (UI screen: `Xin giá`, code `BG-YYMM-NNN`). Converts via `make_sales_order` into catalog `product` row(s) and a `sales_order`.                                                                                | settled |
-| `entity/quotation_line`     | Dòng xin giá            | One product spec requested on a `quotation` before catalog SKU creation.                                                                                                                                                                                            | settled |
-| `entity/sales_order`        | Đơn hàng                | The root commercial order for already-cataloged, priced products. One `DH` code from creation. Holds commercial terms and owns child documents. Carries `quotation_id` when converted from `Xin giá` and `amended_from` when replacing a cancelled order.           | settled |
-| `entity/sales_order_line`   | Dòng hàng               | One catalog product on one order. Carries the spec snapshot, unit price, and the quantity ledger.                                                                                                                                                                   | settled |
-| `entity/purchase_order`     | Đơn mua hàng            | Material bought from one supplier. Origin is `order` or `stock`.                                                                                                                                                                                                    | settled |
-| `entity/receipt`            | Phiếu nhận hàng         | Goods arriving from a supplier. **Never money.** Money direction is `cash_voucher` with kind `receive`.                                                                                                                                                             | settled |
-| `entity/delivery`           | Phiếu giao hàng         | Goods leaving to the customer. Needs a proof photo.                                                                                                                                                                                                                 | settled |
-| `entity/work_order`         | Lệnh sản xuất           | Work performed at the workshop. Origin is `sales` or `stock`. See §4.                                                                                                                                                                                               | settled |
-| `entity/job_card`           | Bước làm                | One stage card on one work order, reported on Desktop `/production`.                                                                                                                                                                                                | settled |
-| `entity/print_job_line`     | Dòng in                 | One order line sent on one `print_job`.                                                                                                                                                                                                                             | settled |
-| `entity/print_job`          | Phiếu gửi in            | Silk-screen dispatch to one silk shop. Covers many orders. Not a purchase order.                                                                                                                                                                                    | settled |
-| `entity/cash_voucher`       | Phiếu thu / Phiếu chi   | Money in or out (ERPNext `Payment Entry` shape). `kind` is `receive` or `pay`. Links directly to a `sales_order` or supplier document (`purchase_order` / `receipt` / `print_job`).                                                                                 | settled |
-| `entity/stock_ledger_entry` | —                       | One signed stock movement. The only source of truth for quantity.                                                                                                                                                                                                   | settled |
-| `entity/stock_balance`      | Tồn kho                 | Cached balance derived from the ledger. Never written by hand.                                                                                                                                                                                                      | settled |
-| `entity/stock_adjustment`   | Phiếu kiểm kê           | One direct count correction on one item x warehouse, carrying the `KK-YYMM-NNN` code.                                                                                                                                                                               | settled |
-| `entity/partner`            | Đối tác                 | One party. Holds the `customer` role, the `supplier` role, or both, and carries one `DT` code.                                                                                                                                                                      | settled |
-| `entity/customer`           | Khách hàng              | The customer role of a partner. The buyer of an order. Holds its own salesperson and shares the partner's single payment mode.                                                                                                                                      | settled |
-| `entity/supplier`           | Nhà cung cấp            | The supplier role of a partner. Buyer of nothing; sells material or silk work. Holds its own kind and shares the partner's single payment mode. The cylinder maker is not a v3 supplier.                                                                            | settled |
-| `entity/product`            | Sản phẩm                | Something sold to a customer. Owns spec, `selling_price`, and BOM. Custom groups (`laminated_pouch`, `laminated_roll`) belong to one owning `customer` (`customer_id`); stocked/bulk groups (`tui_ngcs`, `single_film_pouch`) remain shared (`customer_id = null`). | settled |
-| `entity/bom`                | Định mức vật tư         | Material consumption per unit of one product, one layer per row. Lists layers; reserves no stock.                                                                                                                                                                   | settled |
-| `entity/product_component`  | Dòng định mức           | One material row on the product's current BOM. Links a `material` row and stores the quantity per unit. The unit comes from the product group and is not stored on the row.                                                                                         | settled |
-| `entity/material`           | Vật tư                  | Something bought and consumed. Film, accessories, packaging.                                                                                                                                                                                                        | settled |
-| `entity/blowing_output`     | Nhập sản lượng Máy thổi | One accountant-entered daily film output record in kilograms.                                                                                                                                                                                                       | settled |
-| `entity/blowing_film_sale`  | Phiếu bán màng          | One posted film sale from Máy thổi: stock-in for Vạn Phát with no partner, or a resell to a catalog partner attributed to Vạn Phát or Tuệ Nhi, carrying 8% VAT.                                                                                                     | settled |
-| `entity/film_purchase`      | Phiếu mua màng          | One Vạn Phát film purchase from Máy thổi (a live copy of its film sale) or from Tuệ Nhi (recorded directly); the only film trade that enters Vạn Phát stock.                                                                                                        | shipped |
-| `entity/print_tool`         | Trục in                 | The customer's rotogravure cylinder, bought outside the app. Keeps its last location only. Applied only on `rotogravure` (`new_print` / no existing cylinder). An offset `plate` (`Khuôn in`) is never a row here.                                                  | settled |
-| `entity/sales_tool_charge`  | Phí trục sau chốt đơn   | A cylinder needed after `Chốt đơn`, stored on its own `TC` document and linked to one `print_tool`. Only `approved` charges add to the order base; a `draft` is not money.                                                                                          | settled |
-| `entity/brand`              | Thương hiệu             | Single brand attribute on bulk stocked orders (`tui_ngcs`, `single_film_pouch`). One order/quotation carries one brand; `partner.brands_json` stores suggestions only. Never call it `nhãn hàng` or `nhãn hiệu`.                                                    | settled |
-| `entity/employee`           | Nhân viên               | One person, at most one role. A floor helper has none.                                                                                                                                                                                                              | settled |
+| Code                        | Label              | Meaning                                                                                                                                                                                                                                                             | Status  |
+| :-------------------------- | :----------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------ |
+| `entity/quotation`          | Phiếu xin giá      | Request for price on uncataloged or unpriced products (UI screen: `Xin giá`, code `BG-YYMM-NNN`). Converts via `make_sales_order` into catalog `product` row(s) and a `sales_order`.                                                                                | settled |
+| `entity/quotation_line`     | Dòng xin giá       | One product spec requested on a `quotation` before catalog SKU creation.                                                                                                                                                                                            | settled |
+| `entity/sales_order`        | Đơn hàng           | The root commercial order for already-cataloged, priced products. One `DH` code from creation. Holds commercial terms and owns child documents. Carries `quotation_id` when converted from `Xin giá` and `amended_from` when replacing a cancelled order.           | settled |
+| `entity/sales_order_line`   | Dòng hàng          | One catalog product on one order. Carries the spec snapshot, unit price, and the quantity ledger.                                                                                                                                                                   | settled |
+| `entity/purchase_order`     | Đơn mua hàng       | Material bought from one supplier. Origin is `order` or `stock`.                                                                                                                                                                                                    | settled |
+| `entity/receipt`            | Phiếu nhận hàng    | Goods arriving from a supplier. **Never money.** Money direction is `cash_voucher` with kind `receive`.                                                                                                                                                             | settled |
+| `entity/delivery`           | Phiếu giao hàng    | Goods leaving to the customer. Needs a proof photo.                                                                                                                                                                                                                 | settled |
+| `entity/work_order`         | Lệnh sản xuất      | Work performed at the workshop. Origin is `sales` or `stock`. See §4.                                                                                                                                                                                               | settled |
+| `entity/job_card`           | Bước làm           | One stage card on one work order, reported on Desktop `/production`.                                                                                                                                                                                                | settled |
+| `entity/print_job_line`     | Dòng in            | One order line sent on one `print_job`.                                                                                                                                                                                                                             | settled |
+| `entity/print_job`          | Phiếu gửi in       | Silk-screen dispatch to one silk shop. Covers many orders. Not a purchase order.                                                                                                                                                                                    | settled |
+| `entity/cash_voucher`       | Phiếu thu / chi    | Money in or out (ERPNext `Payment Entry` shape). `kind` is `receive` or `pay`. Links directly to a `sales_order` or supplier document (`purchase_order` / `receipt` / `print_job`).                                                                                 | settled |
+| `entity/stock_ledger_entry` | —                  | One signed stock movement. The only source of truth for quantity.                                                                                                                                                                                                   | settled |
+| `entity/stock_balance`      | Tồn kho            | Cached balance derived from the ledger. Never written by hand.                                                                                                                                                                                                      | settled |
+| `entity/stock_adjustment`   | Phiếu kiểm kê      | One direct count correction on one item x warehouse, carrying the `KK-YYMM-NNN` code.                                                                                                                                                                               | settled |
+| `entity/partner`            | Đối tác            | One party. Holds the `customer` role, the `supplier` role, or both, and carries one `DT` code.                                                                                                                                                                      | settled |
+| `entity/customer`           | Khách hàng         | The customer role of a partner. The buyer of an order. Holds its own salesperson and shares the partner's single payment mode.                                                                                                                                      | settled |
+| `entity/supplier`           | Nhà cung cấp       | The supplier role of a partner. Buyer of nothing; sells material or silk work. Holds its own kind and shares the partner's single payment mode. The cylinder maker is not a v3 supplier.                                                                            | settled |
+| `entity/product`            | Sản phẩm           | Something sold to a customer. Owns spec, `selling_price`, and BOM. Custom groups (`laminated_pouch`, `laminated_roll`) belong to one owning `customer` (`customer_id`); stocked/bulk groups (`tui_ngcs`, `single_film_pouch`) remain shared (`customer_id = null`). | settled |
+| `entity/bom`                | Định mức vật tư    | Material consumption per unit of one product, one layer per row. Lists layers; reserves no stock.                                                                                                                                                                   | settled |
+| `entity/product_component`  | Dòng định mức      | One material row on the product's current BOM. Links a `material` row and stores the quantity per unit. The unit comes from the product group and is not stored on the row.                                                                                         | settled |
+| `entity/material`           | Vật tư             | Something bought and consumed. Film, accessories, packaging.                                                                                                                                                                                                        | settled |
+| `entity/blowing_output`     | Sản lượng thổi     | One accountant-entered daily film output record in kilograms.                                                                                                                                                                                                       | settled |
+| `entity/blowing_film_sale`  | Phiếu bán màng     | One posted film sale from Máy thổi: stock-in for Vạn Phát with no partner, or a resell to a catalog partner attributed to Vạn Phát or Tuệ Nhi, carrying 8% VAT.                                                                                                     | settled |
+| `entity/film_purchase`      | Phiếu mua màng     | One Vạn Phát film purchase from Máy thổi (a live copy of its film sale) or from Tuệ Nhi (recorded directly); the only film trade that enters Vạn Phát stock.                                                                                                        | shipped |
+| `entity/print_tool`         | Trục in            | The customer's rotogravure cylinder, bought outside the app. Keeps its last location only. Applied only on `rotogravure` (`new_print` / no existing cylinder). An offset `plate` (`Khuôn in`) is never a row here.                                                  | settled |
+| `entity/sales_tool_charge`  | Phí trục phát sinh | A cylinder needed after `Chốt đơn`, stored on its own `TC` document and linked to one `print_tool`. Only `approved` charges add to the order base; a `draft` is not money.                                                                                          | settled |
+| `entity/brand`              | Thương hiệu        | Single brand attribute on bulk stocked orders (`tui_ngcs`, `single_film_pouch`). One order/quotation carries one brand; `partner.brands_json` stores suggestions only. Never call it `nhãn hàng` or `nhãn hiệu`.                                                    | settled |
+| `entity/employee`           | Nhân viên          | One person, at most one role. A floor helper has none.                                                                                                                                                                                                              | settled |
 
 ## 2. Document states
 
@@ -178,8 +178,8 @@ The `Đơn hàng` list splits into four work tabs plus `Đã hủy`. A `draft` (
 | :--------------------- | :---------------- | :---------------------------------------------------------------------- |
 | `sales_tab/pending`    | Chờ chốt          | `draft` orders: new drafts and prepaid orders awaiting deposit.         |
 | `sales_tab/active`     | Đang thực hiện    | Confirmed orders not yet delivered in full. The board's default tab.    |
-| `sales_tab/collect`    | Đã giao — Chờ thu | `full` orders that still carry `order_receivable > 0`.                  |
-| `sales_face/delivered` | Đã giao (chờ thu) | The face of a `collect`-tab order: delivered in full, money still owed. |
+| `sales_tab/collect`    | Chờ thu tiền      | `full` orders that still carry `order_receivable > 0`.                  |
+| `sales_face/delivered` | Đã giao · Chờ thu | The face of a `collect`-tab order: delivered in full, money still owed. |
 
 ### 2.2a Post-sale tool charge (`Phí trục sau chốt đơn`)
 
@@ -199,39 +199,39 @@ The added-lines table shows one more status word before a line is priced:
 
 ### 2.3 Document states (`purchase_order`, `receipt`, `delivery`, `print_job`, `work_order`, `cash_voucher`, `job_card`)
 
-| Code                                   | Label           |
-| :------------------------------------- | :-------------- |
-| `purchase_order_state/ordered`         | Đã đặt          |
-| `purchase_order_state/partial_receipt` | Nhận một phần   |
-| `purchase_order_state/received`        | Đã nhận đủ      |
-| `purchase_order_state/cancel`          | Đã hủy          |
-| `receipt_state/receipt_draft`          | Nháp phiếu nhận |
-| `receipt_state/receipt_done`           | Đã nhập         |
-| `receipt_state/cancel`                 | Đã hủy          |
-| `delivery_state/delivery_draft`        | Nháp phiếu giao |
-| `delivery_state/delivery_done`         | Đã giao         |
-| `delivery_state/cancel`                | Đã hủy          |
-| `print_job_state/job_draft`            | Nháp phiếu in   |
-| `print_job_state/sent`                 | Đã gửi          |
-| `print_job_state/partial`              | Nhận một phần   |
-| `print_job_state/closed`               | Đã đóng         |
-| `print_job_state/cancel`               | Đã hủy          |
-| `work_order_state/draft`               | Nháp lệnh       |
-| `work_order_state/ready`               | Sẵn sàng        |
-| `work_order_state/in_progress`         | Đang làm        |
-| `work_order_state/done`                | Xong            |
-| `work_order_state/cancel`              | Đã hủy          |
-| `cash_voucher_state/draft`             | Nháp            |
-| `cash_voucher_state/unapproved`        | Chờ duyệt       |
-| `cash_voucher_state/posted`            | Đã ghi sổ       |
-| `cash_voucher_state/cancel`            | Đã hủy          |
-| `job_card_state/open`                  | Chờ nhận        |
-| `job_card_state/claimed`               | Đã nhận         |
-| `job_card_state/paused`                | Tạm dừng        |
-| `job_card_state/running`               | Đang làm        |
-| `job_card_state/finished`              | Xong            |
-| `job_card_state/cancel`                | Đã hủy          |
-| `job_card_state/priority`              | —               |
+| Code                                   | Label         |
+| :------------------------------------- | :------------ |
+| `purchase_order_state/ordered`         | Đã đặt        |
+| `purchase_order_state/partial_receipt` | Nhận một phần |
+| `purchase_order_state/received`        | Đã nhận đủ    |
+| `purchase_order_state/cancel`          | Đã hủy        |
+| `receipt_state/receipt_draft`          | Nháp          |
+| `receipt_state/receipt_done`           | Đã nhập       |
+| `receipt_state/cancel`                 | Đã hủy        |
+| `delivery_state/delivery_draft`        | Nháp          |
+| `delivery_state/delivery_done`         | Đã giao       |
+| `delivery_state/cancel`                | Đã hủy        |
+| `print_job_state/job_draft`            | Nháp          |
+| `print_job_state/sent`                 | Đã gửi        |
+| `print_job_state/partial`              | Nhận một phần |
+| `print_job_state/closed`               | Đã đóng       |
+| `print_job_state/cancel`               | Đã hủy        |
+| `work_order_state/draft`               | Nháp          |
+| `work_order_state/ready`               | Sẵn sàng      |
+| `work_order_state/in_progress`         | Đang làm      |
+| `work_order_state/done`                | Xong          |
+| `work_order_state/cancel`              | Đã hủy        |
+| `cash_voucher_state/draft`             | Nháp          |
+| `cash_voucher_state/unapproved`        | Chờ duyệt     |
+| `cash_voucher_state/posted`            | Đã ghi sổ     |
+| `cash_voucher_state/cancel`            | Đã hủy        |
+| `job_card_state/open`                  | Chờ nhận      |
+| `job_card_state/claimed`               | Đã nhận       |
+| `job_card_state/paused`                | Tạm dừng      |
+| `job_card_state/running`               | Đang làm      |
+| `job_card_state/finished`              | Xong          |
+| `job_card_state/cancel`                | Đã hủy        |
+| `job_card_state/priority`              | —             |
 
 `full`, `done`, `closed`, `received`, and `completed` are five different words and are never interchangeable.
 `full` means the goods went out. `completed` means the goods went out and the money came in.
@@ -338,10 +338,10 @@ Only `laminated_pouch` has a selectable `Tuyến` (`route`, defaulting `null` at
 
 ## 4. Work order origins
 
-| Origin                    | Label            | Belongs to                         | Input                                       | Output                     | Trigger                                                                          |
-| :------------------------ | :--------------- | :--------------------------------- | :------------------------------------------ | :------------------------- | :------------------------------------------------------------------------------- |
-| `work_order_origin/sales` | Lệnh cho đơn     | One `sales_order_line`             | Material issued for that order              | Delivered to the customer  | QLSX creates it when material is in stock                                        |
-| `work_order_origin/stock` | Lệnh bổ sung tồn | Floor stock report, no sales order | Material bought by a `stock` purchase order | Returns to `stock_balance` | Stock hits its floor; the floor reports; accountant buys; QLSX creates the order |
+| Origin                    | Label       | Belongs to                         | Input                                       | Output                     | Trigger                                                                          |
+| :------------------------ | :---------- | :--------------------------------- | :------------------------------------------ | :------------------------- | :------------------------------------------------------------------------------- |
+| `work_order_origin/sales` | Theo đơn    | One `sales_order_line`             | Material issued for that order              | Delivered to the customer  | QLSX creates it when material is in stock                                        |
+| `work_order_origin/stock` | Bổ sung tồn | Floor stock report, no sales order | Material bought by a `stock` purchase order | Returns to `stock_balance` | Stock hits its floor; the floor reports; accountant buys; QLSX creates the order |
 
 `stock` origin exists because `tui_ngcs` is manufactured for inventory, not for one customer. The service refuses a `stock` work order for any other product group.
 
@@ -357,18 +357,18 @@ A work order does **not** reserve material. Submitting it issues what it needs a
 
 The pouch is five fields, not one. Full matrix and compatibility rules: `docs/business/catalog.md`.
 
-| Code                            | Label                        | Status  |
-| :------------------------------ | :--------------------------- | :------ |
-| `pouch_style/stand_up_pouch`    | Túi đáy đứng                 | settled |
-| `pouch_style/three_side_seal`   | Túi 3 biên                   | settled |
-| `pouch_style/side_gusset`       | Túi xếp hông hàn lưng        | settled |
-| `pouch_style/flat_bottom_pouch` | Túi 8 cạnh                   | settled |
-| `pouch_style/quad_seal`         | Túi xếp hông 4 cạnh (4 biên) | settled |
-| `pouch_style/pillow_bag`        | Túi lưng giữa                | settled |
-| `pouch_style/t_shirt_bag`       | Túi quai thỏ                 | settled |
-| `pouch_style/die_cut_handle`    | Túi hột xoài                 | settled |
-| `pouch_style/adhesive_tape_bag` | Túi dán miệng                | settled |
-| `pouch_style/flat_open_bag`     | Túi miệng bằng               | settled |
+| Code                            | Label         | Status  |
+| :------------------------------ | :------------ | :------ |
+| `pouch_style/stand_up_pouch`    | Đáy đứng      | settled |
+| `pouch_style/three_side_seal`   | 3 biên        | settled |
+| `pouch_style/side_gusset`       | Xếp hông lưng | settled |
+| `pouch_style/flat_bottom_pouch` | 8 cạnh        | settled |
+| `pouch_style/quad_seal`         | 4 cạnh        | settled |
+| `pouch_style/pillow_bag`        | Lưng giữa     | settled |
+| `pouch_style/t_shirt_bag`       | Quai thỏ      | settled |
+| `pouch_style/die_cut_handle`    | Hột xoài      | settled |
+| `pouch_style/adhesive_tape_bag` | Dán miệng     | settled |
+| `pouch_style/flat_open_bag`     | Miệng bằng    | settled |
 
 `tui_ngcs` is fixed to `stand_up_pouch`. A pouch is five fields: style, seal, closure, features, and group. See `catalog.md`.
 
@@ -445,16 +445,16 @@ A `rotogravure` `new_print` order (or `Chưa có trục` quotation) uses a `cyli
 | `pouch`            | Túi       | `combine`, `trading`, `single_film_pouch`. `order` origin only.                              |
 | `accessory`        | Phụ kiện  | `stock` origin only.                                                                         |
 
-| Code                           | Label             | Meaning                                                                                                                                                                            |
-| :----------------------------- | :---------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `field/silk_print_price`       | Giá in lụa        | The Thanh Tùng silk-printing cost per piece on a `tui_ngcs` product (`product.silk_print_price`), edited beside `Giá bán`; a new `IN` line reads it ([supply.md §3.1](supply.md)). |
-| `field/return_reason`          | Lý do trả         | The reason chip on a `Phiếu trả hàng`, one of the three `return_reason` values (§2.5).                                                                                             |
-| `field/pending_qty`            | Còn lại phải nhận | Remaining quantity to receive on a purchase order line.                                                                                                                            |
-| `field/received_qty`           | Thực nhận         | Quantity actually received on a receipt line.                                                                                                                                      |
-| `field/returned_qty`           | Nhận về           | Quantity the silk supplier returned on a print job line.                                                                                                                           |
-| `action/create_purchase_order` | Tạo đơn mua       | Opens the `PO` create drawer on `/purchase` and in the `/sales` order drawer.                                                                                                      |
-| `action/close_purchase_order`  | Chốt nhận đủ      | Closes a `partial_receipt` `PO` short: the unreceived remainder ceases to exist and the `PO` reads `received` ([supply.md §1.1](supply.md)).                                       |
-| `action/create_print_job`      | Tạo phiếu gửi in  | Creates one `IN` dispatch to Thanh Tùng from the selected silk-screen order lines ([supply.md §3.1](supply.md)).                                                                   |
+| Code                           | Label            | Meaning                                                                                                                                                                            |
+| :----------------------------- | :--------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `field/silk_print_price`       | Giá in lụa       | The Thanh Tùng silk-printing cost per piece on a `tui_ngcs` product (`product.silk_print_price`), edited beside `Giá bán`; a new `IN` line reads it ([supply.md §3.1](supply.md)). |
+| `field/return_reason`          | Lý do trả        | The reason chip on a `Phiếu trả hàng`, one of the three `return_reason` values (§2.5).                                                                                             |
+| `field/pending_qty`            | Còn phải nhận    | Remaining quantity to receive on a purchase order line.                                                                                                                            |
+| `field/received_qty`           | Thực nhận        | Quantity actually received on a receipt line.                                                                                                                                      |
+| `field/returned_qty`           | Nhận về          | Quantity the silk supplier returned on a print job line.                                                                                                                           |
+| `action/create_purchase_order` | Tạo đơn mua      | Opens the `PO` create drawer on `/purchase` and in the `/sales` order drawer.                                                                                                      |
+| `action/close_purchase_order`  | Chốt nhận đủ     | Closes a `partial_receipt` `PO` short: the unreceived remainder ceases to exist and the `PO` reads `received` ([supply.md §1.1](supply.md)).                                       |
+| `action/create_print_job`      | Tạo phiếu gửi in | Creates one `IN` dispatch to Thanh Tùng from the selected silk-screen order lines ([supply.md §3.1](supply.md)).                                                                   |
 
 ## 8. Order types
 
@@ -579,7 +579,7 @@ Ledger and voucher field labels. The grid's `Đơn vị` field takes its label f
 | `field/account`                          | Tài khoản                                                        | The account field, one of the four `account` values.                                                                                                                |
 | `field/counter_account`                  | Tài khoản nhận                                                   | The account money arrives in: `paid_to` on a receipt and the target account of an internal transfer.                                                                |
 | `field/amount`                           | Số tiền                                                          | The voucher amount field.                                                                                                                                           |
-| `field/unallocated_amount`               | Còn chưa phân bổ                                                 | The part of a posted `PT` not yet allocated to a document.                                                                                                          |
+| `field/unallocated_amount`               | Chưa phân bổ                                                     | The part of a posted `PT` not yet allocated to a document.                                                                                                          |
 | `field/opening_balance`                  | Số dư đầu kỳ                                                     | The stored opening balance of one cash or bank account; the account balance is the opening balance plus the recorded net ([money.md §1.4](money.md)).               |
 | `field/opening_balance_amount`           | Số dư mới                                                        | The new opening-balance amount entered in the inline editor on the accounts tab ([money.md §1.4](money.md)).                                                        |
 | `cash_category/unspecified`              | Khác                                                             | The neutral category text when a category is printed with no kind. A receipt and a payment still each carry their own `other`.                                      |
@@ -587,7 +587,7 @@ Ledger and voucher field labels. The grid's `Đơn vị` field takes its label f
 | `action/create_pay_voucher`              | Tạo phiếu chi                                                    | The button that opens the compose drawer for a `PC` payment voucher.                                                                                                |
 | `action/create_voucher`                  | Lập phiếu                                                        | The single button on `/money` that opens the compose drawer, where `Loại phiếu` picks receipt, payment, or transfer.                                                |
 | `action/transfer_voucher`                | Chuyển quỹ                                                       | The chip, title, and submit label of the internal transfer drawer (`cash_transfer` in [money.md §1.2](money.md)).                                                   |
-| `action/set_opening_balance`             | Lưu số dư đầu kỳ                                                 | The button that stores an account's opening balance on the `/money` accounts tab ([money.md §1.4](money.md)).                                                       |
+| `action/set_opening_balance`             | Lưu số dư                                                        | The button that stores an account's opening balance on the `/money` accounts tab ([money.md §1.4](money.md)).                                                       |
 | `refusal/ask_accountant_release_deposit` | Nhờ Kế toán hoặc Giám đốc gỡ phân bổ phiếu thu trước khi hủy đơn | Shown on a draft order that carries a posted `PT` when the signed-in role may not unlink it; sales sees this instead of an unlink action ([money.md §4](money.md)). |
 
 ### 10.1 Number display rule
@@ -756,8 +756,8 @@ Stock screen labels:
 | `field/note`               | Ghi chú kiểm kê      |
 | `field/warehouse`          | Kho                  | The warehouse a stock row or scrap sale belongs to (`van_phat` or `blowing_machine`)        |
 | `field/scrap_sale`         | Bán phế liệu         | The scrap sale section and button on `/inventory`                                           |
-| `field/scrap_stock_code`   | Kiểm kho (KK)        | The paired stock-adjustment code (KK-…) on a scrap sale row                                 |
-| `field/scrap_voucher_code` | Phiếu thu (PT)       | The paired receipt voucher code (PT-…) on a scrap sale row                                  |
+| `field/scrap_stock_code`   | Mã KK                | The paired stock-adjustment code (KK-…) on a scrap sale row                                 |
+| `field/scrap_voucher_code` | Mã PT                | The paired receipt voucher code (PT-…) on a scrap sale row                                  |
 | `field/cancel_reason`      | Lý do hủy            | The required reason for cancelling a posted document                                        |
 | `field/change_reason`      | Lý do thực hiện      | The optional reason recorded with an intentional change, such as setting an opening balance |
 | `action/record_scrap_sale` | Bán phế liệu         | Records a paired scrap sale (stock deduction plus posted `PT`) on `/inventory`              |
@@ -814,26 +814,26 @@ A code is issued by `allocateCode` in the `platform` module immediately before t
 
 `Lịch sử thao tác` renders the stored row display-only: the field code becomes its `field/` label below and each stored value becomes the matching namespace label (`sales_order_state`, `role`, `payment_mode`, …). Stored keys never change; old and new rows share the same rendering.
 
-| Code                      | Label                | Meaning                                                         | Status  |
-| :------------------------ | :------------------- | :-------------------------------------------------------------- | :------ |
-| `field/state`             | Trạng thái           | The lifecycle state of the logged document or line.             | settled |
-| `field/order_type`        | Loại đơn             | New print, reprint, or reprint with edits.                      | settled |
-| `field/route`             | Tuyến hàng           | In-house, combined, or trading fulfilment route.                | settled |
-| `field/name`              | Tên                  | Short display name of a master, partner, or purchase line.      | settled |
-| `field/history_note`      | Ghi chú              | Free note shown on a history row (orders, vouchers, purchases). | settled |
-| `field/cylinder_quantity` | Số trục              | Cylinder count for the order line tool charge.                  | settled |
-| `field/delivery_date`     | Ngày giao            | Promised delivery date of the order line.                       | settled |
-| `field/design_file_key`   | Tệp thiết kế         | Artwork file attached to the order line.                        | settled |
-| `field/allocation`        | Phân bổ              | Voucher amount allocated to a document.                         | settled |
-| `field/allocation_unlink` | Gỡ phân bổ           | A removed voucher allocation.                                   | settled |
-| `field/added`             | Thêm dòng            | A purchase line added during an edit.                           | settled |
-| `field/removed`           | Gỡ dòng              | A purchase line removed during an edit.                         | settled |
-| `field/edit`              | Sửa dòng             | Marker that the document lines were edited.                     | settled |
-| `field/spec_lines`        | Dòng quy cách        | Count of spec lines on the quotation.                           | settled |
-| `field/moq_micros`        | MOQ                  | Minimum order quantity priced for the quotation line.           | settled |
-| `field/spout_mm`          | Vòi (mm)             | Spout size in millimetres.                                      | settled |
-| `field/lockout`           | Khóa tài khoản       | Sign-in lock placed on or lifted from an employee.              | settled |
-| `field/pending_plate_fee` | Phí khuôn in chờ thu | Plate fee on the product awaiting collection.                   | settled |
+| Code                      | Label             | Meaning                                                         | Status  |
+| :------------------------ | :---------------- | :-------------------------------------------------------------- | :------ |
+| `field/state`             | Trạng thái        | The lifecycle state of the logged document or line.             | settled |
+| `field/order_type`        | Loại đơn          | New print, reprint, or reprint with edits.                      | settled |
+| `field/route`             | Tuyến hàng        | In-house, combined, or trading fulfilment route.                | settled |
+| `field/name`              | Tên               | Short display name of a master, partner, or purchase line.      | settled |
+| `field/history_note`      | Ghi chú           | Free note shown on a history row (orders, vouchers, purchases). | settled |
+| `field/cylinder_quantity` | Số trục           | Cylinder count for the order line tool charge.                  | settled |
+| `field/delivery_date`     | Ngày giao         | Promised delivery date of the order line.                       | settled |
+| `field/design_file_key`   | Tệp thiết kế      | Artwork file attached to the order line.                        | settled |
+| `field/allocation`        | Phân bổ           | Voucher amount allocated to a document.                         | settled |
+| `field/allocation_unlink` | Gỡ phân bổ        | A removed voucher allocation.                                   | settled |
+| `field/added`             | Thêm dòng         | A purchase line added during an edit.                           | settled |
+| `field/removed`           | Gỡ dòng           | A purchase line removed during an edit.                         | settled |
+| `field/edit`              | Sửa dòng          | Marker that the document lines were edited.                     | settled |
+| `field/spec_lines`        | Dòng quy cách     | Count of spec lines on the quotation.                           | settled |
+| `field/moq_micros`        | MOQ               | Minimum order quantity priced for the quotation line.           | settled |
+| `field/spout_mm`          | Vòi (mm)          | Spout size in millimetres.                                      | settled |
+| `field/lockout`           | Khóa tài khoản    | Sign-in lock placed on or lifted from an employee.              | settled |
+| `field/pending_plate_fee` | Phí khuôn chờ thu | Plate fee on the product awaiting collection.                   | settled |
 
 ## 16. Banned
 
@@ -916,7 +916,7 @@ Vietnamese, like every other screen label.
 | `action/sign_out`                | Đăng xuất                                |
 | `field/phone_number`             | Số điện thoại                            |
 | `field/password`                 | Mật khẩu                                 |
-| `field/temp_password`            | Mật khẩu tạm (chỉ hiện 1 lần)            |
+| `field/temp_password`            | Mật khẩu tạm                             |
 | `refusal/wrong_credentials`      | Sai số điện thoại hoặc mật khẩu          |
 | `refusal/account_locked`         | Tài khoản đã bị khoá                     |
 | `refusal/no_permission`          | Không có quyền                           |
@@ -924,7 +924,7 @@ Vietnamese, like every other screen label.
 | `action/change_password`         | Đổi mật khẩu                             |
 | `field/current_password`         | Mật khẩu hiện tại                        |
 | `field/new_password`             | Mật khẩu mới                             |
-| `field/confirm_password`         | Xác nhận mật khẩu mới                    |
+| `field/confirm_password`         | Nhập lại MK                              |
 | `refusal/must_change_password`   | Bạn phải đổi mật khẩu trước khi tiếp tục |
 | `refusal/password_mismatch`      | Mật khẩu xác nhận không khớp             |
 | `refusal/current_password_wrong` | Mật khẩu hiện tại không đúng             |
@@ -941,21 +941,21 @@ The accountant saves strictly drafts (`Nháp phiếu nhận`, `Phiếu trả hà
 
 ## 20. Partner master labels
 
-| Code                        | Label                     | Meaning                                                                                                                                                                                              |
-| :-------------------------- | :------------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `field/partner_name`        | Tên đối tác               | The party's short name on the partner master, mandatory and shown on every internal UI surface and CSV export.                                                                                       |
-| `field/full_name`           | Tên pháp lý đầy đủ        | The party's mandatory legal full name for external PDF sheets, official documents, contracts, and e-invoices; defensive fallback to `name` only for unmigrated legacy rows.                          |
-| `field/tax_code`            | Mã số thuế                | The party's tax code. Optional shared identity on the partner; an empty value is valid.                                                                                                              |
-| `field/role`                | Vai trò                   | The `customer` or `supplier` role of the partner. The checkboxes reuse the `customer` and `supplier` rows.                                                                                           |
-| `field/partner_kind`        | Loại NCC                  | The supplier role's `material` or `silk` kind.                                                                                                                                                       |
-| `action/create_partner`     | Thêm đối tác              | The button that stores a new partner.                                                                                                                                                                |
-| `action/deactivate_partner` | Ngưng dùng                | The button that removes a partner from the active list.                                                                                                                                              |
-| `field/payment_mode`        | Hình thức trả             | One payment mode, stored once on the partner and shared by every role it holds. Old history rows may still carry `customer_payment_mode` / `supplier_payment_mode`; they render with the same label. |
-| `field/salesperson_id`      | Nhân viên phụ trách       | The employee who owns the customer role.                                                                                                                                                             |
-| `action/save`               | Lưu                       | The button that stores an edit.                                                                                                                                                                      |
-| `partner_status/active`     | Đang dùng                 | A partner that appears in the active list.                                                                                                                                                           |
-| `partner_status/inactive`   | Đã ngưng                  | A partner that left the active list.                                                                                                                                                                 |
-| `partner_role/both`         | Khách hàng / Nhà cung cấp | One partner that holds both roles, as the money ledger's partner filter prints it.                                                                                                                   |
+| Code                        | Label         | Meaning                                                                                                                                                                                              |
+| :-------------------------- | :------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `field/partner_name`        | Tên đối tác   | The party's short name on the partner master, mandatory and shown on every internal UI surface and CSV export.                                                                                       |
+| `field/full_name`           | Tên pháp lý   | The party's mandatory legal full name for external PDF sheets, official documents, contracts, and e-invoices; defensive fallback to `name` only for unmigrated legacy rows.                          |
+| `field/tax_code`            | Mã số thuế    | The party's tax code. Optional shared identity on the partner; an empty value is valid.                                                                                                              |
+| `field/role`                | Vai trò       | The `customer` or `supplier` role of the partner. The checkboxes reuse the `customer` and `supplier` rows.                                                                                           |
+| `field/partner_kind`        | Loại NCC      | The supplier role's `material` or `silk` kind.                                                                                                                                                       |
+| `action/create_partner`     | Thêm đối tác  | The button that stores a new partner.                                                                                                                                                                |
+| `action/deactivate_partner` | Ngưng dùng    | The button that removes a partner from the active list.                                                                                                                                              |
+| `field/payment_mode`        | Hình thức trả | One payment mode, stored once on the partner and shared by every role it holds. Old history rows may still carry `customer_payment_mode` / `supplier_payment_mode`; they render with the same label. |
+| `field/salesperson_id`      | NV phụ trách  | The employee who owns the customer role.                                                                                                                                                             |
+| `action/save`               | Lưu           | The button that stores an edit.                                                                                                                                                                      |
+| `partner_status/active`     | Đang dùng     | A partner that appears in the active list.                                                                                                                                                           |
+| `partner_status/inactive`   | Đã ngưng      | A partner that left the active list.                                                                                                                                                                 |
+| `partner_role/both`         | KH & NCC      | One partner that holds both roles, as the money ledger's partner filter prints it.                                                                                                                   |
 
 ## 21. Material labels
 
@@ -996,15 +996,15 @@ Rules live in [money.md §6](money.md). The rows below carry the operator approv
 | `field/film_buyer`     | Người mua           | Vạn Phát or Tuệ Nhi as the attributed channel on a film sale (old API name; new name `Người bán`).               |
 | `field/film_seller`    | Người bán           | Vạn Phát or Tuệ Nhi as the seller on a film sale; Máy thổi or Tuệ Nhi as the seller on a Vạn Phát film purchase. |
 
-| Code                           | Label              | Meaning                                                               |
-| :----------------------------- | :----------------- | :-------------------------------------------------------------------- |
-| `action/record_blowing_output` | Nhập sản lượng     | Records one daily blowing film output entry on `/blowing`.            |
-| `action/create_film_sale`      | Bán màng           | Opens the film sale drawer on `/blowing`.                             |
-| `action/view_history`          | Lịch sử            | Opens the list of completed and cancelled production orders.          |
-| `action/close_blowing_month`   | Chốt tháng         | Opens the derived blowing month close drawer.                         |
-| `action/cancel_film_sale`      | Hủy phiếu bán màng | Cancels a posted film sale with a required reason.                    |
-| `action/record_film_purchase`  | Mua màng           | Opens the direct Vạn Phát film purchase drawer on `/blowing`.         |
-| `action/cancel_film_purchase`  | Hủy phiếu mua màng | Cancels a posted film purchase, reversing its Vạn Phát stock receipt. |
+| Code                           | Label          | Meaning                                                               |
+| :----------------------------- | :------------- | :-------------------------------------------------------------------- |
+| `action/record_blowing_output` | Nhập sản lượng | Records one daily blowing film output entry on `/blowing`.            |
+| `action/create_film_sale`      | Bán màng       | Opens the film sale drawer on `/blowing`.                             |
+| `action/view_history`          | Lịch sử        | Opens the list of completed and cancelled production orders.          |
+| `action/close_blowing_month`   | Chốt tháng     | Opens the derived blowing month close drawer.                         |
+| `action/cancel_film_sale`      | Hủy phiếu bán  | Cancels a posted film sale with a required reason.                    |
+| `action/record_film_purchase`  | Mua màng       | Opens the direct Vạn Phát film purchase drawer on `/blowing`.         |
+| `action/cancel_film_purchase`  | Hủy phiếu mua  | Cancels a posted film purchase, reversing its Vạn Phát stock receipt. |
 
 ## 23. Screen refusal and unlock labels
 
@@ -1229,8 +1229,8 @@ The product, print tool, and BOM forms. Field order follows the drawer.
 
 | Code                              | Label                                                       | Meaning                                                                                                                                                                                                                                                                                                                                                                                                              |
 | :-------------------------------- | :---------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `field/product_name`              | Tên sản phẩm (tên ngắn nội bộ)                              | The product's short name on the product master, shown across internal UI lists, pickers, tables, and detail headers.                                                                                                                                                                                                                                                                                                 |
-| `field/product_full_name`         | Tên đầy đủ (chứng từ)                                       | The product's mandatory external full name for all external PDF sheets (quotation, order, contract, payment notice, delivery note, purchase order, receipt, silk dispatch, partner debt statement); defensive fallback to short name only for unmigrated legacy rows. Bulk `tui_ngcs` names keep both identical; custom `laminated_pouch`/`laminated_roll` names carry the customer brand naturally inside the name. |
+| `field/product_name`              | Tên nội bộ                                                  | The product's short name on the product master, shown across internal UI lists, pickers, tables, and detail headers.                                                                                                                                                                                                                                                                                                 |
+| `field/product_full_name`         | Tên chứng từ                                                | The product's mandatory external full name for all external PDF sheets (quotation, order, contract, payment notice, delivery note, purchase order, receipt, silk dispatch, partner debt statement); defensive fallback to short name only for unmigrated legacy rows. Bulk `tui_ngcs` names keep both identical; custom `laminated_pouch`/`laminated_roll` names carry the customer brand naturally inside the name. |
 | `action/create_product`           | Thêm sản phẩm                                               | The button that opens the product drawer.                                                                                                                                                                                                                                                                                                                                                                            |
 | `field/product_group`             | Nhóm sản phẩm                                               | The product group, one of the four §3 values.                                                                                                                                                                                                                                                                                                                                                                        |
 | `field/print_type`                | Kiểu in                                                     | The line's print type, one of the four §7 values.                                                                                                                                                                                                                                                                                                                                                                    |
@@ -1260,8 +1260,8 @@ The product, print tool, and BOM forms. Field order follows the drawer.
 | `field/print_tool_code`           | Mã trục                                                     | The cylinder's code on the print tool master.                                                                                                                                                                                                                                                                                                                                                                        |
 | `field/print_tool_location`       | Vị trí                                                      | The cylinder's last known location, one of the four §12 values.                                                                                                                                                                                                                                                                                                                                                      |
 | `field/contact_name`              | Người liên hệ                                               | Optional partner contact person.                                                                                                                                                                                                                                                                                                                                                                                     |
-| `field/contact_phone`             | Số điện thoại liên hệ                                       | Optional partner contact phone.                                                                                                                                                                                                                                                                                                                                                                                      |
-| `field/shipping_address`          | Địa chỉ nhận hàng                                           | Customer-role shipping address; refused on non-customer partners.                                                                                                                                                                                                                                                                                                                                                    |
+| `field/contact_phone`             | SĐT liên hệ                                                 | Optional partner contact phone.                                                                                                                                                                                                                                                                                                                                                                                      |
+| `field/shipping_address`          | Địa chỉ giao                                                | Customer-role shipping address; refused on non-customer partners.                                                                                                                                                                                                                                                                                                                                                    |
 | `action/create_print_tool`        | Thêm trục in                                                | The button that opens the print tool drawer.                                                                                                                                                                                                                                                                                                                                                                         |
 
 | Code                | Label |
@@ -1311,7 +1311,7 @@ rows of §2.3, §4, §9, and §14; this table adds only what the board and the d
 | `action/pick_material`                 | Chọn vật tư xuất…                                | The empty first option of the supplementary material select.                                                        |
 | `action/rework`                        | Lên bù                                           | The button on a done work order that opens a rework order on the same sales line.                                   |
 | `action/create_work_order`             | Tạo lệnh                                         | The button that opens the create drawer for one work order.                                                         |
-| `action/approve_work_order`            | Duyệt / Xuất vật tư                              | The button that moves a draft work order to `ready` and posts its material issue.                                   |
+| `action/approve_work_order`            | Duyệt xuất VT                                    | The button that moves a draft work order to `ready` and posts its material issue.                                   |
 | `action/close_work_order`              | Đóng lệnh                                        | The button that closes a work order whose every step reported, returns the unused material, and moves it to `done`. |
 | `action/cancel_work_order`             | Hủy lệnh                                         | The button that cancels a draft work order, or a ready one before any step reports output.                          |
 | `action/correct_step`                  | Sửa báo cáo                                      | The button that lowers a stage's running output.                                                                    |
@@ -1326,7 +1326,7 @@ rows of §2.3, §4, §9, and §14; this table adds only what the board and the d
 | `action/pause_stage`                   | Dừng                                             | The board button that pauses an active card with a required reason.                                                 |
 | `action/save_partial_output`           | Lưu tạm                                          | The modal button that adds the day's number and keeps the card active.                                              |
 | `action/complete_stage_output`         | Hoàn tất                                         | The modal button that closes the stage and moves the card to the next stage waiting queue.                          |
-| `action/complete_and_close`            | Hoàn tất & Đóng lệnh                             | The modal button on the final step that closes the stage, closes the order, and removes the card.                   |
+| `action/complete_and_close`            | Đóng lệnh                                        | The modal button on the final step that closes the stage, closes the order, and removes the card.                   |
 | `action/claim_locked`                  | Khóa                                             | The disabled board button on an accessory card held by Gate 2 `Chờ tất toán`.                                       |
 | `action/save_materials`                | Lưu vật tư                                       | The button that stores the edited BOM issue quantities of a draft work order.                                       |
 | `action/issue_material`                | Xuất bổ sung                                     | The button that posts one supplementary material issue on a ready or running work order.                            |
@@ -1384,56 +1384,56 @@ standardized note text, and the chips that change the physical spec also update 
 spec flags (`zipper` closure on `flat_open_bag`, `tag` in `features`, handle overrides on spout
 pouches). Free-text notes stay allowed; the drawer never invents a chip outside this table.
 
-| Code                                     | Label                | Meaning                                                                            |
-| :--------------------------------------- | :------------------- | :--------------------------------------------------------------------------------- |
-| `quote_exception/no_handle`              | Đổi sang Không quai  | Drop the fitted handle on a 16 mm spout pouch; sets `handle_type` to `none`.       |
-| `quote_exception/side_handle`            | Đổi sang Quai hông   | Punch the side handle hole instead of fitting a handle on a 16 mm spout pouch.     |
-| `quote_exception/add_fit_handle`         | Thêm Dập quai        | Fit the plastic handle on a 10 mm spout pouch; sets `handle_type` to `fit_handle`. |
-| `quote_exception/punch_side_handle`      | Đục Quai hông        | Punch the side handle hole on a plain stand-up pouch.                              |
-| `quote_exception/hang_hole`              | Đục lỗ treo          | Punch the hanging hole for shelf display.                                          |
-| `quote_exception/add_tag`                | Có Dán tem           | Add the dán tem workshop step; toggles `tag` in `features`.                        |
-| `quote_exception/tear_notch`             | Rãnh xé              | Cut the tear notch opener.                                                         |
-| `quote_exception/one_way_valve`          | Van 1 chiều (cà phê) | Fit the one-way degassing valve for coffee.                                        |
-| `quote_exception/offset_back_seal`       | Hàn lưng lệch        | Run the offset back seal instead of the centre seal.                               |
-| `quote_exception/tin_tie`                | Nẹp thiếc            | Fold the tin-tie reclosure on the mouth.                                           |
-| `quote_exception/deep_side_gusset`       | Xếp hông sâu         | Blow the deeper side gusset on a vest bag.                                         |
-| `quote_exception/standing_bottom_gusset` | Xếp hông đáy đứng    | Add the standing bottom gusset on a die-cut bag.                                   |
-| `quote_exception/folded_header`          | Ép đầu gập           | Heat-seal the folded header on a taped bag.                                        |
-| `quote_exception/vent_holes`             | Đục lỗ thông hơi     | Punch vent holes so stacked bags do not balloon.                                   |
-| `quote_exception/zipper_mouth`           | Miệng zipper         | Close with a zipper on a flat open bag; sets `closure` to `zipper`.                |
-| `quote_exception/tube_side_gusset`       | Xếp hông màng ống    | Blow the tube-film side gusset on a flat open bag.                                 |
+| Code                                     | Label             | Meaning                                                                            |
+| :--------------------------------------- | :---------------- | :--------------------------------------------------------------------------------- |
+| `quote_exception/no_handle`              | Không quai        | Drop the fitted handle on a 16 mm spout pouch; sets `handle_type` to `none`.       |
+| `quote_exception/side_handle`            | Quai hông         | Punch the side handle hole instead of fitting a handle on a 16 mm spout pouch.     |
+| `quote_exception/add_fit_handle`         | Thêm Dập quai     | Fit the plastic handle on a 10 mm spout pouch; sets `handle_type` to `fit_handle`. |
+| `quote_exception/punch_side_handle`      | Đục Quai hông     | Punch the side handle hole on a plain stand-up pouch.                              |
+| `quote_exception/hang_hole`              | Đục lỗ treo       | Punch the hanging hole for shelf display.                                          |
+| `quote_exception/add_tag`                | Có Dán tem        | Add the dán tem workshop step; toggles `tag` in `features`.                        |
+| `quote_exception/tear_notch`             | Rãnh xé           | Cut the tear notch opener.                                                         |
+| `quote_exception/one_way_valve`          | Van 1 chiều       | Fit the one-way degassing valve for coffee.                                        |
+| `quote_exception/offset_back_seal`       | Hàn lưng lệch     | Run the offset back seal instead of the centre seal.                               |
+| `quote_exception/tin_tie`                | Nẹp thiếc         | Fold the tin-tie reclosure on the mouth.                                           |
+| `quote_exception/deep_side_gusset`       | Xếp hông sâu      | Blow the deeper side gusset on a vest bag.                                         |
+| `quote_exception/standing_bottom_gusset` | Xếp hông đáy đứng | Add the standing bottom gusset on a die-cut bag.                                   |
+| `quote_exception/folded_header`          | Ép đầu gập        | Heat-seal the folded header on a taped bag.                                        |
+| `quote_exception/vent_holes`             | Lỗ thông hơi      | Punch vent holes so stacked bags do not balloon.                                   |
+| `quote_exception/zipper_mouth`           | Miệng zipper      | Close with a zipper on a flat open bag; sets `closure` to `zipper`.                |
+| `quote_exception/tube_side_gusset`       | Xếp hông màng ống | Blow the tube-film side gusset on a flat open bag.                                 |
 
 ## 31. Delivery note labels
 
 The `/delivery` screen, its candidate board, and its note drawer.
 State labels stay in §2.3 and the refusal labels in §25.
 
-| Code                              | Label                 | Meaning                                                                                            |
-| :-------------------------------- | :-------------------- | :------------------------------------------------------------------------------------------------- |
-| `field/delivery_candidates`       | Chờ giao              | The sub-tab that lists orders with a deliverable quantity.                                         |
-| `field/order_code`                | Đơn hàng              | The order a delivery candidate or note belongs to.                                                 |
-| `field/delivery_code`             | Mã phiếu giao         | The delivery note's `PX` code.                                                                     |
-| `field/deliverable_quantity`      | Có thể giao           | The quantity the line can still deliver.                                                           |
-| `field/delivered_quantity`        | Đã giao               | The quantity already posted on `delivery_done` notes.                                              |
-| `field/proof_photo`               | Ảnh phiếu giao        | The photo of the signed paper slip.                                                                |
-| `action/save_return_draft`        | Lưu nháp trả          | Stores a supplier return without its proof photo as a `receipt_draft`; posting it needs the photo. |
-| `action/choose_photo`             | Chọn ảnh              | Opens the file picker for the signed-slip photo.                                                   |
-| `action/deliver_order`            | Giao hàng             | Opens the delivery drawer for a ready order.                                                       |
-| `action/confirm_draft_delivery`   | Chốt giao             | Opens the delivery drawer for an order with an active draft note.                                  |
-| `action/print_delivery_before`    | In phiếu trước        | Saves a draft delivery note and opens its A5 print preview.                                        |
-| `action/replace_photo`            | Đổi ảnh               | Replaces the signed-slip photo on a draft delivery note.                                           |
-| `action/view_photo`               | Ảnh                   | Opens the signed-slip photo preview.                                                               |
-| `field/delivery_batch_qty`        | Số lượng giao đợt này | Section heading for per-line delivery quantities in the drawer.                                    |
-| `field/delivery_previous_batches` | Các đợt đã giao       | Section heading for prior completed delivery notes of the same order.                              |
-| `field/delivery_in_transit`       | Đang đi giao          | Status prefix for an order with a draft delivery note out for signature.                           |
+| Code                              | Label           | Meaning                                                                                            |
+| :-------------------------------- | :-------------- | :------------------------------------------------------------------------------------------------- |
+| `field/delivery_candidates`       | Chờ giao        | The sub-tab that lists orders with a deliverable quantity.                                         |
+| `field/order_code`                | Đơn hàng        | The order a delivery candidate or note belongs to.                                                 |
+| `field/delivery_code`             | Mã phiếu giao   | The delivery note's `PX` code.                                                                     |
+| `field/deliverable_quantity`      | Có thể giao     | The quantity the line can still deliver.                                                           |
+| `field/delivered_quantity`        | Đã giao         | The quantity already posted on `delivery_done` notes.                                              |
+| `field/proof_photo`               | Ảnh phiếu giao  | The photo of the signed paper slip.                                                                |
+| `action/save_return_draft`        | Lưu nháp trả    | Stores a supplier return without its proof photo as a `receipt_draft`; posting it needs the photo. |
+| `action/choose_photo`             | Chọn ảnh        | Opens the file picker for the signed-slip photo.                                                   |
+| `action/deliver_order`            | Giao hàng       | Opens the delivery drawer for a ready order.                                                       |
+| `action/confirm_draft_delivery`   | Chốt giao       | Opens the delivery drawer for an order with an active draft note.                                  |
+| `action/print_delivery_before`    | In phiếu trước  | Saves a draft delivery note and opens its A5 print preview.                                        |
+| `action/replace_photo`            | Đổi ảnh         | Replaces the signed-slip photo on a draft delivery note.                                           |
+| `action/view_photo`               | Ảnh             | Opens the signed-slip photo preview.                                                               |
+| `field/delivery_batch_qty`        | SL giao đợt này | Section heading for per-line delivery quantities in the drawer.                                    |
+| `field/delivery_previous_batches` | Các đợt đã giao | Section heading for prior completed delivery notes of the same order.                              |
+| `field/delivery_in_transit`       | Đang đi giao    | Status prefix for an order with a draft delivery note out for signature.                           |
 
-| Code                                 | Label                    | Meaning                                                                   |
-| :----------------------------------- | :----------------------- | :------------------------------------------------------------------------ |
-| `delivery_block/ready`               | Sẵn sàng giao            | The candidate passes the payment, work-order, silk, and accessory checks. |
-| `delivery_block/delivery_unpaid`     | Chặn giao · Chưa thu đủ  | A `prepaid` or `postpaid` order still owes money.                         |
-| `delivery_block/silk_job_pending`    | Chặn giao · Chờ in lụa   | A silk print job line of the order is unreturned.                         |
-| `delivery_block/accessories_pending` | Chặn giao · Chờ phụ kiện | An accessory step on the line is not done.                                |
-| `delivery_block/work_order_open`     | Chặn giao · Chờ lệnh SX  | A `prepaid` or `postpaid` line still has a work order that is not done.   |
+| Code                                 | Label         | Meaning                                                                   |
+| :----------------------------------- | :------------ | :------------------------------------------------------------------------ |
+| `delivery_block/ready`               | Sẵn sàng giao | The candidate passes the payment, work-order, silk, and accessory checks. |
+| `delivery_block/delivery_unpaid`     | Chưa thu đủ   | A `prepaid` or `postpaid` order still owes money.                         |
+| `delivery_block/silk_job_pending`    | Chờ in lụa    | A silk print job line of the order is unreturned.                         |
+| `delivery_block/accessories_pending` | Chờ phụ kiện  | An accessory step on the line is not done.                                |
+| `delivery_block/work_order_open`     | Chờ lệnh SX   | A `prepaid` or `postpaid` line still has a work order that is not done.   |
 
 ## 32. Mobile Director-first shell
 
