@@ -299,6 +299,9 @@ function seedAllOwnedRows(): void {
   seedCashDocuments();
   seedInventoryDocuments();
   db.exec(
+    "insert into material_reservation (sales_order_line_id, material_id, quantity_micros) values ('order-line-1', 'material-1', 1000000)",
+  );
+  db.exec(
     `insert into sign_in_attempt (phone, outcome, attempted_at) values ` +
       `('0912345678', 'wrong_password', 1)`,
   );
@@ -428,13 +431,13 @@ describe("the dev seed fixture reset", () => {
     const preserved = [...PRESERVED_TABLES].sort();
     const preservedNames = new Set<string>(preserved);
 
-    expect(owned).toHaveLength(38);
+    expect(owned).toHaveLength(39);
     expect(preserved).toHaveLength(10);
-    expect(new Set(owned).size).toBe(38);
+    expect(new Set(owned).size).toBe(39);
     expect(new Set(preserved).size).toBe(10);
     expect(owned.filter((table) => preservedNames.has(table))).toEqual([]);
-    expect(new Set([...owned, ...preserved]).size).toBe(48);
+    expect(new Set([...owned, ...preserved]).size).toBe(49);
     expect(tables).toEqual([...owned, ...preserved].sort());
-    expect(tables).toHaveLength(48);
+    expect(tables).toHaveLength(49);
   });
 });

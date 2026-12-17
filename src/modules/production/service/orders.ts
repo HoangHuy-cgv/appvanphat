@@ -17,6 +17,7 @@ import { toQuantity } from "../../supply/public.ts";
 import {
   guardedStockLedgerStatement,
   isLedgerGuardAbort,
+  releaseWorkOrderReservation,
 } from "../../supply/public.ts";
 import {
   allStagesDone,
@@ -320,7 +321,10 @@ export function createWorkOrder(env: Env, request: Request): Promise<Response> {
         const resolved =
           explicit ??
           suggestTargetFor(creation.product, creation.quantityMicros);
-        if (resolved === null) {
+        if (
+          resolved === null &&
+          creation.product.productGroup === "laminated_roll"
+        ) {
           throw new ProductionError(
             "invalid_quantity",
             "a laminate plan carries its target in metres",
@@ -542,6 +546,7 @@ export function approveWorkOrder(
           quantityMicros: -line.quantityMicros,
         })),
         "insufficient_raw_material",
+        context.order.salesOrderLineId,
       );
       const now = new Date();
       const seconds = Math.floor(now.getTime() / 1000);
@@ -561,6 +566,7 @@ export function approveWorkOrder(
       let results: readonly unknown[] | undefined;
       try {
         results = await env.DB.batch([
+          releaseWorkOrderReservation(env, id),
           ...movements.map((movement) =>
             guardedStockLedgerStatement(
               env,
@@ -603,7 +609,7 @@ export function approveWorkOrder(
       if (
         runBatchChanges(
           results,
-          movements.length + context.materials.length,
+          1 + movements.length + context.materials.length,
         ) !== 1
       ) {
         throw new ProductionError(

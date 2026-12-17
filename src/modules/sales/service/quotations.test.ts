@@ -130,6 +130,81 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     thicknessMic: 80,
   });
 
+  it("holds free material at confirmation and releases it on demand edit or cancellation", async () => {
+    db.exec(`
+      insert into material (id, code, name, material_group, width_mm, created_at, updated_at)
+        values ('reserved-film', 'NVL-R', 'PET 620', 'film', 620, 1, 1);
+      insert into stock_ledger_entry (id, move, material_id, warehouse, unit, quantity_micros, reference_type, reference_id, created_by, created_at)
+        values ('stock-r', 'adjustment', 'reserved-film', 'van_phat', 'kg', 5000000, 'adjustment', 'receipt-r', 'director', 1);
+      insert into product (id, code, name, full_name, product_group, print_type, pouch_style, seal_type, closure, features, selling_price, created_at, updated_at)
+        values ('offset-pouch', 'SP-R', 'Túi offset', 'Túi offset', 'laminated_pouch', 'offset', 'three_side_seal', 'none', 'open', '[]', 5000, 1, 1);
+      insert into product_component (id, product_id, material_id, quantity_micros, created_at)
+        values ('bom-r', 'offset-pouch', 'reserved-film', 10000, 1);
+      insert into sales_order (id, code, customer_id, order_type, design_file_key, payment_mode, state, created_at, updated_at) values
+        ('hold-1', 'DH-R1', '${CUSTOMER_POSTPAID}', 'new_print', 'design.png', 'postpaid', 'draft', 1, 1),
+        ('hold-2', 'DH-R2', '${CUSTOMER_POSTPAID}', 'new_print', 'design.png', 'postpaid', 'draft', 1, 1);
+      insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, route, quantity_micros, unit_price, spec_json, created_at, updated_at) values
+        ('line-r1', 'hold-1', 'offset-pouch', 'Túi offset', 'laminated_pouch', 'offset', 'in_house', 300000000, 5000, '{}', 1, 1),
+        ('line-r2', 'hold-2', 'offset-pouch', 'Túi offset', 'laminated_pouch', 'offset', 'in_house', 300000000, 5000, '{}', 1, 1);
+    `);
+    signIn("director");
+    expect((await confirmOrder(env, req(), "hold-1")).status).toBe(200);
+
+    signIn("sales", SELLER);
+    expect(
+      (
+        await createQuotation(
+          env,
+          req({
+            customerId: CUSTOMER_POSTPAID,
+            brand: "Bao Bi Xanh",
+            productGroup: "laminated_pouch",
+            printType: "rotogravure",
+            hasCylinder: true,
+            lines: [{ ...pouchSpec("Bao Bi Xanh PET"), strictSize: false }],
+          }),
+        )
+      ).status,
+    ).toBe(201);
+    signIn("director");
+    const freeFilm = async () =>
+      (
+        await read(
+          await quotationsScreen(
+            env,
+            new Request("http://local/api/sales/quotations/screen?period=all"),
+          ),
+        )
+      ).filmStock;
+    expect(await freeFilm()).toMatchObject([
+      { id: "reserved-film", quantityMicros: 2_000_000 },
+    ]);
+
+    expect((await confirmOrder(env, req(), "hold-2")).status).toBe(200);
+    expect(await freeFilm()).toEqual([]);
+    const held = db.prepare(
+      "select quantity_micros from material_reservation order by sales_order_line_id",
+    );
+    expect(held.all()).toEqual([
+      { quantity_micros: 3_000_000 },
+      { quantity_micros: 2_000_000 },
+    ]);
+    db.exec(
+      "update sales_order_line set quantity_micros = 100000000 where id = 'line-r2'",
+    );
+    expect(await freeFilm()).toMatchObject([
+      { id: "reserved-film", quantityMicros: 2_000_000 },
+    ]);
+    expect(
+      (await cancelConfirmed(env, req({ reason: "Khách hủy" }), "hold-1"))
+        .status,
+    ).toBe(200);
+    expect(await freeFilm()).toMatchObject([
+      { id: "reserved-film", quantityMicros: 5_000_000 },
+    ]);
+    expect(held.all()).toEqual([]);
+  });
+
   it("returns positive, shared film stock only for flexible gravure pricing", async () => {
     db.exec(`
       insert into material (id, code, name, material_group, width_mm, created_at, updated_at) values

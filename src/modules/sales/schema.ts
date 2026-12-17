@@ -4,6 +4,7 @@ import {
   foreignKey,
   index,
   integer,
+  primaryKey,
   sqliteTable,
   text,
   uniqueIndex,
@@ -195,6 +196,25 @@ export const salesOrderLine = sqliteTable(
     check(
       "sales_order_line_price_positive",
       sql`${table.unitPrice} is null or ${table.unitPrice} > 0`,
+    ),
+  ],
+);
+
+export const materialReservation = sqliteTable(
+  "material_reservation",
+  {
+    salesOrderLineId: text("sales_order_line_id")
+      .notNull()
+      .references(() => salesOrderLine.id, { onDelete: "cascade" }),
+    materialId: text("material_id").notNull(),
+    quantityMicros: integer("quantity_micros").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.salesOrderLineId, table.materialId] }),
+    index("material_reservation_material").on(table.materialId),
+    check(
+      "material_reservation_quantity_positive",
+      sql`${table.quantityMicros} > 0`,
     ),
   ],
 );

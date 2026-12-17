@@ -160,7 +160,7 @@ export { matchesQuery, useTablePage } from "./views/table-page.ts";
 export { textOrNull } from "./model/text.ts";
 export { chunked, D1_MAX_BIND_PARAMS, resultRows } from "./model/chunks.ts";
 export { isOneOf, isRecord } from "./model/record.ts";
-export { MICROS, parseMicrosQuantity } from "./model/micros.ts";
+export { MICROS, parseMicrosQuantity, requiredMicros } from "./model/micros.ts";
 export { asArray, asInteger, asRecord } from "./model/codec.ts";
 export type { CodecFail } from "./model/codec.ts";
 export {

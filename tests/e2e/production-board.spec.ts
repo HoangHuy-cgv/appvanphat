@@ -1559,7 +1559,7 @@ test("offset pouch preparation tracks unlock the two readiness badges independen
   expect(
     (
       await api(page, "POST", `/api/catalog/products/${productId}/bom`, {
-        lines: [{ materialId: filmId, quantity: "0.01" }],
+        lines: [{ materialId: filmId, quantity: "0.1" }],
       })
     ).status,
   ).toBe(200);
@@ -1570,12 +1570,29 @@ test("offset pouch preparation tracks unlock the two readiness badges independen
     stamp,
   });
   const order = await newWorkOrder(page, sale.lineId);
+  const endpoint = `/api/production/orders/${order.id}`;
+  const report = (stage: string, quantity: number) =>
+    api(page, "POST", `${endpoint}/stages/${stage}/report`, {
+      quantity,
+      complete: true,
+      scrapKind: "laminated_film",
+      scrapQuantity: 0,
+    });
+  expect((await api(page, "POST", `${endpoint}/approve`)).status).toBe(200);
+  expect(closingOf(await stockRows(page), filmId)).toBe(0);
+  expect(await report("laminate", 10)).toMatchObject({
+    status: 400,
+    error: "pouch_body_not_ready",
+  });
   await page.goto("/production");
   await openCard(page, order.id);
   const prep = page.getByTestId("material-prep");
   const bodyReady = prep.getByText("Đủ ghép thân");
   const cuttingReady = prep.getByText("Đủ cắt túi");
   await expect(bodyReady).toHaveCount(0);
+  await expect(page.getByTestId("production-prep-block")).toContainText(
+    "màng in",
+  );
   await expect(cuttingReady).toHaveCount(0);
 
   for (const track of ["printedFilm", "plainFilmSlitting", "bottomFilm"]) {
@@ -1594,7 +1611,22 @@ test("offset pouch preparation tracks unlock the two readiness badges independen
       form.getByRole("button", { name: "Lưu" }).click(),
     ]);
     expect(saved.status()).toBe(200);
+    if (track === "printedFilm") {
+      expect(await report("laminate", 10)).toMatchObject({
+        status: 400,
+        error: "pouch_body_not_ready",
+      });
+    }
     if (track === "plainFilmSlitting") {
+      expect(await report("cut", 10)).toMatchObject({
+        status: 400,
+        error: "pouch_lamination_not_done",
+      });
+      expect((await report("laminate", 10)).status).toBe(200);
+      expect(await report("cut", 10)).toMatchObject({
+        status: 400,
+        error: "pouch_bottom_not_ready",
+      });
       await expect(bodyReady).toBeVisible();
       await expect(cuttingReady).toHaveCount(0);
     }
@@ -1608,4 +1640,5 @@ test("offset pouch preparation tracks unlock the two readiness badges independen
   await expect(
     page.getByTestId("material-prep-printedFilm").getByLabel("Khổ in (mm)"),
   ).toHaveValue("620");
+  expect((await report("cut", 10)).status).toBe(200);
 });

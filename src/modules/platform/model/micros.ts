@@ -2,6 +2,14 @@ import type { CodecFail } from "./codec.ts";
 
 export const MICROS = 1_000_000;
 
+export function requiredMicros(
+  bomQuantityMicros: number,
+  producedMicros: number,
+): number {
+  if (producedMicros <= 0) return 0;
+  return Math.round((bomQuantityMicros * producedMicros) / MICROS);
+}
+
 export function parseMicrosQuantity(
   value: unknown,
   options: {

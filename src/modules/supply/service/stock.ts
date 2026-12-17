@@ -6,6 +6,7 @@ import {
   type StockWarehouse,
 } from "../model/supply.ts";
 import { stockLedgerEntry } from "../schema.ts";
+import { availableFilmMicros, availableStockMicros } from "./reservations.ts";
 import { dbFor } from "./db.ts";
 
 export type StockReferenceType =
@@ -115,7 +116,7 @@ export async function assertStockCovers(
   }
   for (const entry of deltas.values()) {
     if (entry.delta >= 0) continue;
-    const balance = await stockBalanceMicros(
+    const balance = await availableStockMicros(
       env,
       entry.warehouse,
       entry.materialId,
@@ -389,10 +390,10 @@ export async function readAvailableFilmStock(
   env: Env,
 ): Promise<AvailableFilmStock[]> {
   const result = await env.DB.prepare(
-    "select m.id, m.name, m.width_mm as widthMm, e.unit, sum(e.quantity_micros) as quantityMicros " +
+    `select m.id, m.name, m.width_mm as widthMm, e.unit, ${availableFilmMicros} as quantityMicros ` +
       "from stock_ledger_entry e join material m on m.id = e.material_id " +
       "where e.warehouse = 'van_phat' and e.product_id is null and m.material_group = 'film' and m.status = 'active' " +
-      "group by m.id, e.unit having sum(e.quantity_micros) > 0 order by m.name, m.id, e.unit",
+      "group by m.id, e.unit having quantityMicros > 0 order by m.name, m.id, e.unit",
   ).all<AvailableFilmStock>();
   return result.results;
 }

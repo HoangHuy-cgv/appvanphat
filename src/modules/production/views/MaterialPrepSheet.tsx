@@ -25,16 +25,18 @@ const STATUS_NAMES = {
 
 export function MaterialPrepSheet({
   prep,
+  cuttingReady,
   canEdit,
   pending,
   onSave,
 }: {
   prep: MaterialPrep;
+  cuttingReady: boolean;
   canEdit: boolean;
   pending: boolean;
   onSave: (track: PrepTrack, entry: PrepEntry) => void;
 }) {
-  const { bodyReady, cuttingReady } = prepReadiness(prep);
+  const { bodyReady } = prepReadiness(prep);
   return (
     <section
       className="production-group production-prep"

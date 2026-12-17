@@ -1,3 +1,4 @@
+import { prepGate } from "../model/material-prep.ts";
 import { PeriodChips, periodPath } from "../../platform/public.ts";
 import { useState } from "react";
 import { useLoaderData, useRevalidator, useSearchParams } from "react-router";
@@ -279,6 +280,15 @@ export default function ProductionPage() {
       return;
     }
     const body = await readJson<{ order: WorkOrderView }>(response);
+    const block = prepGate(
+      body.order.materialPrep,
+      body.order.currentStage,
+      body.order.stages,
+    );
+    if (block) {
+      setError(errorText(block));
+      return;
+    }
     const current =
       body.order.stages.find(
         (stage) => stage.stage === body.order.currentStage,

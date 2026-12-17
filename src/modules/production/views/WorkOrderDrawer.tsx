@@ -10,9 +10,13 @@ import {
   SmartDate,
   type PillTone,
 } from "../../platform/public.ts";
-import type { PrepEntry, PrepTrack } from "../model/material-prep.ts";
+import {
+  prepGate,
+  type PrepEntry,
+  type PrepTrack,
+} from "../model/material-prep.ts";
 import { MaterialPrepSheet } from "./MaterialPrepSheet.tsx";
-import { formatQuantity } from "./format.ts";
+import { errorText, formatQuantity } from "./format.ts";
 import type {
   MaterialOption,
   ProductionRights,
@@ -103,6 +107,9 @@ export function WorkOrderDrawer({
     ),
   );
   const running = order.state === "ready" || order.state === "in_progress";
+  const prepBlock = running
+    ? prepGate(order.materialPrep, order.currentStage, order.stages)
+    : null;
   const showCancel = order.canCancel && rights.cancel;
   const showApprove = order.canApprove && rights.create;
   const showClose = order.canClose && rights.create;
@@ -188,10 +195,18 @@ export function WorkOrderDrawer({
             ) : null}
           </div>
 
+          {prepBlock ? (
+            <p role="status" data-testid="production-prep-block">
+              {errorText(prepBlock)}
+            </p>
+          ) : null}
           {order.materialPrep ? (
             <MaterialPrepSheet
               key={order.id}
               prep={order.materialPrep}
+              cuttingReady={
+                prepGate(order.materialPrep, "cut", order.stages) === null
+              }
               canEdit={rights.create && order.state !== "cancel"}
               pending={pending}
               onSave={onSaveMaterialPrep}

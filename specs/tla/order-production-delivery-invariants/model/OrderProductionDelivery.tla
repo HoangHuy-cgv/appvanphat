@@ -70,7 +70,8 @@ VARIABLES
     pc,             \* per-process program counter
     cache,          \* per-process stale reads: proc -> [out, led, iss]
     liveAtCheck,    \* live-children verdict read by the canceller
-    pMode            \* "credit" | "prepaid" payment mode of the order
+    pMode,           \* "credit" | "prepaid" payment mode of the order
+    pouch
 
 vars == <<wo, stageOut, ledger, openWOs, stock, finished, delivered,
           issued, returned, orderState, deliv, frozenDeliv, woCancelled,
@@ -516,7 +517,7 @@ Next ==
 Terminated == \A p \in Procs : pc[p] = "done"
 Terminating == Terminated /\ UNCHANGED vars
 
-NextAll == Next \/ Terminating
+NextAll == (Next \/ Terminating) /\ UNCHANGED pouch
 
 (* ---------------- Invariants: business rules from docs/business/ ---------------- *)
 I_StockNonNeg == stock >= 0 /\ finished >= 0
@@ -532,6 +533,71 @@ Inv == I_StockNonNeg /\ I_NoDoubleIssue /\ I_LedgerAgree
         /\ I_ProdBeforeDeliv /\ I_DelivLteProd
         /\ I_CancelCleanOrder /\ I_CancelCleanWO /\ I_ReturnsBounded
 
-Spec == Init /\ [][NextAll]_vars /\ WF_vars(NextAll)
+AllVars == <<vars, pouch>>
+Spec == (Init /\ pouch = 0) /\ [][NextAll]_AllVars /\ WF_AllVars(NextAll)
+
+(* Phase 2: two lines compete for the same material. Each batch contains
+   confirmation/hold, release/issue, or cancellation/edit. *)
+Lines == {1, 2}
+Tracks == {"printed", "plain", "bottom"}
+PouchInit ==
+    /\ Init
+    /\ pouch = [onHand |-> Stock0,
+                 holds |-> [l \in Lines |-> 0],
+                 issue |-> [l \in Lines |-> 0],
+                 status |-> [l \in Lines |-> "draft"],
+                 prep |-> {},
+                 laminated |-> FALSE,
+                 cut |-> FALSE]
+
+Held == pouch.holds[1] + pouch.holds[2]
+Free == pouch.onHand - Held
+
+ConfirmPouch(l) ==
+    /\ pouch.status[l] = "draft"
+    /\ pouch' = [pouch EXCEPT !.status[l] = "sale",
+                              !.holds[l] = IF Need < Free THEN Need ELSE Free]
+
+ReleasePouch(l, disposition) ==
+    /\ pouch.status[l] = "sale"
+    /\ pouch' = [pouch EXCEPT !.status[l] = disposition, !.holds[l] = 0]
+
+IssuePouch(l) ==
+    /\ pouch.status[l] \in {"sale", "released"}
+    /\ Free + pouch.holds[l] >= Need
+    /\ pouch' = [pouch EXCEPT !.status[l] = "issued", !.holds[l] = 0,
+                              !.issue[l] = Need, !.onHand = @ - Need]
+
+ReadyTrack ==
+    \E track \in Tracks \ pouch.prep :
+        pouch' = [pouch EXCEPT !.prep = @ \cup {track}]
+
+LaminatePouch ==
+    /\ pouch.status[1] = "issued"
+    /\ ~pouch.laminated
+    /\ {"printed", "plain"} \subseteq pouch.prep
+    /\ pouch' = [pouch EXCEPT !.laminated = TRUE]
+
+CutPouch ==
+    /\ pouch.laminated /\ "bottom" \in pouch.prep /\ ~pouch.cut
+    /\ pouch' = [pouch EXCEPT !.cut = TRUE]
+
+PouchStep ==
+    /\ UNCHANGED vars
+    /\ ((\E l \in Lines : ConfirmPouch(l) \/ ReleasePouch(l, "released") \/ ReleasePouch(l, "cancel") \/ IssuePouch(l))
+        \/ ReadyTrack \/ LaminatePouch \/ CutPouch)
+
+PouchIdle == ~ENABLED PouchStep /\ UNCHANGED AllVars
+PouchSpec == PouchInit /\ [][PouchStep \/ PouchIdle]_AllVars
+
+I_MaterialReservations ==
+    /\ Free >= 0
+    /\ Stock0 = pouch.onHand + pouch.issue[1] + pouch.issue[2]
+    /\ \A l \in Lines : pouch.holds[l] \in 0..Need
+        /\ (pouch.holds[l] > 0 => pouch.status[l] = "sale")
+
+I_PouchReadiness ==
+    /\ (pouch.laminated => {"printed", "plain"} \subseteq pouch.prep)
+    /\ (pouch.cut => pouch.laminated /\ "bottom" \in pouch.prep)
 
 ================================================================================

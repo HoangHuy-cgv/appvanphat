@@ -27,6 +27,8 @@ import {
   workOrderMovement,
   type ProductionContext,
 } from "./context.ts";
+import { prepGate } from "../model/material-prep.ts";
+import { readMaterialPrep } from "./material-prep.ts";
 import { lineLedgerStatements } from "./ledger.ts";
 import { closeWorkOrder, viewOf } from "./orders.ts";
 import {
@@ -81,6 +83,23 @@ function assertLive(context: ProductionContext, stage: StageRow): void {
   }
 }
 
+async function assertPrepReady(
+  env: Env,
+  context: ProductionContext,
+  stage: Stage,
+): Promise<void> {
+  if (stage !== "laminate" && stage !== "cut") return;
+  const block = prepGate(
+    await readMaterialPrep(env, context.order),
+    stage,
+    context.stages.map((row) => ({
+      stage: row.stage,
+      done: row.doneAt !== null,
+    })),
+  );
+  if (block) throw new ProductionError(block, block);
+}
+
 function accessoryCheck(
   context: ProductionContext,
   sales: SalesIndex,
@@ -133,6 +152,7 @@ export function addStageOutput(
       const context = await loadContext(env, id);
       const stage = stageOf(context, stageName);
       assertLive(context, stage);
+      await assertPrepReady(env, context, stage.stage);
       const body = await readBody(request);
       const unit = stageUnit(stage.stage, context.order.productGroup);
       const quantityMicros = parseQuantityMicros(body.quantity, unit);
@@ -406,6 +426,7 @@ export function completeStage(
       const context = await loadContext(env, id);
       const stage = stageOf(context, stageName);
       assertLive(context, stage);
+      await assertPrepReady(env, context, stage.stage);
       if (stage.outputMicros === 0) {
         throw new ProductionError(
           "stage_has_no_output",
@@ -499,6 +520,7 @@ export function reportStage(
       const context = await loadContext(env, id);
       const stage = stageOf(context, stageName);
       assertLive(context, stage);
+      await assertPrepReady(env, context, stage.stage);
       const unit = stageUnit(stage.stage, context.order.productGroup);
       const rawQuantity = body.quantity;
       const hasQuantity =
@@ -704,6 +726,7 @@ export function claimWorkOrder(
           "a closed stage is not claimed again",
         );
       }
+      await assertPrepReady(env, context, current.stage);
       if (
         current.stage === "accessories" &&
         settlementBlocked(context.order, sales)

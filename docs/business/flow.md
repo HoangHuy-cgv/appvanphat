@@ -128,7 +128,7 @@ The guard covers every kind in that list. A `PO` that is not `cancel`, an `IN` l
 8. **Gate 1 (`draft` → `sale`)**:
    - `prepaid`: Checked at `CONFIRM_ORDER` using posted `PT` allocations (`money.md §3.2`).
    - `postpaid` and `credit`: Bypass Gate 1 unconditionally at `CONFIRM_ORDER`.
-9. **No stock gate**: `Chốt đơn` never checks or reserves stock. A `tui_ngcs` order may be confirmed at zero stock and waits for a stock `PO`; the PO's remaining quantity shows in the inventory `Đang về` column until its `PN` arrives. A confirmed order reserves no stock and never blocks a later silk dispatch, which checks physical free stock only ([supply.md §3](supply.md)).
+9. **Material reservations**. Confirming an in-house laminated pouch line holds available BOM material up to its planned demand. If the route is selected after confirmation, the hold starts when the director selects in-house. Orders can confirm at zero stock. See [supply.md §2](supply.md) for release rules. A `tui_ngcs` order can confirm at zero stock and wait for a stock PO, whose remaining quantity appears in `Đang về`.
 
 ### 2.3 Order modification rules
 
@@ -259,7 +259,7 @@ The work-order drawer for an offset `laminated_pouch` line routed `in_house` sha
 - Plain film slitting uses `pending`, `planned`, or `ready`, with a note on stock or purchasing and the matching width.
 - Separate bottom film uses `pending`, `reserved`, or `ready`, with a note on stock or separate preparation.
 
-“Đủ ghép thân” appears when printed film and plain film are ready. “Đủ cắt túi” also requires the bottom film to be ready. These indicators inform planning. Stock reservations, execution gates, cure-ready confirmation, and reservation invariants are Phase 2 work.
+New in-house offset pouch work orders start with lamination. Claiming, recording or completing lamination requires both printed film and slit plain film to be ready. Separate bottom film can still be pending or reserved. Cutting requires completed lamination and ready bottom film. Completing lamination makes the body ready for cutting without a separate cure-ready button. Older cut-only work orders keep their stage plan and require ready bottom film.
 
 ## 4. Delivery note (`delivery`: `PX`)
 
