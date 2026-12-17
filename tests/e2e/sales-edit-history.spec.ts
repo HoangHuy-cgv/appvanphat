@@ -274,6 +274,28 @@ test(
       );
       expect(approved.status).toBe(200);
 
+      for (const track of ["printedFilm", "plainFilmSlitting", "bottomFilm"]) {
+        const prepped = await api(
+          page,
+          "PATCH",
+          `/api/production/orders/${workOrderId}/material-prep/${track}`,
+          { status: "ready" },
+        );
+        expect(prepped.status).toBe(200);
+      }
+      const laminated = await api(
+        page,
+        "POST",
+        `/api/production/orders/${workOrderId}/stages/laminate/report`,
+        {
+          quantity: 100,
+          complete: true,
+          scrapKind: "laminated_film",
+          scrapQuantity: 0,
+        },
+      );
+      expect(laminated.status).toBe(200);
+
       await reportStageOutput(page, workOrderId, "cut", 900);
       expect(
         (
