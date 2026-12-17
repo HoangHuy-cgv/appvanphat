@@ -45,6 +45,11 @@ jobs:
         run: node scripts/check.mjs --docs-only
       - if: needs.scope.outputs.docs-only != 'true'
         run: pnpm check
+      - name: Dependency review (lockfile CVE gate)
+        if: github.event_name == 'pull_request' && needs.scope.outputs.lockfile-changed == 'true'
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
 
   browser:
     runs-on: ubuntu-latest
@@ -132,6 +137,7 @@ jobs:
       browser-matrix: ${{ steps.changed.outputs.browser-matrix }}
       code-push: ${{ steps.changed.outputs.code-push }}
       docs-only: ${{ steps.changed.outputs.docs-only }}
+      lockfile-changed: ${{ steps.changed.outputs.lockfile-changed }}
     steps:
       - name: Refuse fork PRs
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
@@ -149,6 +155,7 @@ jobs:
           browser=false
           code_push=false
           docs_only=false
+          lockfile_changed=false
           changed=""
           if [ "$EVENT_NAME" = "pull_request" ]; then
             git fetch --no-tags --depth=1 origin "$PR_BASE_SHA"
@@ -190,7 +197,11 @@ jobs:
           echo "browser=$browser" >> "$GITHUB_OUTPUT"
           echo 'browser-matrix={"shardIndex":[1,2,3,4],"shardTotal":[4]}' >> "$GITHUB_OUTPUT"
           echo "code-push=$code_push" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$changed" ] && printf '%s\n' "$changed" | grep -qx 'pnpm-lock.yaml'; then
+            lockfile_changed=true
+          fi
           echo "docs-only=$docs_only" >> "$GITHUB_OUTPUT"
+          echo "lockfile-changed=$lockfile_changed" >> "$GITHUB_OUTPUT"
       - id: classify
         env:
           EVENT_NAME: ${{ github.event_name }}
