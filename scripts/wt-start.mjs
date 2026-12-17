@@ -11,11 +11,34 @@ function runGit(cwd, args, options = {}) {
   });
 }
 
-function mainWorktreeRoot(cwd) {
+function listWorktrees(cwd) {
   const out = runGit(cwd, ["worktree", "list", "--porcelain"]);
-  const first = out.split(/\r?\n/).find((line) => line.startsWith("worktree "));
+  const entries = [];
+  let current = null;
+  for (const rawLine of out.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) {
+      if (current) entries.push(current);
+      current = null;
+      continue;
+    }
+    if (line.startsWith("worktree ")) {
+      current = {
+        path: line.slice("worktree ".length).trim(),
+        branch: null,
+      };
+    } else if (current && line.startsWith("branch refs/heads/")) {
+      current.branch = line.slice("branch refs/heads/".length).trim();
+    }
+  }
+  if (current) entries.push(current);
+  return entries;
+}
+
+function mainWorktreeRoot(cwd) {
+  const first = listWorktrees(cwd)[0];
   if (!first) throw new Error("Could not resolve main git worktree");
-  return first.slice("worktree ".length).trim();
+  return first.path;
 }
 
 function slugify(branch) {
@@ -55,9 +78,52 @@ function ensureHooksPath(rootDir) {
 function failIfDirty(targetRoot) {
   const dirty = runGit(targetRoot, ["status", "--porcelain"]).trim();
   if (dirty) {
-    console.error(`Refusing to switch dirty worktree ${targetRoot}:\n${dirty}`);
+    console.error(`Refusing to modify dirty worktree ${targetRoot}:\n${dirty}`);
     process.exit(1);
   }
+}
+
+function branchExists(cwd, branch) {
+  try {
+    runGit(cwd, ["show-ref", "--verify", "--quiet", `refs/heads/${branch}`]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function deleteLocalBranch(mainRoot, branch, forceBranch) {
+  if (!branchExists(mainRoot, branch)) return "absent";
+  try {
+    runGit(mainRoot, ["branch", "-d", branch]);
+    return "deleted";
+  } catch {
+    if (!forceBranch) {
+      // Branch may be squash-merged or have unmerged commits; leave forced deletion explicit.
+      return "kept";
+    }
+    runGit(mainRoot, ["branch", "-D", branch]);
+    return "force-deleted";
+  }
+}
+
+function fastForwardMain(mainRoot, base) {
+  const currentBranch = runGit(mainRoot, ["branch", "--show-current"]).trim();
+  if (currentBranch !== base) {
+    console.error(
+      `wt-start: skipping fast-forward of ${mainRoot} (checked out on "${currentBranch || "detached"}", expected "${base}").`,
+    );
+    return "skipped-branch";
+  }
+  const dirty = runGit(mainRoot, ["status", "--porcelain"]).trim();
+  if (dirty) {
+    console.error(
+      `wt-start: skipping fast-forward of dirty main worktree ${mainRoot}.`,
+    );
+    return "skipped-dirty";
+  }
+  runGit(mainRoot, ["merge", "--ff-only", `origin/${base}`]);
+  return "fast-forwarded";
 }
 
 function parseArgs(argv) {
@@ -65,6 +131,7 @@ function parseArgs(argv) {
     base: "main",
     parallel: false,
     cleanup: false,
+    forceBranch: false,
     dryRun: false,
     target: "",
   };
@@ -76,6 +143,8 @@ function parseArgs(argv) {
       opts.parallel = true;
     } else if (arg === "--cleanup") {
       opts.cleanup = true;
+    } else if (arg === "--force-branch") {
+      opts.forceBranch = true;
     } else if (arg === "--dry-run") {
       opts.dryRun = true;
     } else if (arg === "--help" || arg === "-h") {
@@ -83,7 +152,7 @@ function parseArgs(argv) {
         [
           "Usage:",
           "  node scripts/wt-start.mjs <branch> [--base main] [--parallel] [--dry-run]",
-          "  node scripts/wt-start.mjs --cleanup <branch-or-worktree-path> [--base main]",
+          "  node scripts/wt-start.mjs --cleanup <branch-or-worktree-path> [--base main] [--force-branch]",
         ].join("\n"),
       );
       process.exit(0);
@@ -101,35 +170,39 @@ function main() {
   const opts = parseArgs(process.argv.slice(2));
   const mainRoot = mainWorktreeRoot(process.cwd());
   const repoName = path.basename(mainRoot);
-  const worktreesDir = path.resolve(mainRoot, "..", "..", "worktrees");
+  const worktreesDir = path.resolve(mainRoot, "..", "worktrees");
   const hotPath = path.join(worktreesDir, `${repoName}-ui-hot`);
 
   if (opts.cleanup) {
     const target = opts.target;
     if (!target) {
       console.error(
-        "Usage: node scripts/wt-start.mjs --cleanup <branch-or-worktree-path>",
+        "Usage: node scripts/wt-start.mjs --cleanup <branch-or-worktree-path> [--base main] [--force-branch]",
       );
       process.exit(2);
     }
     runGit(mainRoot, ["fetch", "origin", opts.base]);
-    if (path.resolve(target) === hotPath) {
+    const resolvedMain = path.resolve(mainRoot);
+    const resolvedHot = path.resolve(hotPath);
+    if (path.resolve(target) === resolvedHot) {
       if (existsSync(hotPath)) {
         failIfDirty(hotPath);
         runGit(hotPath, ["checkout", "--detach", `origin/${opts.base}`]);
       }
-    } else if (existsSync(target) && path.resolve(target) !== mainRoot) {
+    } else if (existsSync(target) && path.resolve(target) !== resolvedMain) {
       failIfDirty(target);
       runGit(mainRoot, ["worktree", "remove", target]);
     } else {
-      if (existsSync(hotPath)) {
-        const currentBranch = runGit(hotPath, [
-          "branch",
-          "--show-current",
-        ]).trim();
-        if (currentBranch === target) {
-          failIfDirty(hotPath);
-          runGit(hotPath, ["checkout", "--detach", `origin/${opts.base}`]);
+      const matchedWorktrees = listWorktrees(mainRoot).filter(
+        (wt) => wt.branch === target && path.resolve(wt.path) !== resolvedMain,
+      );
+      for (const wt of matchedWorktrees) {
+        if (!existsSync(wt.path)) continue;
+        failIfDirty(wt.path);
+        if (path.resolve(wt.path) === resolvedHot) {
+          runGit(wt.path, ["checkout", "--detach", `origin/${opts.base}`]);
+        } else {
+          runGit(mainRoot, ["worktree", "remove", wt.path]);
         }
       }
       const parallelPath = path.join(
@@ -140,14 +213,10 @@ function main() {
         failIfDirty(parallelPath);
         runGit(mainRoot, ["worktree", "remove", parallelPath]);
       }
-      try {
-        runGit(mainRoot, ["branch", "-d", target]);
-      } catch {
-        // Branch may already be deleted or squash-merged; leave forced deletion explicit.
-      }
+      deleteLocalBranch(mainRoot, target, opts.forceBranch);
     }
     runGit(mainRoot, ["worktree", "prune"]);
-    runGit(mainRoot, ["pull", "--ff-only", "origin", opts.base]);
+    fastForwardMain(mainRoot, opts.base);
     console.log(`CLEANED main=${mainRoot} hot=${hotPath}`);
     return;
   }
