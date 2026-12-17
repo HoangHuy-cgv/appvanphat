@@ -134,16 +134,73 @@ const noTestSkip = {
     type: "problem",
     schema: [],
     messages: {
-      skipped: "Do not skip, focus, or silence tests with .skip/.only/.todo.",
+      skipped: "Do not skip, focus, or silence tests with .{{modifier}}.",
     },
   },
   create(context) {
+    const testApis = new Set(["test", "it", "describe", "suite"]);
+    const modifiers = new Set(["skip", "only", "todo", "fixme"]);
+    const chainProperties = new Set([
+      "describe",
+      "concurrent",
+      "serial",
+      "parallel",
+    ]);
+
+    function propertyName(member) {
+      return member.computed ? member.property.value : member.property.name;
+    }
+
+    function testImport(identifier) {
+      if (identifier.type !== "Identifier") return;
+      let scope = context.sourceCode.getScope(identifier);
+      while (scope) {
+        const binding = scope.set.get(identifier.name);
+        if (binding) {
+          const definition = binding.defs[0];
+          if (definition?.type !== "ImportBinding") return;
+          const source = definition.parent.source.value;
+          if (
+            source === "vitest" ||
+            source === "@playwright/test" ||
+            source === "./fixture" ||
+            source === "./fixture.ts"
+          ) {
+            return definition.node;
+          }
+          return;
+        }
+        scope = scope.upper;
+      }
+    }
+
+    function isTestApi(node) {
+      if (node.type === "Identifier") {
+        return (
+          testApis.has(node.name) ||
+          testApis.has(testImport(node)?.imported?.name)
+        );
+      }
+      if (node.type !== "MemberExpression") return false;
+      const name = propertyName(node);
+      return (
+        (testApis.has(name) &&
+          testImport(node.object)?.type === "ImportNamespaceSpecifier") ||
+        (chainProperties.has(name) && isTestApi(node.object))
+      );
+    }
+
     return {
       // #no-test-skip
-      "CallExpression[callee.object.name=/^(test|it|describe)$/][callee.property.name=/^(skip|only|todo|fixme)$/]"(
-        node,
-      ) {
-        context.report({ node, messageId: "skipped" });
+      MemberExpression(node) {
+        const modifier = propertyName(node);
+        if (modifiers.has(modifier) && isTestApi(node.object)) {
+          context.report({
+            node: node.property,
+            messageId: "skipped",
+            data: { modifier },
+          });
+        }
       },
     };
   },

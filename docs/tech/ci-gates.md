@@ -50,6 +50,7 @@ dependency-security verdict.
 ## Scheduled and coverage gates
 
 - Full and fast checks run `pnpm lint`, which includes every `scripts/**/*.mjs` file. The docs-only suite keeps the script syntax check.
+- ESLint's `local/no-test-skip` rule rejects `.skip`, `.only`, `.fixme`, and `.todo` on Vitest and Playwright test APIs. Full and fast checks both run this rule.
 - The refusal check looks for positive assertions in registered Vitest or Playwright tests. Assert the exact code from an application result, or the corresponding glossary message on the rendered UI. The refusal check reads test structure. The Vitest and Playwright jobs execute those assertions.
 - `check` also runs `scripts/check-secrets.mjs`, `scripts/check-tla-freshness.mjs`, `scripts/check-doc-links.mjs`, and vitest coverage thresholds from `vitest.config.ts`.
 - `scripts/check.mjs` runs `binding types` first, then the parallel batch (including `build`), and only then `unit tests`. Unit tests get `CHECK_FULL=1`, so `tests/unit/bundle-splitting.test.ts` and `tests/unit/prod-no-dev-session.test.ts` fail loudly instead of skipping when the built client assets under `.cloudflare/output/*/workers/default/assets` are missing. Standalone targeted `vitest run <other-test>` locally stays usable without a build.
