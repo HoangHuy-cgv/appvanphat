@@ -47,7 +47,7 @@ jobs:
         run: pnpm check
       - name: Dependency review (lockfile CVE gate)
         if: github.event_name == 'pull_request' && needs.scope.outputs.lockfile-changed == 'true'
-        uses: actions/dependency-review-action@v4
+        uses: actions/dependency-review-action@v5
         with:
           fail-on-severity: high
 
