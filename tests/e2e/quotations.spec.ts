@@ -919,24 +919,32 @@ test("width steering appears only for flexible gravure lines", async ({
 }) => {
   await resetFixture(request);
   const director = await newPage(browser, DIRECTOR_PHONE);
-  const material = await api(director, "POST", "/api/catalog/materials", {
-    name: "PET kho tư vấn",
-    fullName: "PET kho tư vấn",
-    group: "film",
-    unit: "kg",
-    widthMm: 620,
-  });
-  expect(material.status).toBe(201);
-  expect(
-    (
-      await api(director, "POST", "/api/inventory/adjust", {
-        itemId: must(material.material).id,
-        warehouse: "van_phat",
-        actualQuantity: 12,
-        note: "Màng có sẵn",
-      })
-    ).status,
-  ).toBe(201);
+  for (const [name, widthMm, isOffcut] of [
+    ["PET cuộn nguyên rộng", 620, false],
+    ["PET cuộn nguyên đúng khổ", 300, false],
+    ["PET cuộn dư gần", 320, true],
+    ["PET cuộn dư đúng khổ", 300, true],
+  ] as const) {
+    const material = await api(director, "POST", "/api/catalog/materials", {
+      name,
+      fullName: name,
+      group: "film",
+      unit: "m",
+      widthMm,
+      isOffcut,
+    });
+    expect(material.status).toBe(201);
+    expect(
+      (
+        await api(director, "POST", "/api/inventory/adjust", {
+          itemId: must(material.material).id,
+          warehouse: "van_phat",
+          actualQuantity: 120,
+          note: "Màng có sẵn",
+        })
+      ).status,
+    ).toBe(201);
+  }
   const customer = await api(director, "POST", "/api/catalog/partners", {
     name: "Khách tư vấn khổ",
     fullName: "Khách tư vấn khổ",
@@ -984,9 +992,18 @@ test("width steering appears only for flexible gravure lines", async ({
     await director.getByTestId(`quote-row-${quote.code}`).click();
     await expect(director.getByTestId("quote-spec-cockpit")).toBeVisible();
     const stock = director.getByTestId("quote-film-stock");
-    if (quote.show)
-      await expect(stock).toContainText("PET kho tư vấn · 620 mm · 12 kg");
-    else await expect(stock).toHaveCount(0);
+    if (quote.show) {
+      await expect(stock).toContainText("Khổ tham khảo 300 mm");
+      await expect(stock.getByRole("listitem")).toHaveText([
+        /Cuộn dư khớp khổ · PET cuộn dư đúng khổ · 300 mm · Còn 120 m/,
+        /Cuộn dư gần khổ · PET cuộn dư gần · 320 mm · Còn 120 m · Lệch \+20 mm/,
+        /Cuộn nguyên sẵn · PET cuộn nguyên đúng khổ · 300 mm · Còn 120 m/,
+        /Cuộn nguyên đủ khổ chia · PET cuộn nguyên rộng · 620 mm · Còn 120 m/,
+      ]);
+      await captureInto(director, "director-ranked-film-stock");
+    } else {
+      await expect(stock).toHaveCount(0);
+    }
     await director.locator(".drawer-header__close").click();
   }
 });

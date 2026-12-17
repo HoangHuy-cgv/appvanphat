@@ -9,8 +9,13 @@ import {
 } from "../../platform/public.ts";
 import { lineGoodsFromMicros, withVat } from "../model/order.ts";
 import { labelFor } from "../../../labels/index.ts";
-import { type AvailableFilmStock, toQuantity } from "../../supply/public.ts";
 import {
+  type AvailableFilmStock,
+  rankFilmStockForWidth,
+  toQuantity,
+} from "../../supply/public.ts";
+import {
+  quotationFilmWidthMm,
   stockSteeringLines,
   type QuotationLineView,
   type QuotationView,
@@ -25,6 +30,13 @@ import {
   isCustomQuoteGroup,
   quoteQtyLabel,
 } from "./quotation-frame.ts";
+
+const FILM_MATCH_LABEL = {
+  offcut: "Ưu tiên xả · Cuộn dư khớp khổ",
+  near_offcut: "Tư vấn đổi khổ · Cuộn dư gần khổ",
+  exact: "Cuộn nguyên sẵn",
+  slit: "Cuộn nguyên đủ khổ chia",
+} as const;
 
 export type PriceInputRow = { unitPrice: string; moq: string };
 
@@ -58,7 +70,18 @@ export function QuotationSpecCockpit({
   hideLines?: boolean;
   filmStock: AvailableFilmStock[];
 }) {
-  const flexibleLines = stockSteeringLines(quote);
+  const filmMatches = stockSteeringLines(quote)
+    .map((line) => {
+      const width = quotationFilmWidthMm(quote.productGroup, line.spec);
+      const films = rankFilmStockForWidth(filmStock, width, "quotation").filter(
+        (
+          film,
+        ): film is typeof film & { priority: keyof typeof FILM_MATCH_LABEL } =>
+          film.priority !== "other",
+      );
+      return { line, width, films };
+    })
+    .filter(({ films }) => films.length > 0);
   const leadLine = quote.lines[0];
   const leadSpec = leadLine?.spec ?? {};
   const isRoll = quote.productGroup === "laminated_roll";
@@ -98,29 +121,37 @@ export function QuotationSpecCockpit({
             .join(", ")}
         </p>
       ) : null}
-      {flexibleLines.length > 0 && filmStock.length > 0 ? (
+      {filmMatches.length > 0 ? (
         <details
           className="quote-film-stock"
           open
           data-testid="quote-film-stock"
         >
           <summary>Ưu tiên khổ màng có sẵn</summary>
-          {flexibleLines.length !== quote.lines.length ? (
-            <p>
-              Áp dụng cho{" "}
-              {flexibleLines.map((line) => line.productName).join(", ")}
-            </p>
-          ) : null}
-          <ul>
-            {filmStock.map((film) => (
-              <li key={film.id + film.unit}>
-                {film.name}
-                {film.widthMm === null ? "" : ` · ${film.widthMm} mm`} ·{" "}
-                {formatNumber(toQuantity(film.quantityMicros))}{" "}
-                {labelFor("unit", film.unit)}
-              </li>
-            ))}
-          </ul>
+          {filmMatches.map(({ line, width, films }) => (
+            <div key={line.id} data-testid="quote-film-line">
+              <strong>
+                {line.productName} · Khổ tham khảo {width} mm
+              </strong>
+              <ul>
+                {films.map((film) => {
+                  const gap = (film.widthMm ?? width) - width;
+                  return (
+                    <li key={film.id + film.unit}>
+                      <strong>{FILM_MATCH_LABEL[film.priority]}</strong>
+                      {" · "}
+                      {film.name} · {film.widthMm} mm · Còn{" "}
+                      {formatNumber(toQuantity(film.quantityMicros))}{" "}
+                      {labelFor("unit", film.unit)}
+                      {film.priority === "near_offcut"
+                        ? ` · Lệch ${gap > 0 ? "+" : ""}${gap} mm, có thể tư vấn đổi khổ`
+                        : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
         </details>
       ) : null}
       <div className="quote-cockpit__row">
