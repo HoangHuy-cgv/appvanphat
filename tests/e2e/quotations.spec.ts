@@ -929,7 +929,7 @@ test("width steering appears only for flexible gravure lines", async ({
       name,
       fullName: name,
       group: "film",
-      unit: "m",
+      unit: "meter",
       widthMm,
       isOffcut,
     });
