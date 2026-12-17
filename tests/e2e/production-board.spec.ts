@@ -333,6 +333,39 @@ async function pauseCard(
   await expect(page.getByTestId("production-pause-modal")).toHaveCount(0);
 }
 
+async function prepareAndFinishLaminate(
+  page: Page,
+  orderId: string,
+): Promise<void> {
+  for (const track of ["printedFilm", "plainFilmSlitting", "bottomFilm"]) {
+    expect(
+      (
+        await api(
+          page,
+          "PATCH",
+          `/api/production/orders/${orderId}/material-prep/${track}`,
+          { status: "ready" },
+        )
+      ).status,
+    ).toBe(200);
+  }
+  expect(
+    (
+      await api(
+        page,
+        "POST",
+        `/api/production/orders/${orderId}/stages/laminate/report`,
+        {
+          quantity: 100,
+          complete: true,
+          scrapKind: "laminated_film",
+          scrapQuantity: 0,
+        },
+      )
+    ).status,
+  ).toBe(200);
+}
+
 test(
   "the board runs a spouted order through draft, claim, report, pause, and the money gate",
   {
@@ -425,6 +458,11 @@ test(
     ).toHaveText(workOrder.code);
 
     await approveCard(page, workOrder.id);
+    await expect(
+      await columnCard(page, "laminate", workOrder.id),
+    ).toBeVisible();
+    await prepareAndFinishLaminate(page, workOrder.id);
+    await page.reload();
     await expect(await columnCard(page, "cut", workOrder.id)).toBeVisible();
     await expect(await columnCard(page, "draft", workOrder.id)).toHaveCount(0);
     await expect(
@@ -920,6 +958,7 @@ test(
         )
       ).status,
     ).toBe(200);
+    await prepareAndFinishLaminate(page, workOrder.id);
 
     await page.goto("/production");
     await claimCard(page, workOrder.id);
@@ -991,6 +1030,8 @@ test(
       ]);
       expect(approved.status()).toBe(200);
       await closeDrawer(page);
+      await prepareAndFinishLaminate(page, reworkId);
+      await page.reload();
       await claimCard(page, reworkId);
       await reportSave(page, reworkId, "100");
       await reportComplete(page, reworkId, "", "0");
@@ -1268,6 +1309,7 @@ test(
         )
       ).status,
     ).toBe(200);
+    await prepareAndFinishLaminate(page, workOrder.id);
 
     await page.goto("/production");
     await claimCard(page, workOrder.id);

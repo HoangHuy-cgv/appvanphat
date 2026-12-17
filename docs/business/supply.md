@@ -35,7 +35,7 @@ In-house laminated pouch lines hold material by sales line and material ID in th
 
 Approving the owning work order releases its line's hold and posts the actual issue in one batch. A failed issue keeps the hold, and other orders can only issue free stock. Cancelling the sales order, removing its line, or changing its product, route or quantity releases the old hold before issue. A new in-house route selection can create a fresh hold.
 
-For an offset pouch prepared in-house, the production drawer can reference a purchase order by its code. Create and manage the purchase order in `/purchase`. A preparation status is recorded manually and produces no stock movement. See [flow.md §3.5](flow.md).
+For an `offset` or `rotogravure` pouch prepared `in_house`, the production drawer can reference a purchase order by its code, and creating/posting a `printed_film` `PO`/`PN` automatically syncs `printedFilm` (`ordered` / `ready`, never downgrading `ready`). On `/purchase`, `accountant`, `director`, and `workshop_manager` also have read-only visibility into available plain film stock in `van_phat` (including `is_offcut` `Cuộn dư` rolls). See [flow.md §3.5](flow.md).
 
 ### 1.2 Physical receipts (`receipt`: `PN`)
 
@@ -76,6 +76,11 @@ A count runs when the shop wants one, never on a schedule. Nothing asks for a co
 - The director or the accountant enters the observed quantity directly on `/inventory` and `POST /api/inventory/adjust` records it (`record_stock_adjustment`). A count stays optional and untimed; there is no count-draft step and nothing waits for approval.
 - One adjustment stores one `stock_adjustment` row holding the ledger balance, the counted balance, the signed difference, the approver, and a note, and appends exactly one signed `adjustment` ledger row referencing it by the `KK-YYMM-NNN` code. A printed-film pair `(material_id, product_id)` is countable like any other item.
 - A difference never posts itself. A zero difference is refused (`400 no_change`) because the ledger forbids a zero-quantity row, and a movement that would leave a negative balance is still refused (`400 negative_stock`).
+
+### Film offcuts & slitting (`Chia cuộn`)
+
+- **Offcut rolls (`material.is_offcut`)**: Type 2 film material rows (`is_offcut = true`, labeled `Cuộn dư`) represent leftover narrow rolls from slitting. When selecting or ranking plain film stock for a target width, available `Cuộn dư` rolls with `width_mm >= target` are prioritized (`Ưu tiên dùng`), followed by exact-width regular rolls, wider regular rolls requiring slitting, and remaining stock.
+- **Atomic slitting (`POST /api/inventory/slit`)**: `director`, `workshop_manager`, `warehouse`, or `accountant` can slit an active `film` material in `van_phat` (`availableStock >= lengthMeters`, `targetWidthMm > 0`, `cutCount >= 1`, and `targetWidthMm * cutCount + (offcutWidthMm ?? 0) <= source.widthMm` when `source.widthMm` is set). The call finds or creates the target film material (`width_mm = targetWidthMm`, same `thickness_mic`, `is_offcut = false`) and optional offcut film material (`width_mm = offcutWidthMm`, same `thickness_mic`, `is_offcut = true`, named with `(Cuộn dư <width>mm)`), then atomically records one `stock_adjustment` (`KK-YYMM-NNN`) plus `stock_ledger_entry` (`move = 'adjustment'`, `reference_type = 'adjustment'`, `warehouse = 'van_phat'`) rows: `-lengthMeters` on the source roll (Type 1 partial roll deduction), `+(lengthMeters * cutCount)` on the target roll, and `+lengthMeters` on the offcut roll when `offcutWidthMm` is provided (Type 2).
 
 ### Factory scrap (`scrap`)
 

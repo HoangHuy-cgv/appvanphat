@@ -258,6 +258,8 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
                 id: "film",
                 name: "PET",
                 widthMm: 620,
+                thicknessMic: null,
+                isOffcut: false,
                 unit: "kg",
                 quantityMicros: 3_000_000,
               },

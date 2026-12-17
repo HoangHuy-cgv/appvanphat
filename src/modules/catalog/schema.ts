@@ -104,6 +104,9 @@ export const material = sqliteTable(
     materialUnit: text("material_unit").$type<MaterialUnit>(),
     widthMm: integer("width_mm"),
     thicknessMic: integer("thickness_mic"),
+    isOffcut: integer("is_offcut", { mode: "boolean" })
+      .notNull()
+      .default(false),
     kind: text("kind"),
     packKg: integer("pack_kg"),
     mixNote: text("mix_note"),

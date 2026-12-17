@@ -79,6 +79,7 @@ export async function purchaseLoader({
     options: {
       suppliers: screen.suppliers,
       materials: screen.materials,
+      availableFilmStock: screen.availableFilmStock ?? [],
     },
   };
 }
@@ -410,6 +411,10 @@ export default function PurchasePage() {
       orderType: need.salesOrder.orderType,
       route: need.salesOrder.route,
       designFileKey: need.salesOrder.designFileKey,
+      webWidthMm:
+        need.lines.find(
+          (l) => l.webWidthMm !== null && l.webWidthMm !== undefined,
+        )?.webWidthMm ?? null,
       initialLines: need.lines.map((l) => ({
         materialId: l.materialId ?? "",
         quantity: String(l.quantity),
@@ -565,6 +570,7 @@ export default function PurchasePage() {
         <OrderPurchaseTab
           items={board.orderQueue}
           query={query}
+          availableFilmStock={options.availableFilmStock}
           onSelectOrder={(orderId) =>
             setDrawer({ kind: "view_order", orderId })
           }
@@ -604,9 +610,11 @@ export default function PurchasePage() {
           orderType={drawer.orderType}
           route={drawer.route}
           designFileKey={drawer.designFileKey}
+          webWidthMm={drawer.webWidthMm}
           initialLines={drawer.initialLines}
           suppliers={options.suppliers}
           materials={options.materials}
+          availableFilmStock={options.availableFilmStock}
           onClose={() => setDrawer({ kind: "none" })}
           onSubmit={handleCreatePo}
         />

@@ -11,6 +11,7 @@ import {
 } from "../../catalog/public.ts";
 import type { Env } from "../../platform/public.ts";
 import { staleEditResponse } from "../../platform/public.ts";
+import { syncPrintedFilmPrep } from "../../production/public.ts";
 import { loadOrderView, type OrderView } from "../../sales/public.ts";
 import {
   cancelPurchaseOrderRecord,
@@ -24,10 +25,12 @@ import {
   PURCHASE_LINE_KINDS,
   PURCHASE_ORIGINS,
   PURCHASE_UNITS,
+  readAvailableFilmStock,
   readPurchaseOrderRecord,
   setPurchaseOrderInvoiced,
   STOCK_UNITS,
   SupplyError,
+  type AvailableFilmStock,
   type PurchaseLineInput,
   type PurchaseOrderRecord,
   type PurchaseOrigin,
@@ -396,6 +399,21 @@ export function createPurchaseOrder(
         lines,
       },
     );
+    const printedLineIds = record.lines
+      .filter(
+        (line) =>
+          line.kind === "printed_film" && line.salesOrderLineId !== null,
+      )
+      .flatMap((line) =>
+        line.salesOrderLineId === null ? [] : [line.salesOrderLineId],
+      );
+    if (printedLineIds.length > 0) {
+      await syncPrintedFilmPrep(env, {
+        purchaseOrderId: record.id,
+        salesOrderLineIds: printedLineIds,
+        status: "ordered",
+      });
+    }
     return respondWithOrder(env, record.id, 201);
   });
 }
@@ -585,12 +603,13 @@ export function suggestForSalesOrder(
           "invalid_order_state",
           `${order.code} is not confirmed`,
         );
-      const [bom, materials] = await Promise.all([
+      const [bom, materials, availableFilmStock] = await Promise.all([
         readBomLines(
           env,
           order.lines.map((line) => line.productId),
         ),
         listMaterials(env),
+        readAvailableFilmStock(env),
       ]);
       const suggestion = suggestLines(
         order.lines,
@@ -607,6 +626,7 @@ export function suggestForSalesOrder(
           },
           blockedBy: suggestion.blockedBy,
           lines: suggestion.lines,
+          availableFilmStock,
         },
         200,
       );
@@ -617,6 +637,7 @@ export function suggestForSalesOrder(
 export function optionsDataOf(reads: {
   partners: readonly CatalogPartner[];
   materials: readonly CatalogMaterial[];
+  availableFilmStock?: readonly AvailableFilmStock[];
 }) {
   return {
     suppliers: reads.partners
@@ -638,5 +659,6 @@ export function optionsDataOf(reads: {
         group: material.group,
         unit: material.unit,
       })),
+    availableFilmStock: reads.availableFilmStock ?? [],
   };
 }

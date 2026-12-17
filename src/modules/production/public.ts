@@ -5,3 +5,4 @@ export type {
   ProductionScreenBody,
   Stage,
 } from "./views/types.ts";
+export { syncPrintedFilmPrep } from "./service/material-prep.ts";

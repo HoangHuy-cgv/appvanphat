@@ -23,12 +23,15 @@ import {
 import {
   ACTIVE_PRINT_JOB_STATES,
   ACTIVE_PURCHASE_STATES,
+  availableFilmStockFromStatement,
+  availableFilmStockStatement,
   lineAmount,
   printJobReadStatements,
   printJobRecordsFromStatements,
   purchaseOrderReadStatements,
   purchaseOrderRecordsFromStatements,
   toQuantity,
+  type AvailableFilmStock,
   type PrintJobRecord,
   type PurchaseOrderRecord,
 } from "../../supply/public.ts";
@@ -68,6 +71,9 @@ type MaterialRow = {
   full_name: string | null;
   material_group: CatalogMaterial["group"];
   material_unit: CatalogMaterial["unit"];
+  width_mm: number | null;
+  thickness_mic: number | null;
+  is_offcut: number;
   kind: string | null;
   status: string;
 };
@@ -104,7 +110,7 @@ type ComponentRow = {
 };
 
 const MATERIAL_COLUMNS =
-  "id, code, name, full_name, material_group, material_unit, kind, status";
+  "id, code, name, full_name, material_group, material_unit, width_mm, thickness_mic, is_offcut, kind, status";
 
 const PARTNER_COLUMNS =
   "id, code, name, full_name, tax_code, contact_phone, shipping_address, is_customer, is_supplier, payment_mode, supplier_kind, " +
@@ -138,6 +144,9 @@ function materialOf(row: MaterialRow): CatalogMaterial {
     fullName: externalName(row.full_name, "") || null,
     group: row.material_group,
     unit: row.material_unit,
+    widthMm: row.width_mm,
+    thicknessMic: row.thickness_mic,
+    isOffcut: row.is_offcut === 1,
     kind: row.kind,
     active: row.status === "active",
   };
@@ -175,6 +184,7 @@ export type PurchaseScreenReads = {
   orderCustomerIds: Map<string, string>;
   orderHeaders: Map<string, OrderPurchaseHeader>;
   employeeNames: { id: string; name: string }[];
+  availableFilmStock: AvailableFilmStock[];
   lineDesignKeys: Map<string, string>;
   context: ViewContext;
   sentBySalesLine: Map<string, number>;
@@ -255,6 +265,7 @@ export async function loadPurchaseScreenReads(
       env.DB.prepare(`select ${PARTNER_COLUMNS} from partner order by code`),
       env.DB.prepare(SUPPLIER_ALLOCATIONS_SQL),
       env.DB.prepare("select id, name from employee order by name"),
+      availableFilmStockStatement(env),
     ]),
     listOrderViews(env),
   ]);
@@ -282,6 +293,9 @@ export async function loadPurchaseScreenReads(
     }),
   );
   const employeeNames = resultRows<{ id: string; name: string }>(results[11]);
+  const availableFilmStock = results[12]
+    ? availableFilmStockFromStatement(results[12])
+    : [];
   const salesOrderIds = screenSalesOrderIds(purchaseOrders, printJobs);
   const salesOrderLineIds = screenSalesOrderLineIds(purchaseOrders, printJobs);
   const productIds = screenProductIds(orders, printJobs);
@@ -352,6 +366,7 @@ export async function loadPurchaseScreenReads(
     orderCustomerIds,
     orderHeaders,
     employeeNames,
+    availableFilmStock,
     lineDesignKeys,
     context,
     sentBySalesLine,
@@ -393,7 +408,14 @@ export function boardDataOf(
         createdAt: order.createdAt,
         salesOrder: orderHead(order),
         blockedBy: suggestion.blockedBy,
-        lines: suggestion.lines,
+        lines: suggestion.lines.map((line) => {
+          const product = reads.products.get(line.productId);
+          return {
+            ...line,
+            webWidthMm: product?.spec.webWidthMm ?? null,
+            productGroup: product?.productGroup ?? null,
+          };
+        }),
       },
     ];
   });

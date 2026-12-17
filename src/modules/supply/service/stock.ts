@@ -1,4 +1,4 @@
-import type { Env } from "../../platform/public.ts";
+import { resultRows, type Env } from "../../platform/public.ts";
 import {
   SupplyError,
   type StockMove,
@@ -382,18 +382,38 @@ export type AvailableFilmStock = {
   id: string;
   name: string;
   widthMm: number | null;
+  thicknessMic: number | null;
+  isOffcut: boolean;
   unit: StockUnit;
   quantityMicros: number;
 };
 
-export async function readAvailableFilmStock(
-  env: Env,
-): Promise<AvailableFilmStock[]> {
-  const result = await env.DB.prepare(
-    `select m.id, m.name, m.width_mm as widthMm, e.unit, ${availableFilmMicros} as quantityMicros ` +
+type RawAvailableFilmStock = Omit<AvailableFilmStock, "isOffcut"> & {
+  isOffcut: number;
+};
+
+export function availableFilmStockStatement(env: Env) {
+  return env.DB.prepare(
+    `select m.id, m.name, m.width_mm as widthMm, m.thickness_mic as thicknessMic, m.is_offcut as isOffcut, e.unit, ${availableFilmMicros} as quantityMicros ` +
       "from stock_ledger_entry e join material m on m.id = e.material_id " +
       "where e.warehouse = 'van_phat' and e.product_id is null and m.material_group = 'film' and m.status = 'active' " +
       "group by m.id, e.unit having quantityMicros > 0 order by m.name, m.id, e.unit",
-  ).all<AvailableFilmStock>();
-  return result.results;
+  );
+}
+
+export function availableFilmStockFromStatement(
+  result: D1Result<unknown>,
+): AvailableFilmStock[] {
+  return resultRows<RawAvailableFilmStock>(result).map((row) => ({
+    ...row,
+    isOffcut: row.isOffcut === 1,
+  }));
+}
+
+export async function readAvailableFilmStock(
+  env: Env,
+): Promise<AvailableFilmStock[]> {
+  const result =
+    await availableFilmStockStatement(env).all<RawAvailableFilmStock>();
+  return availableFilmStockFromStatement(result);
 }

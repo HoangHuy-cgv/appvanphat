@@ -251,15 +251,15 @@ order is paused.
 - **Correction.** `correct_step_report` lowers a stage's running total, including a closed stage on a live or done order. A terminal-stage correction posts one compensating `production_in` for the signed difference, so the ledger equals the summed stage total. A downward correction is never blocked for landing below the already-delivered quantity: when the customer checks the goods and reports a shortage after delivery, accounting corrects the stage down and handles the difference in the money book. Concurrent corrections race atomically: two corrections that read the same running total resolve to a single winner and the loser is refused (`409 concurrent_edit`); corrections on a cancelled order are refused.
 - **Waste.** The board no longer computes a per-card waste warning, because the day-end total has no single run, machine, or theoretical count. The 2% allowance survives only in the purchase suggestion for printed film ([supply.md §1.1](supply.md)).
 
-### 3.5 Offset pouch material preparation
+### 3.5 Laminated pouch material preparation
 
-The work-order drawer for an offset `laminated_pouch` line routed `in_house` shares one preparation sheet across work orders for that sales line. The director or workshop manager can update each track independently.
+The work-order drawer for an `offset` or `rotogravure` `laminated_pouch` line routed `in_house` shares one `Chuẩn bị màng` sheet across work orders for that sales line. The director or workshop manager can update each track independently.
 
-- Printed film uses `pending`, `ordered`, or `ready`, with an optional purchase order reference, print width in mm, and note.
+- Printed film uses `pending`, `ordered`, or `ready`, with an optional purchase order reference, print width in mm, and note. Creating a `printed_film` `PO` linked to the sales line automatically updates `printedFilm` to `ordered` (with its `PO` reference, never downgrading `ready`), and posting a non-return `printed_film` `PN` receipt automatically updates it to `ready`.
 - Plain film slitting uses `pending`, `planned`, or `ready`, with a note on stock or purchasing and the matching width.
 - Separate bottom film uses `pending`, `reserved`, or `ready`, with a note on stock or separate preparation.
 
-New in-house offset pouch work orders start with lamination. Claiming, recording or completing lamination requires both printed film and slit plain film to be ready. Separate bottom film can still be pending or reserved. Cutting requires completed lamination and ready bottom film. Completing lamination makes the body ready for cutting without a separate cure-ready button. Older cut-only work orders keep their stage plan and require ready bottom film.
+New `in_house` `offset` and `rotogravure` laminated-pouch work orders start with `Ghép màng` (`laminate`). Claiming, recording or completing lamination requires both printed film and slit plain film to be ready. Separate bottom film can still be pending or reserved. Cutting requires completed lamination and ready bottom film. Completing lamination makes the body ready for cutting without a separate cure-ready button. Older cut-only work orders keep their stage plan and require ready bottom film.
 
 ## 4. Delivery note (`delivery`: `PX`)
 

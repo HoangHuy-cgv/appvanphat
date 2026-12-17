@@ -22,6 +22,7 @@ function screenBody() {
     stockOrders: [],
     suppliers: [{ id: "supplier-1" }],
     materials: [{ id: "material-1" }],
+    availableFilmStock: [],
   };
 }
 
@@ -54,6 +55,7 @@ describe("purchaseLoader", () => {
       options: {
         suppliers: [{ id: "supplier-1" }],
         materials: [{ id: "material-1" }],
+        availableFilmStock: [],
       },
     });
   });

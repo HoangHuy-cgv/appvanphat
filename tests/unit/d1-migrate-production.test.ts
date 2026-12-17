@@ -64,6 +64,7 @@ const NEWEST = [
   "0072_stock_ledger_created_indexes.sql",
   "0073_pouch_material_prep.sql",
   "0074_material_reservation.sql",
+  "0075_material_offcut.sql",
 ] as const;
 
 const QUERY_0030 =

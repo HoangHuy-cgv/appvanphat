@@ -34,6 +34,7 @@ import {
   type StockGroup,
   type StockStatus,
 } from "../model/inventory.ts";
+import { FilmSlitDrawer } from "./FilmSlitDrawer.tsx";
 import { ScrapSaleExport, ScrapSalePanel } from "./ScrapSalePanel.tsx";
 import { stockBalanceCsvColumns } from "./csv-columns.ts";
 import { StockCardDrawer, stockErrorLabel } from "./StockCardDrawer.tsx";
@@ -157,6 +158,7 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
   const [card, setCard] = useState<StockCardView | null>(
     data.allowed ? data.card : null,
   );
+  const [slitOpen, setSlitOpen] = useState(false);
   const [cardError, setCardError] = useState<string | null>(
     data.allowed ? data.cardError : null,
   );
@@ -301,6 +303,16 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
         )}
         {showsTable || (view === "scrap" && data.canSellScrap) ? (
           <div className="catalog-toolbar__actions">
+            {!isMobile && !isBlowing && showsTable && group === "plain_film" ? (
+              <button
+                type="button"
+                className="button button--primary"
+                data-testid="inventory-slit-open"
+                onClick={() => setSlitOpen(true)}
+              >
+                {labelFor("action", "slit_film")}
+              </button>
+            ) : null}
             {!isMobile && view === "scrap" && data.canSellScrap ? (
               <button
                 type="button"
@@ -342,6 +354,16 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
             ) : null}
             {!isMobile && showsTable ? (
               <StockBalanceExport rows={rows} />
+            ) : null}
+            {!isMobile && !isBlowing && showsTable && group === "plain_film" ? (
+              <button
+                type="button"
+                className="button button--primary"
+                data-testid="inventory-slit-open"
+                onClick={() => setSlitOpen(true)}
+              >
+                {labelFor("action", "slit_film")}
+              </button>
             ) : null}
             {!isMobile && view === "scrap" && data.canSellScrap ? (
               <ScrapSaleExport sales={scopedScrapSales} />
@@ -400,6 +422,14 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
           onAdjusted={() => refreshAfterAdjust(card)}
         />
       )}
+      {slitOpen ? (
+        <FilmSlitDrawer
+          isOpen={slitOpen}
+          rows={rows}
+          onClose={() => setSlitOpen(false)}
+          onSlitted={() => revalidator.revalidate()}
+        />
+      ) : null}
     </div>
   );
 }
@@ -492,7 +522,18 @@ function StockBalanceTable({
             onClick={() => onSelectRow(row)}
           >
             <td className="cell-primary" title={row.name}>
-              {row.name}
+              <span>{row.name}</span>
+              {row.isOffcut ? (
+                <>
+                  {" "}
+                  <span
+                    className="pill pill--warning"
+                    data-testid={`inventory-offcut-pill-${row.id}`}
+                  >
+                    Cuộn dư
+                  </span>
+                </>
+              ) : null}
             </td>
             <td>{labelFor("unit", row.unit)}</td>
             <td className="num">{formatNumber(row.openingQuantity)}</td>

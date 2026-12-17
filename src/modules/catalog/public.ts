@@ -44,3 +44,4 @@ export {
   readProducts,
 } from "./service/catalog-read.ts";
 export { seedPrintToolBaseline } from "./service/reset.ts";
+export { findOrCreateSlitFilmMaterial } from "./service/material.ts";

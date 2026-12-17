@@ -1,0 +1,214 @@
+import { DatabaseSync } from "node:sqlite";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { freshDatabase } from "../../../testing/db.ts";
+import type { Role } from "../../access/public.ts";
+import type { Actor, Env } from "../../platform/public.ts";
+
+const holders: {
+  session: { actor: Actor; role: Role; employeeId: string } | null;
+} = {
+  session: null,
+};
+
+vi.mock("../../access/public.ts", async () => {
+  const actual = await vi.importActual<typeof import("../../access/public.ts")>(
+    "../../access/public.ts",
+  );
+  return { ...actual, resolveEmployeeSession: async () => holders.session };
+});
+
+import { slitFilmRoll } from "./slit.ts";
+
+const NOW = new Date("2026-09-15T03:00:00.000Z");
+const SOURCE_FILM = "film-1000";
+
+function signIn(role: Role): void {
+  holders.session = {
+    actor: { userId: `user-${role}`, phone: null, name: role },
+    role,
+    employeeId: `employee-${role}`,
+  };
+}
+
+function request(body: unknown): Request {
+  return new Request("http://local/api/inventory/slit", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+type SlitResponse = {
+  slit: {
+    id: string;
+    code: string;
+    sourceMaterialId: string;
+    targetMaterial: { id: string; code: string; name: string };
+    offcutMaterial: { id: string; code: string; name: string } | null;
+    lengthMeters: number;
+    cutCount: number;
+    targetQuantityMeters: number;
+    offcutQuantityMeters: number;
+  };
+};
+
+async function readSlitJson(response: Response): Promise<SlitResponse> {
+  return response.json();
+}
+
+describe("slitFilmRoll", () => {
+  let db: DatabaseSync;
+  let env: Env;
+
+  beforeEach(() => {
+    const fresh = freshDatabase("slit-");
+    db = fresh.db;
+    env = fresh.env;
+    db.exec(`
+      insert into material (id, code, name, name_key, full_name, material_group, material_spec, material_unit, width_mm, thickness_mic, is_offcut, status, created_at, updated_at)
+      values
+        ('${SOURCE_FILM}', 'NVL-00100', 'Màng PET 12mic 1000mm', 'mang pet 12mic 1000mm', 'Màng PET 12mic 1000mm', 'film', 'PET', 'meter', 1000, 12, 0, 'active', 1, 1),
+        ('chemical-1', 'NVL-00101', 'Keo', 'keo', 'Keo', 'chemical', null, 'kg', null, null, 0, 'active', 1, 1);
+      insert into stock_ledger_entry (id, move, material_id, product_id, warehouse, unit, quantity_micros, reference_type, reference_id, created_by, created_at)
+      values ('init-1', 'receipt', '${SOURCE_FILM}', null, 'van_phat', 'meter', 2000000000, 'receipt', 'pn-1', 'director', 1);
+    `);
+  });
+
+  it("refuses unauthorized roles and allows workshop_manager / accountant / director", async () => {
+    signIn("sales");
+    const denied = await slitFilmRoll(
+      env,
+      request({
+        sourceMaterialId: SOURCE_FILM,
+        lengthMeters: 500,
+        targetWidthMm: 400,
+        cutCount: 2,
+        offcutWidthMm: 200,
+      }),
+      NOW,
+    );
+    expect(denied.status).toBe(403);
+
+    signIn("accountant");
+    const ok = await slitFilmRoll(
+      env,
+      request({
+        sourceMaterialId: SOURCE_FILM,
+        lengthMeters: 500,
+        targetWidthMm: 400,
+        cutCount: 2,
+        offcutWidthMm: 200,
+        note: "Chia cuộn đơn hàng",
+      }),
+      NOW,
+    );
+    expect(ok.status).toBe(201);
+  });
+
+  it("atomically deducts source meters, credits cut rolls and offcut roll, and reuses created materials", async () => {
+    signIn("workshop_manager");
+    const first = await slitFilmRoll(
+      env,
+      request({
+        sourceMaterialId: SOURCE_FILM,
+        lengthMeters: 600,
+        targetWidthMm: 400,
+        cutCount: 2,
+        offcutWidthMm: 200,
+        note: "Lần 1",
+      }),
+      NOW,
+    );
+    expect(first.status).toBe(201);
+    const firstBody = await readSlitJson(first);
+    expect(firstBody.slit.lengthMeters).toBe(600);
+    expect(firstBody.slit.targetQuantityMeters).toBe(1200);
+    expect(firstBody.slit.offcutQuantityMeters).toBe(600);
+    expect(firstBody.slit.offcutMaterial?.name).toContain("Cuộn dư 200mm");
+
+    const targetId = firstBody.slit.targetMaterial.id;
+    const offcutId = firstBody.slit.offcutMaterial!.id;
+
+    // Second slit without offcut reuses the same target material
+    const second = await slitFilmRoll(
+      env,
+      request({
+        sourceMaterialId: SOURCE_FILM,
+        lengthMeters: 400,
+        targetWidthMm: 400,
+        cutCount: 2,
+      }),
+      NOW,
+    );
+    expect(second.status).toBe(201);
+    const secondBody = await readSlitJson(second);
+    expect(secondBody.slit.targetMaterial.id).toBe(targetId);
+    expect(secondBody.slit.offcutMaterial).toBeNull();
+
+    const balanceOf = (materialId: string) =>
+      db
+        .prepare(
+          "select coalesce(sum(quantity_micros), 0) as total from stock_ledger_entry where warehouse = 'van_phat' and material_id = ?",
+        )
+        .get(materialId);
+
+    // 2000 - 600 - 400 = 1000m
+    expect(balanceOf(SOURCE_FILM)).toEqual({ total: 1000_000_000 });
+    // 1200 + 800 = 2000m
+    expect(balanceOf(targetId)).toEqual({ total: 2000_000_000 });
+    // 600m
+    expect(balanceOf(offcutId)).toEqual({ total: 600_000_000 });
+
+    const offcutRow = db
+      .prepare(
+        "select is_offcut, width_mm, thickness_mic from material where id = ?",
+      )
+      .get(offcutId);
+    expect(offcutRow).toEqual({
+      is_offcut: 1,
+      width_mm: 200,
+      thickness_mic: 12,
+    });
+    expect(db.prepare("pragma foreign_key_check").all()).toEqual([]);
+  });
+
+  it("refuses invalid widths, non-film materials, and insufficient stock", async () => {
+    signIn("director");
+    const nonFilm = await slitFilmRoll(
+      env,
+      request({
+        sourceMaterialId: "chemical-1",
+        lengthMeters: 100,
+        targetWidthMm: 400,
+        cutCount: 1,
+      }),
+      NOW,
+    );
+    expect(nonFilm.status).toBe(400);
+
+    const tooWide = await slitFilmRoll(
+      env,
+      request({
+        sourceMaterialId: SOURCE_FILM,
+        lengthMeters: 100,
+        targetWidthMm: 450,
+        cutCount: 2,
+        offcutWidthMm: 150,
+      }),
+      NOW,
+    );
+    expect(tooWide.status).toBe(400);
+
+    const overStock = await slitFilmRoll(
+      env,
+      request({
+        sourceMaterialId: SOURCE_FILM,
+        lengthMeters: 2500,
+        targetWidthMm: 400,
+        cutCount: 2,
+      }),
+      NOW,
+    );
+    expect(overStock.status).toBe(400);
+  });
+});

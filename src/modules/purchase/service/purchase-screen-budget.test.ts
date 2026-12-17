@@ -24,6 +24,7 @@ import {
 import {
   listPrintJobRecords,
   listPurchaseOrderRecords,
+  readAvailableFilmStock,
 } from "../../supply/public.ts";
 import { loadPurchaseScreenReads, purchaseScreen } from "./board.ts";
 
@@ -161,9 +162,9 @@ describe("purchase screen D1 query budget", () => {
     expect(tracked.log.roundTrips).toBeLessThanOrEqual(2);
     expect(tracked.log.batches).toHaveLength(2);
     expect(tracked.log.batches.map((batch) => batch.sqls.length)).toEqual([
-      12, 15,
+      13, 15,
     ]);
-    expect(tracked.log.executedQueries.length).toBeLessThanOrEqual(27);
+    expect(tracked.log.executedQueries.length).toBeLessThanOrEqual(28);
     expect(tracked.log.queries.every((query) => query.params <= 100)).toBe(
       true,
     );
@@ -202,6 +203,7 @@ describe("purchase screen D1 query budget", () => {
       await readOrderPurchaseHeaders(env, ["order-1"]),
     );
     expect(reads.employeeNames).toEqual(await listEmployeeNames(env));
+    expect(reads.availableFilmStock).toEqual(await readAvailableFilmStock(env));
     expect(reads.lineDesignKeys).toEqual(
       await readOrderLineDesignKeys(env, ["line-1"]),
     );

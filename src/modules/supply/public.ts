@@ -41,6 +41,12 @@ export {
   type SupplyErrorCode,
 } from "./model/supply.ts";
 export {
+  rankFilmStockForWidth,
+  type FilmStockCandidate,
+  type FilmStockPriority,
+  type RankedFilmStock,
+} from "./model/film-stock.ts";
+export {
   liveSupplyChildren,
   liveSupplyChildStatements,
   liveSupplyChildrenFromStatements,
@@ -98,6 +104,8 @@ export {
   assertStockCovers,
   guardedStockLedgerStatement,
   isLedgerGuardAbort,
+  availableFilmStockFromStatement,
+  availableFilmStockStatement,
   readAvailableFilmStock,
   type AvailableFilmStock,
   readStockAverageCosts,
