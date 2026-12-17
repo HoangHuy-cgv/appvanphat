@@ -46,6 +46,7 @@ export type StockCardRow = {
     | "production_in"
     | "print_writeoff";
   referenceCode: string;
+  note?: string;
   quantity: number;
   runningBalance: number;
 };

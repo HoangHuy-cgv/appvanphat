@@ -48,6 +48,8 @@ export function WorkOrderDrawer({
   onApprove,
   onSaveMaterials,
   onSaveMaterialPrep,
+  onSlit,
+  slitCode,
   onSaveLaminateTarget,
   onCorrectOutput,
   onIssue,
@@ -65,6 +67,8 @@ export function WorkOrderDrawer({
   rights: ProductionRights;
   onClose: () => void;
   onApprove: () => void;
+  onSlit?: (() => void) | undefined;
+  slitCode?: string | undefined;
   onSaveMaterialPrep: (track: PrepTrack, entry: PrepEntry) => void;
   onSaveMaterials: (lines: { materialId: string; quantity: number }[]) => void;
   onSaveLaminateTarget: (target: number | null) => void;
@@ -210,6 +214,8 @@ export function WorkOrderDrawer({
               canEdit={rights.create && order.state !== "cancel"}
               pending={pending}
               onSave={onSaveMaterialPrep}
+              onSlit={onSlit}
+              slitCode={slitCode}
             />
           ) : null}
           <div className="production-group">

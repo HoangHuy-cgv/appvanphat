@@ -1,3 +1,5 @@
+import { slitFilmRoll, slitSources } from "../inventory/public.ts";
+import { readWorkOrderRow } from "./service/store.ts";
 import { passwordGuard } from "../access/public.ts";
 import type { ApiGateEntry, ApiRoute } from "../platform/public.ts";
 import { routeParam } from "../platform/public.ts";
@@ -28,6 +30,24 @@ export const gates: ApiGateEntry[] = [
 ];
 
 export const routes: ApiRoute[] = [
+  {
+    method: "GET",
+    path: "/api/production/slit/sources",
+    access: "employee",
+    handler: (c) => slitSources(c.env, c.req.raw),
+  },
+  {
+    method: "POST",
+    path: "/api/production/slit",
+    access: "employee",
+    handler: (c) =>
+      slitFilmRoll(c.env, c.req.raw, new Date(), async (id) => {
+        const order = await readWorkOrderRow(c.env, id);
+        return order && order.state !== "cancel" && order.state !== "done"
+          ? order.code
+          : null;
+      }),
+  },
   {
     method: "GET",
     path: "/api/production/board",

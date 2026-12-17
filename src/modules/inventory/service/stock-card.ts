@@ -38,7 +38,10 @@ function parseInstant(value: string | null): Date | null {
 async function referenceCodes(
   env: Env,
   rows: readonly StockLedgerRecord[],
-): Promise<Map<string, string>> {
+): Promise<{
+  codes: ReadonlyMap<string, string>;
+  adjustmentNotes: ReadonlyMap<string, string>;
+}> {
   const receiptIds: string[] = [];
   const printJobIds: string[] = [];
   const adjustmentIds: string[] = [];
@@ -54,16 +57,19 @@ async function referenceCodes(
     [...new Set(receiptIds)],
     [...new Set(printJobIds)],
   );
+  const adjustmentNotes = new Map<string, string>();
   const uniqueAdjustments = [...new Set(adjustmentIds)];
   if (uniqueAdjustments.length > 0) {
     const marks = uniqueAdjustments.map(() => "?").join(",");
     const result = await env.DB.prepare(
-      `select id, code from stock_adjustment where id in (${marks})`,
+      `select id, code, note from stock_adjustment where id in (${marks})`,
     )
       .bind(...uniqueAdjustments)
-      .all<{ id: string; code: string }>();
-    for (const row of result.results ?? [])
+      .all<{ id: string; code: string; note: string | null }>();
+    for (const row of result.results ?? []) {
       codes.set(`adjustment:${row.id}`, row.code);
+      if (row.note !== null) adjustmentNotes.set(row.id, row.note);
+    }
   }
   const uniqueOutputs = [...new Set(outputIds)];
   if (uniqueOutputs.length > 0) {
@@ -76,7 +82,7 @@ async function referenceCodes(
     for (const row of result.results ?? [])
       codes.set(`blowing_output:${row.id}`, row.code);
   }
-  return codes;
+  return { codes, adjustmentNotes };
 }
 
 export type CardQuery = {
@@ -89,7 +95,7 @@ export function cardDataOf(
   catalog: ItemCatalog,
   item: { materialId: string | null; productId: string | null },
   history: readonly StockLedgerRecord[],
-  codes: ReadonlyMap<string, string>,
+  references: Awaited<ReturnType<typeof referenceCodes>>,
   query: CardQuery,
 ) {
   const { warehouse, from, to } = query;
@@ -109,7 +115,12 @@ export function cardDataOf(
       createdAt: row.createdAt.toISOString(),
       move: row.move,
       referenceCode:
-        codes.get(`${row.referenceType}:${row.referenceId}`) ?? row.referenceId,
+        references.codes.get(`${row.referenceType}:${row.referenceId}`) ??
+        row.referenceId,
+      ...(row.referenceType === "adjustment" &&
+      references.adjustmentNotes.has(row.referenceId)
+        ? { note: references.adjustmentNotes.get(row.referenceId) }
+        : {}),
       quantity: toQuantity(row.quantityMicros),
       runningBalance: toQuantity(balance),
     }));
@@ -171,9 +182,13 @@ export async function loadCardData(
       from: null,
       to: null,
     });
-    const codes = await referenceCodes(env, history);
+    const references = await referenceCodes(env, history);
     return {
-      card: cardDataOf(catalog, item, history, codes, { warehouse, from, to }),
+      card: cardDataOf(catalog, item, history, references, {
+        warehouse,
+        from,
+        to,
+      }),
       cardError: null,
     };
   } catch (error) {
@@ -204,9 +219,9 @@ export async function stockCard(
       from: null,
       to: null,
     });
-    const codes = await referenceCodes(env, history);
+    const references = await referenceCodes(env, history);
     return json(
-      cardDataOf(loaded, item, history, codes, { warehouse, from, to }),
+      cardDataOf(loaded, item, history, references, { warehouse, from, to }),
       200,
     );
   });

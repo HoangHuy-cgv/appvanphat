@@ -1,8 +1,16 @@
-import { findOrCreateSlitFilmMaterial } from "../../catalog/public.ts";
-import { allocateCode, type Env } from "../../platform/public.ts";
+import {
+  listMaterials,
+  findOrCreateSlitFilmMaterial,
+} from "../../catalog/public.ts";
+import {
+  allocateCode,
+  formatQuantityNumber,
+  type Env,
+} from "../../platform/public.ts";
 import {
   availableStockMicros,
   parseMicros,
+  readStockPeriodTotals,
   guardedStockLedgerStatement,
   SupplyError,
   toQuantity,
@@ -11,12 +19,63 @@ import { InventoryError } from "../model/inventory.ts";
 import { loadItemCatalog } from "./items.ts";
 import { json, optionalText, readBody, withSession } from "./session.ts";
 
-const SLIT_ROLES: readonly string[] = [
-  "director",
-  "workshop_manager",
-  "warehouse",
-  "accountant",
-];
+export function canSlitFilm(role: string): boolean {
+  return ["director", "workshop_manager", "warehouse", "accountant"].includes(
+    role,
+  );
+}
+
+export type SlitSource = {
+  id: string;
+  name: string;
+  widthMm: number;
+  closingQuantity: number;
+};
+
+export async function slitSources(
+  env: Env,
+  request: Request,
+): Promise<Response> {
+  return withSession(env, request, { screen: false }, async (session) => {
+    if (!canSlitFilm(session.role))
+      return json({ error: "no_permission" }, 403);
+    const [materials, totals] = await Promise.all([
+      listMaterials(env),
+      readStockPeriodTotals(env, 0, Math.floor(Date.now() / 1000) + 1),
+    ]);
+    const stock = new Map(
+      totals
+        .filter(
+          (row) =>
+            row.warehouse === "van_phat" &&
+            row.productId === null &&
+            row.unit === "meter",
+        )
+        .map((row) => [
+          row.materialId,
+          row.inMicros - row.outMicros + row.openingMicros,
+        ]),
+    );
+    const sources = materials.flatMap((material): SlitSource[] => {
+      const closing = stock.get(material.id) ?? 0;
+      return material.active &&
+        material.group === "film" &&
+        material.widthMm !== null &&
+        (material.unit === "meter" || material.unit === null) &&
+        closing > 0
+        ? [
+            {
+              id: material.id,
+              name: material.name,
+              widthMm: material.widthMm,
+              closingQuantity: toQuantity(closing),
+            },
+          ]
+        : [];
+    });
+    return json({ sources }, 200);
+  });
+}
 
 function parsePositiveInt(value: unknown, label: string): number {
   if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0) {
@@ -32,9 +91,10 @@ export async function slitFilmRoll(
   env: Env,
   request: Request,
   now: Date = new Date(),
+  resolveWorkOrder?: (id: string) => Promise<string | null>,
 ): Promise<Response> {
   return withSession(env, request, { screen: false }, async (session) => {
-    if (!SLIT_ROLES.includes(session.role)) {
+    if (!canSlitFilm(session.role)) {
       return json({ error: "no_permission" }, 403);
     }
     const body = await readBody(request);
@@ -53,7 +113,17 @@ export async function slitFilmRoll(
       body.offcutWidthMm === undefined || body.offcutWidthMm === null
         ? null
         : parsePositiveInt(body.offcutWidthMm, "offcutWidthMm");
-    const note = optionalText(body.note);
+    const userNote = optionalText(body.note);
+    const workOrderId = optionalText(body.workOrderId);
+    const workOrderCode =
+      workOrderId === null ? null : await resolveWorkOrder?.(workOrderId);
+    if (workOrderId !== null && !workOrderCode) {
+      return json({ error: "invalid_work_order_state" }, 400);
+    }
+    const trimScrapKg =
+      body.trimScrapKg == null
+        ? null
+        : toQuantity(parseMicros(body.trimScrapKg, "kg"));
 
     const catalog = await loadItemCatalog(env);
     const source = catalog.materials.get(sourceMaterialId);
@@ -82,12 +152,25 @@ export async function slitFilmRoll(
       );
     }
     const totalUsedWidthMm = targetWidthMm * cutCount + (offcutWidthMm ?? 0);
-    if (source.widthMm !== null && totalUsedWidthMm > source.widthMm) {
+    if (
+      !Number.isSafeInteger(totalUsedWidthMm) ||
+      !Number.isSafeInteger(lengthMicros * cutCount) ||
+      (source.widthMm !== null && totalUsedWidthMm > source.widthMm)
+    ) {
       throw new InventoryError(
         "invalid_quantity",
         `slit total width ${totalUsedWidthMm}mm exceeds source width ${source.widthMm}mm`,
       );
     }
+
+    const trimWidthMm =
+      source.widthMm === null ? null : source.widthMm - totalUsedWidthMm;
+    const trim = [
+      trimWidthMm !== null && trimWidthMm > 0 ? `Biên ${trimWidthMm}mm` : null,
+      trimScrapKg === null ? null : `${formatQuantityNumber(trimScrapKg)}kg`,
+    ];
+    const note =
+      [workOrderCode, ...trim, userNote].filter(Boolean).join(" · ") || null;
 
     const availableMicros = await availableStockMicros(
       env,
@@ -170,7 +253,7 @@ export async function slitFilmRoll(
           quantityMicros: -lengthMicros,
           referenceType: "adjustment",
           referenceId: id,
-          referenceLineId: null,
+          referenceLineId: workOrderId,
         },
         now,
         adjustmentExists,
@@ -188,7 +271,7 @@ export async function slitFilmRoll(
           quantityMicros: lengthMicros * cutCount,
           referenceType: "adjustment",
           referenceId: id,
-          referenceLineId: null,
+          referenceLineId: workOrderId,
         },
         now,
         adjustmentExists,
@@ -210,7 +293,7 @@ export async function slitFilmRoll(
             quantityMicros: lengthMicros,
             referenceType: "adjustment",
             referenceId: id,
-            referenceLineId: null,
+            referenceLineId: workOrderId,
           },
           now,
           adjustmentExists,
@@ -234,6 +317,10 @@ export async function slitFilmRoll(
           id,
           code: allocated.code,
           sourceMaterialId,
+          workOrderId,
+          workOrderCode: workOrderCode ?? null,
+          trimWidthMm,
+          trimScrapKg,
           targetMaterial,
           offcutMaterial,
           lengthMeters: toQuantity(lengthMicros),

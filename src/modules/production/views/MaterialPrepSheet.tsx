@@ -1,4 +1,3 @@
-import { Link } from "react-router";
 import { isOneOf } from "../../platform/public.ts";
 import { labelFor } from "../../../labels/index.ts";
 import {
@@ -30,11 +29,15 @@ export function MaterialPrepSheet({
   canEdit,
   pending,
   onSave,
+  onSlit,
+  slitCode,
 }: {
   prep: MaterialPrep;
   cuttingReady: boolean;
   canEdit: boolean;
   pending: boolean;
+  onSlit?: (() => void) | undefined;
+  slitCode?: string | undefined;
   onSave: (track: PrepTrack, entry: PrepEntry) => void;
 }) {
   const { bodyReady } = prepReadiness(prep);
@@ -74,17 +77,22 @@ export function MaterialPrepSheet({
             }}
           >
             <fieldset disabled={!canEdit || pending}>
-              <legend>
-                {TRACK_NAMES[track]}
-                {track === "plainFilmSlitting" ? (
-                  <>
-                    {" "}
-                    <Link to="/inventory" data-testid="material-prep-slit-link">
-                      Chia cuộn
-                    </Link>
-                  </>
-                ) : null}
-              </legend>
+              <legend>{TRACK_NAMES[track]}</legend>
+              {track === "plainFilmSlitting" && onSlit ? (
+                <button
+                  type="button"
+                  className="button button--ghost"
+                  data-testid="material-prep-slit-open"
+                  onClick={onSlit}
+                >
+                  {labelFor("action", "slit_film")}
+                </button>
+              ) : null}
+              {track === "plainFilmSlitting" && slitCode ? (
+                <p role="status">
+                  Đã ghi chia cuộn {slitCode}. Xác nhận sẵn sàng khi đủ màng.
+                </p>
+              ) : null}
               <label>
                 {labelFor("field", "status")}{" "}
                 <select name="status" defaultValue={entry.status}>
@@ -117,7 +125,15 @@ export function MaterialPrepSheet({
                 </>
               ) : null}
               <label>
-                Ghi chú <input name="note" defaultValue={entry.note ?? ""} />
+                Ghi chú{" "}
+                <input
+                  name="note"
+                  defaultValue={
+                    track === "plainFilmSlitting" && slitCode && !entry.note
+                      ? `Đã chia cuộn ${slitCode}`
+                      : (entry.note ?? "")
+                  }
+                />
               </label>
               {canEdit ? (
                 <button type="submit" className="button button--ghost">

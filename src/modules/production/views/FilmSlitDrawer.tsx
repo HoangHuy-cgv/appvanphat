@@ -6,50 +6,54 @@ import {
   Drawer,
   formatNumber,
   InlineField,
+  readJson,
   tryReadJson,
 } from "../../platform/public.ts";
-import type { StockBalanceRow } from "./shapes.ts";
+import type { SlitSource } from "../../inventory/public.ts";
+
+type SlitOrder = { id: string; code: string };
 
 export function FilmSlitDrawer({
-  isOpen,
-  rows,
+  candidates,
+  loadError,
+  order,
+  orders,
+  initialWidth,
   onClose,
   onSlitted,
 }: {
-  isOpen: boolean;
-  rows: StockBalanceRow[];
+  candidates: SlitSource[] | null;
+  loadError: string;
+  order: SlitOrder | null;
+  orders: SlitOrder[];
+  initialWidth: number | null;
   onClose: () => void;
-  onSlitted: () => void;
+  onSlitted: (code: string) => void;
 }) {
-  const candidates = rows.filter(
-    (row) =>
-      row.warehouse === "van_phat" &&
-      row.group === "plain_film" &&
-      row.active !== false &&
-      row.closingQuantity > 0 &&
-      row.widthMm !== null &&
-      row.widthMm !== undefined &&
-      row.unit === "meter",
-  );
-
-  const [sourceMaterialId, setSourceMaterialId] = useState(
-    candidates[0]?.id ?? "",
-  );
+  const [sourceMaterialId, setSourceMaterialId] = useState("");
+  const [workOrderId, setWorkOrderId] = useState(order?.id ?? "");
+  const [trimWidthMm, setTrimWidthMm] = useState("");
+  const [trimScrapKg, setTrimScrapKg] = useState("");
   const [lengthMeters, setLengthMeters] = useState("");
-  const [targetWidthMm, setTargetWidthMm] = useState("");
+  const [targetWidthMm, setTargetWidthMm] = useState(
+    initialWidth?.toString() ?? "",
+  );
   const [cutCount, setCutCount] = useState("1");
   const [keepOffcutOverride, setKeepOffcutOverride] = useState<boolean | null>(
     null,
   );
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState("");
+  const [submitError, setErrorMsg] = useState("");
+  const errorMsg = loadError || submitError;
 
-  if (!isOpen) return null;
+  const close = () => {
+    if (!submitting) onClose();
+  };
 
   const source =
-    candidates.find((row) => row.id === sourceMaterialId) ??
-    candidates[0] ??
+    candidates?.find((row) => row.id === sourceMaterialId) ??
+    candidates?.[0] ??
     null;
   const sourceWidth = source?.widthMm ?? null;
   const targetWidthNum = Number(targetWidthMm);
@@ -61,11 +65,14 @@ export function FilmSlitDrawer({
     Number.isInteger(cutCountNum) &&
     cutCountNum > 0;
   const rem = validDims ? sourceWidth - targetWidthNum * cutCountNum : 0;
-  const keepOffcut = rem > 0 ? (keepOffcutOverride ?? rem >= 100) : false;
+  const offcutWidth = rem - Number(trimWidthMm);
+  const keepOffcut =
+    offcutWidth > 0 && (keepOffcutOverride ?? offcutWidth >= 100);
 
   const handleDimensionChange = (nextTarget: string, nextCount: string) => {
     setTargetWidthMm(nextTarget);
     setCutCount(nextCount);
+    setTrimWidthMm("");
     setKeepOffcutOverride(null);
   };
 
@@ -85,7 +92,7 @@ export function FilmSlitDrawer({
       return;
     }
     if (!Number.isInteger(cutCountNum) || cutCountNum <= 0) {
-      setErrorMsg("Số cuộn cắt phải là số nguyên dương.");
+      setErrorMsg("Số cuộn phải là số nguyên dương.");
       return;
     }
     if (sourceWidth !== null && targetWidthNum * cutCountNum > sourceWidth) {
@@ -98,14 +105,16 @@ export function FilmSlitDrawer({
     setSubmitting(true);
     setErrorMsg("");
     try {
-      const res = await apiFetch("/api/inventory/slit", {
+      const res = await apiFetch("/api/production/slit", {
         method: "POST",
         json: {
           sourceMaterialId: source.id,
           lengthMeters: lengthNum,
           targetWidthMm: targetWidthNum,
           cutCount: cutCountNum,
-          offcutWidthMm: rem > 0 && keepOffcut ? rem : null,
+          offcutWidthMm: keepOffcut ? offcutWidth : null,
+          trimScrapKg: trimScrapKg === "" ? null : Number(trimScrapKg),
+          workOrderId: workOrderId || null,
           note: note.trim() || null,
         },
       });
@@ -118,7 +127,8 @@ export function FilmSlitDrawer({
         );
         return;
       }
-      onSlitted();
+      const { slit } = await readJson<{ slit: { code: string } }>(res);
+      onSlitted(slit.code);
       onClose();
     } catch (err: unknown) {
       setErrorMsg(
@@ -132,17 +142,40 @@ export function FilmSlitDrawer({
   };
 
   return (
-    <Drawer
-      isOpen={isOpen}
-      title={labelFor("action", "slit_film")}
-      onClose={onClose}
-    >
+    <Drawer isOpen title={labelFor("action", "slit_film")} onClose={close}>
       <form className="drawer-form" onSubmit={handleSubmit}>
         <div className="drawer-body">
-          {candidates.length === 0 ? (
+          {candidates === null && !loadError ? (
+            <p role="status">Đang tải cuộn nguồn…</p>
+          ) : null}
+          {candidates?.length === 0 ? (
             <p className="strip strip--warning" role="status">
-              Không có cuộn màng trơn tồn kho hợp lệ tại kho Vạn Phát.
+              Kho Vạn Phát hết cuộn nguồn phù hợp.
             </p>
+          ) : null}
+
+          {order ? (
+            <p>
+              Lệnh <strong>{order.code}</strong>
+            </p>
+          ) : orders.length > 0 ? (
+            <label className="inline-row">
+              <span className="inline-row__label">Lệnh SX</span>
+              <InlineField>
+                <select
+                  className="inline-field__input"
+                  value={workOrderId}
+                  onChange={(event) => setWorkOrderId(event.target.value)}
+                >
+                  <option value="">Chia độc lập</option>
+                  {orders.map(({ id, code }) => (
+                    <option key={id} value={id}>
+                      {code}
+                    </option>
+                  ))}
+                </select>
+              </InlineField>
+            </label>
           ) : null}
 
           <label className="inline-row">
@@ -155,10 +188,11 @@ export function FilmSlitDrawer({
                 value={source?.id ?? ""}
                 onChange={(e) => {
                   setSourceMaterialId(e.target.value);
+                  setTrimWidthMm("");
                   setKeepOffcutOverride(null);
                 }}
               >
-                {candidates.map((row) => (
+                {candidates?.map((row) => (
                   <option key={row.id} value={row.id}>
                     {row.name} ({row.widthMm}mm ·{" "}
                     {formatNumber(row.closingQuantity)} m)
@@ -169,14 +203,14 @@ export function FilmSlitDrawer({
           </label>
 
           <label className="inline-row">
-            <span className="inline-row__label">Chiều dài xả (m)</span>
+            <span className="inline-row__label">Dài xả (m)</span>
             <InlineField>
               <input
                 type="number"
                 min="0.01"
                 step="any"
                 className="inline-field__input"
-                aria-label="Chiều dài xả (m)"
+                aria-label="Dài xả (m)"
                 data-testid="slit-length-input"
                 value={lengthMeters}
                 onChange={(e) => setLengthMeters(e.target.value)}
@@ -205,14 +239,14 @@ export function FilmSlitDrawer({
           </label>
 
           <label className="inline-row">
-            <span className="inline-row__label">Số cuộn cắt</span>
+            <span className="inline-row__label">Số cuộn</span>
             <InlineField>
               <input
                 type="number"
                 min="1"
                 step="1"
                 className="inline-field__input"
-                aria-label="Số cuộn cắt"
+                aria-label="Số cuộn"
                 data-testid="slit-cut-count-input"
                 value={cutCount}
                 onChange={(e) =>
@@ -224,8 +258,39 @@ export function FilmSlitDrawer({
           </label>
 
           {rem > 0 ? (
+            <label className="inline-row">
+              <span className="inline-row__label">Biên (mm)</span>
+              <InlineField>
+                <input
+                  className="inline-field__input"
+                  type="number"
+                  min="0"
+                  max={rem}
+                  step="1"
+                  value={trimWidthMm}
+                  onChange={(event) => setTrimWidthMm(event.target.value)}
+                />
+              </InlineField>
+            </label>
+          ) : null}
+
+          <label className="inline-row">
+            <span className="inline-row__label">Biên (kg)</span>
+            <InlineField>
+              <input
+                className="inline-field__input"
+                type="number"
+                min="0.000001"
+                step="any"
+                value={trimScrapKg}
+                onChange={(event) => setTrimScrapKg(event.target.value)}
+              />
+            </InlineField>
+          </label>
+
+          {offcutWidth > 0 ? (
             <label className="inline-row" data-testid="slit-keep-offcut-row">
-              <span className="inline-row__label">Giữ cuộn dư ({rem}mm)</span>
+              <span className="inline-row__label">{`Dư ${offcutWidth}mm`}</span>
               <input
                 type="checkbox"
                 data-testid="slit-keep-offcut-checkbox"
@@ -243,7 +308,7 @@ export function FilmSlitDrawer({
                 className="inline-field__input"
                 aria-label="Ghi chú"
                 data-testid="slit-note-input"
-                placeholder="Ghi chú chia cuộn..."
+                placeholder="Ghi chú..."
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
               />
@@ -265,7 +330,7 @@ export function FilmSlitDrawer({
           <button
             type="button"
             className="button button--ghost"
-            onClick={onClose}
+            onClick={close}
             disabled={submitting}
           >
             {labelFor("action", "cancel")}
@@ -274,7 +339,7 @@ export function FilmSlitDrawer({
             type="submit"
             className="button button--primary"
             data-testid="slit-submit-btn"
-            disabled={submitting || candidates.length === 0}
+            disabled={submitting || !source}
           >
             {labelFor("action", "slit_film")}
           </button>
