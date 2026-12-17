@@ -21,7 +21,8 @@ import {
   textOrNull,
   type Env,
 } from "../../platform/public.ts";
-import { salesOrder, salesOrderLine } from "../schema.ts";
+import { reservationStatements } from "./material-reservations.ts";
+import { salesOrder } from "../schema.ts";
 import { SalesError, parseRoute, type OrderView } from "../model/order.ts";
 import {
   dbFor,
@@ -225,14 +226,25 @@ export async function selectOrderRoute(
       );
     }
 
-    const now = new Date();
-    const db = dbFor(env);
-    for (const line of bundle.lines) {
-      if (line.route === route) continue;
-      await db
-        .update(salesOrderLine)
-        .set({ route, updatedAt: now })
-        .where(eq(salesOrderLine.id, line.id));
+    const seconds = Math.floor(Date.now() / 1000);
+    const changed = bundle.lines.filter((line) => line.route !== route);
+    const reservations = await reservationStatements(
+      env,
+      changed.map((line) => ({ ...line, route })),
+      "sale",
+    );
+    if (changed.length > 0) {
+      await env.DB.batch([
+        ...changed.map((line) =>
+          env.DB.prepare(
+            "update sales_order_line set route = ?, updated_at = ? where id = ? " +
+              "and exists (select 1 from sales_order where id = ? and state = 'sale')",
+          ).bind(route, seconds, line.id, orderId),
+        ),
+        ...reservations,
+      ]);
+    }
+    for (const line of changed) {
       await recordFields(env, session.actor, "sales_order_line", line.id, [
         { field: "route", before: line.route, after: route },
       ]);

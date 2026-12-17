@@ -115,3 +115,9 @@ export {
 } from "./service/stock.ts";
 
 export { purchaseOrder } from "./schema.ts";
+
+export {
+  availableStockMicros,
+  reserveMaterialStatement,
+  releaseWorkOrderReservation,
+} from "./service/reservations.ts";

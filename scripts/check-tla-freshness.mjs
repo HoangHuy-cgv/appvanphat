@@ -158,6 +158,11 @@ export const TLC_RUNS = [
     "v2-fixed.cfg",
     "OrderProductionDelivery.tla",
   ],
+  [
+    "specs/tla/order-production-delivery-invariants/model",
+    "v2-pouch.cfg",
+    "OrderProductionDelivery.tla",
+  ],
 ];
 
 export function runTlc(jar) {

@@ -6,7 +6,7 @@ import {
   type CatalogProduct,
 } from "../../catalog/public.ts";
 import {
-  stockBalanceMicros,
+  availableStockMicros,
   type StockMovement,
   type StockUnit,
   type StockWarehouse,
@@ -88,6 +88,7 @@ export async function assertIssueCovered(
     quantityMicros: number;
   }[],
   code: "insufficient_raw_material" | "negative_stock",
+  owningLineId: string | null = null,
 ): Promise<void> {
   const needed = new Map<
     string,
@@ -111,11 +112,12 @@ export async function assertIssueCovered(
   }
   for (const entry of needed.values()) {
     if (entry.delta >= 0) continue;
-    const balance = await stockBalanceMicros(
+    const balance = await availableStockMicros(
       env,
       entry.warehouse,
       entry.materialId,
       entry.productId,
+      owningLineId,
     );
     if (balance + entry.delta < 0) {
       throw new ProductionError(

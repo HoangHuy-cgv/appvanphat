@@ -15,6 +15,7 @@ import {
   type Env,
 } from "../../platform/public.ts";
 import { SupplyError } from "../../supply/public.ts";
+import { PREP_GATE_ERRORS } from "../model/material-prep.ts";
 import { ProductionError } from "../model/production.ts";
 
 export type ProductionSession = EmployeeSession;
@@ -48,6 +49,12 @@ export async function withSession(
     if (error instanceof SupplyError)
       return jsonResponse({ error: error.code }, error.status);
     if (isInputError(error)) return jsonResponse({ error: error.code }, 400);
+    if (error instanceof Error) {
+      const gate = PREP_GATE_ERRORS.find((code) =>
+        error.message.includes(code),
+      );
+      if (gate) return jsonResponse({ error: gate }, 400);
+    }
     throw error;
   }
 }

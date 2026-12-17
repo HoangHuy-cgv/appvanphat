@@ -10,7 +10,7 @@ import { readPaidAmountsForOrders } from "../../cash/public.ts";
 import {
   isInputError,
   recordFields,
-  runChanges,
+  runBatchChanges,
   type Env,
 } from "../../platform/public.ts";
 import { salesOrder } from "../schema.ts";
@@ -29,6 +29,8 @@ import {
   sessionFor,
   unauthorized,
 } from "./session.ts";
+
+import { reservationStatements } from "./material-reservations.ts";
 
 const CONFIRM_ACTION = "confirm_sales_order" as const;
 
@@ -169,12 +171,18 @@ export async function confirmOrder(
       bundle.order.designFileKey === null && lockFileKey !== null
         ? { designFileKey: lockFileKey, designFileAt: now }
         : {};
-    const confirmed = await env.DB.prepare(
-      "update sales_order set state = 'sale', payment_mode = ?, updated_at = ? where id = ? and state = 'draft'",
-    )
-      .bind(customer.paymentMode, at, bundle.order.id)
-      .run();
-    if (runChanges(confirmed) !== 1) {
+    const reservations = await reservationStatements(
+      env,
+      bundle.lines,
+      "draft",
+    );
+    const confirmed = await env.DB.batch([
+      ...reservations,
+      env.DB.prepare(
+        "update sales_order set state = 'sale', payment_mode = ?, updated_at = ? where id = ? and state = 'draft'",
+      ).bind(customer.paymentMode, at, bundle.order.id),
+    ]);
+    if (runBatchChanges(confirmed, reservations.length) !== 1) {
       return fail(
         new SalesError(
           "invalid_order_state",

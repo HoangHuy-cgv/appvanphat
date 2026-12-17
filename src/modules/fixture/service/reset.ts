@@ -23,7 +23,7 @@ const WIPE_GROUPS = [
     "work_order_flag",
     "work_order",
   ],
-  ["pouch_material_prep", "sales_tool_charge"],
+  ["pouch_material_prep", "material_reservation", "sales_tool_charge"],
   ["sales_line_ledger", "sales_order_line", "sales_order"],
   ["quotation_line", "quotation"],
   ["receipt_line", "receipt", "purchase_order_line", "purchase_order"],

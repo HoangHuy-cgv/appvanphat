@@ -557,7 +557,7 @@ export function planFor(
   route: string | null,
 ) {
   if (product === undefined) return [];
-  return stagePlan(
+  const stages = stagePlan(
     stepPlan({
       origin,
       productGroup: product.productGroup,
@@ -567,4 +567,13 @@ export function planFor(
       hasTag: product.hasTag,
     }),
   );
+  if (
+    origin === "sales" &&
+    route === "in_house" &&
+    product.productGroup === "laminated_pouch" &&
+    product.printType === "offset"
+  ) {
+    return ["laminate" as const, ...stages];
+  }
+  return stages;
 }

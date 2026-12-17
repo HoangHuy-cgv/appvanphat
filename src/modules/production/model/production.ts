@@ -1,7 +1,8 @@
-import { MICROS, parseMicrosQuantity } from "../../platform/model/micros.ts";
+import type { PREP_GATE_ERRORS } from "./material-prep.ts";
+import { parseMicrosQuantity } from "../../platform/model/micros.ts";
 import { isOneOf } from "../../platform/model/record.ts";
 
-export { MICROS };
+export { requiredMicros } from "../../platform/model/micros.ts";
 
 export type StockUnit = "meter" | "kg" | "piece" | "roll";
 
@@ -80,6 +81,7 @@ const NOT_FOUND = new Set([
 ]);
 
 export type ProductionErrorCode =
+  | (typeof PREP_GATE_ERRORS)[number]
   | "work_order_not_found"
   | "order_not_found"
   | "line_not_found"
@@ -190,14 +192,6 @@ export function stepPlan(input: StepPlanInput): WorkStep[] {
     );
   }
   return plan;
-}
-
-export function requiredMicros(
-  bomQuantityMicros: number,
-  producedMicros: number,
-): number {
-  if (producedMicros <= 0) return 0;
-  return Math.round((bomQuantityMicros * producedMicros) / MICROS);
 }
 
 export function suggestLaminateTargetMicros(

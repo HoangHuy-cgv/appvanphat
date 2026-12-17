@@ -118,6 +118,34 @@ beforeEach(() => {
 });
 
 describe("approve double-apply guard", () => {
+  it("keeps another order's hold intact and converts the owner's hold into one issue", async () => {
+    seedMaterialStock(5 * UNIT);
+    const id = seedDraftOrder(3 * UNIT);
+    db.exec(`
+      insert into sales_order (id, code, customer_id, payment_mode, state, created_at, updated_at)
+        values ('sale', 'DH-R', 'customer', 'postpaid', 'sale', 1, 1);
+      insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, route, quantity_micros, spec_json, created_at, updated_at) values
+        ('owner', 'sale', 'product-1', 'Túi', 'laminated_pouch', 'offset', 'in_house', 3000000, '{}', 1, 1),
+        ('other', 'sale', 'product-1', 'Túi', 'laminated_pouch', 'offset', 'in_house', 2000000, '{}', 1, 1);
+      insert into material_reservation (sales_order_line_id, material_id, quantity_micros) values
+        ('owner', 'material-1', 3000000), ('other', 'material-1', 2000000);
+    `);
+    expect(await answered(await approveWorkOrder(env, request(), id))).toEqual({
+      status: 400,
+      error: "insufficient_raw_material",
+    });
+    expect(materialBalance()).toBe(5 * UNIT);
+    db.exec(
+      "update work_order set origin = 'sales', sales_order_id = 'sale', sales_order_line_id = 'owner' where id = 'wo-1'",
+    );
+    expect((await approveWorkOrder(env, request(), id)).status).toBe(200);
+    expect(issueRows()).toBe(1);
+    expect(materialBalance()).toBe(2 * UNIT);
+    expect(
+      db.prepare("select sales_order_line_id from material_reservation").all(),
+    ).toEqual([{ sales_order_line_id: "other" }]);
+  });
+
   it("issues the BOM exactly once when two approvals race", async () => {
     seedMaterialStock(3 * UNIT);
     const id = seedDraftOrder(2 * UNIT);
