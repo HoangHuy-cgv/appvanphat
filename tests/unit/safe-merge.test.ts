@@ -1,7 +1,13 @@
-import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -9,9 +15,62 @@ const sha = "a".repeat(40);
 const oldSha = "b".repeat(40);
 const script = new URL("../../scripts/safe-merge.mjs", import.meta.url);
 
-function runFixture(scenario: string) {
+function git(cwd: string, args: string[]) {
+  return execFileSync("git", args, {
+    cwd,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  }).trim();
+}
+
+function setupGitFixture(
+  dir: string,
+  options: { withWorktree?: boolean; dirtyWorktree?: boolean } = {},
+) {
+  const originDir = join(dir, "origin.git");
+  const mainRoot = join(dir, "dev", "appvanphat");
+  const worktreesDir = resolve(mainRoot, "..", "worktrees");
+  mkdirSync(join(dir, "dev"), { recursive: true });
+
+  git(dir, ["init", "--bare", "--initial-branch=main", originDir]);
+  git(dir, ["clone", originDir, mainRoot]);
+  git(mainRoot, ["config", "user.name", "Test User"]);
+  git(mainRoot, ["config", "user.email", "test@example.com"]);
+  writeFileSync(join(mainRoot, "README.md"), "init\n");
+  git(mainRoot, ["add", "README.md"]);
+  git(mainRoot, ["commit", "-m", "initial"]);
+  git(mainRoot, ["push", "-u", "origin", "main"]);
+
+  let featureWtPath: string | null = null;
+  if (options.withWorktree) {
+    mkdirSync(worktreesDir, { recursive: true });
+    featureWtPath = join(worktreesDir, "appvanphat-feature");
+    git(mainRoot, [
+      "worktree",
+      "add",
+      "-b",
+      "feature",
+      featureWtPath,
+      "origin/main",
+    ]);
+    writeFileSync(join(featureWtPath, "feat.txt"), "feature\n");
+    git(featureWtPath, ["add", "feat.txt"]);
+    git(featureWtPath, ["commit", "-m", "feature commit"]);
+    if (options.dirtyWorktree) {
+      writeFileSync(join(featureWtPath, "uncommitted.txt"), "dirty\n");
+    }
+  }
+
+  return { originDir, mainRoot, featureWtPath };
+}
+
+function runFixture(
+  scenario: string,
+  options: { withWorktree?: boolean; dirtyWorktree?: boolean } = {},
+) {
   const dir = mkdtempSync(join(tmpdir(), "safe-merge-"));
   try {
+    const { mainRoot, featureWtPath } = setupGitFixture(dir, options);
     writeFileSync(
       join(dir, "gh"),
       `#!/usr/bin/env node
@@ -81,10 +140,14 @@ console.log(JSON.stringify(out));
 `,
       { mode: 0o755 },
     );
-    return spawnSync(process.execPath, [script.pathname, "7"], {
+    const result = spawnSync(process.execPath, [script.pathname, "7"], {
+      cwd: mainRoot,
       env: { ...process.env, PATH: `${dir}:${process.env.PATH}` },
       encoding: "utf8",
     });
+    const worktreeExists = featureWtPath ? existsSync(featureWtPath) : false;
+    const branchList = git(mainRoot, ["branch", "--list", "feature"]);
+    return { result, worktreeExists, branchList };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -92,12 +155,17 @@ console.log(JSON.stringify(out));
 
 describe("safe-merge CLI", () => {
   it.each(["green", "browser-green", "tla-green"])(
-    "merges the verified head for %s",
+    "merges the verified head and cleans up worktree/branch for %s",
     (scenario) => {
-      const result = runFixture(scenario);
+      const { result, worktreeExists, branchList } = runFixture(scenario, {
+        withWorktree: true,
+      });
       expect(result.stderr).toBe("");
       expect(result.status).toBe(0);
-      expect(JSON.parse(result.stdout)).toEqual([
+      const [mergeArgsLine = "", cleanupLine = ""] = result.stdout
+        .trim()
+        .split("\n");
+      expect(JSON.parse(mergeArgsLine)).toEqual([
         "pr",
         "merge",
         "7",
@@ -108,8 +176,35 @@ describe("safe-merge CLI", () => {
         "--match-head-commit",
         sha,
       ]);
+      expect(cleanupLine).toContain("CLEANED main=");
+      expect(worktreeExists).toBe(false);
+      expect(branchList).toBe("");
     },
   );
+
+  it("succeeds cleanly when no local worktree exists for the merged branch", () => {
+    const { result, worktreeExists, branchList } = runFixture("green", {
+      withWorktree: false,
+    });
+    expect(result.stderr).toBe("");
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("CLEANED main=");
+    expect(worktreeExists).toBe(false);
+    expect(branchList).toBe("");
+  });
+
+  it("warns without failing the merge when post-merge cleanup hits a dirty worktree", () => {
+    const { result, worktreeExists } = runFixture("green", {
+      withWorktree: true,
+      dirtyWorktree: true,
+    });
+    expect(result.status).toBe(0);
+    expect(result.stderr).toContain(
+      "PR #7 merged, but post-merge cleanup did not complete",
+    );
+    expect(result.stderr).toContain("Refusing to modify dirty worktree");
+    expect(worktreeExists).toBe(true);
+  });
 
   it.each([
     ["missing", "check.yml: no run"],
@@ -124,16 +219,19 @@ describe("safe-merge CLI", () => {
     ["conflict", "not mergeable"],
     ["draft", "draft"],
   ])("refuses %s before invoking merge", (scenario, reason) => {
-    const result = runFixture(scenario);
+    const { result } = runFixture(scenario);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(reason);
     expect(result.stdout).toBe("");
   });
 
   it("propagates a server rejection if the head changes before merge", () => {
-    const result = runFixture("head-change");
+    const { result, worktreeExists } = runFixture("head-change", {
+      withWorktree: true,
+    });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("head commit changed");
     expect(result.stdout).toContain(sha);
+    expect(worktreeExists).toBe(true);
   });
 });

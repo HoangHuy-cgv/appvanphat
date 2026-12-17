@@ -5,7 +5,7 @@ rules they can; this file holds the judgment they cannot and points to the rest.
 
 ## Commands
 
-- `node scripts/wt-start.mjs <branch> [--parallel]` - worktree per job; `--cleanup <branch>` after merge.
+- `node scripts/wt-start.mjs <branch> [--parallel]` - worktree per job (`../worktrees/`); `pnpm pr:merge <num>` auto-cleans after merge (or run `--cleanup <branch> [--force-branch]` manually).
 - `gh pr create --draft --base main --title ... --body ...` - solo-dev batch PR: push WIP to a Draft PR (CI skips heavy checks/E2E while Draft), then mark `gh pr ready` once local checks pass so full E2E runs once before `pnpm pr:merge <num>`.
 - `pnpm check:fast` - local static gates (enforced by `.githooks/pre-push`); pair with targeted `vitest run <files>`. Full `pnpm check` + 4-shard E2E run once when PR is Ready for review.
 - `pnpm labels` - regenerate `src/labels/labels.ts` from `docs/business/glossary.md`.

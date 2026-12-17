@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { COVERED_FILES, MODEL_DIRS } from "./check-tla-freshness.mjs";
 
@@ -107,7 +107,39 @@ function verifyPr(repo, number) {
     "browser_gate",
   ]);
   if (needsTla) requireWorkflow(repo, pr.head, "tla.yml", ["tla"]);
-  return pr.head.sha;
+  return {
+    headSha: pr.head.sha,
+    headRef: pr.head.ref,
+    baseRef: pr.base.ref,
+  };
+}
+
+function runPostMergeCleanup(pr, headRef, baseRef) {
+  const cleanupScript = fileURLToPath(
+    new URL("./wt-start.mjs", import.meta.url),
+  );
+  const cleanup = spawnSync(
+    process.execPath,
+    [cleanupScript, "--cleanup", headRef, "--base", baseRef, "--force-branch"],
+    { encoding: "utf8" },
+  );
+  if ((cleanup.status ?? 1) !== 0) {
+    const detail =
+      cleanup.stderr?.trim() ||
+      cleanup.stdout?.trim() ||
+      cleanup.error?.message ||
+      `exit code ${cleanup.status ?? 1}`;
+    console.error(
+      `safe-merge: PR #${pr} merged, but post-merge cleanup did not complete: ${detail}`,
+    );
+    return;
+  }
+  if (cleanup.stderr?.trim()) {
+    process.stderr.write(cleanup.stderr);
+  }
+  if (cleanup.stdout?.trim()) {
+    process.stdout.write(cleanup.stdout);
+  }
 }
 
 function parseArgs(argv) {
@@ -139,7 +171,7 @@ function main() {
       "--json",
       "nameWithOwner",
     );
-    const head = verifyPr(repo, pr);
+    const { headSha: head, headRef, baseRef } = verifyPr(repo, pr);
     if (dryRun) {
       console.log(
         `safe-merge: PR #${pr} head ${head} is green; dry run made no merge.`,
@@ -161,7 +193,11 @@ function main() {
       ],
       { stdio: "inherit" },
     );
-    process.exitCode = merge.status ?? 1;
+    if ((merge.status ?? 1) !== 0) {
+      process.exitCode = merge.status ?? 1;
+      return;
+    }
+    runPostMergeCleanup(pr, headRef, baseRef);
   } catch (error) {
     console.error(`safe-merge: ${error.message}`);
     process.exitCode = 1;
