@@ -267,3 +267,17 @@ export function stockSteeringLines(
     ? quote.lines.filter((line) => line.spec.strictSize !== true)
     : [];
 }
+
+/** Estimates a single-lane pouch web across the two faces and side folds. */
+export function quotationFilmWidthMm(
+  group: ProductGroup,
+  spec: QuotationLineView["spec"],
+): number {
+  const width = spec[group === "laminated_roll" ? "webWidthMm" : "widthMm"];
+  if (typeof width !== "number" || !Number.isFinite(width) || width <= 0) {
+    return 0;
+  }
+  if (group === "laminated_roll") return width;
+  const sideGusset = spec.sideGussetMm;
+  return 2 * (width + (typeof sideGusset === "number" ? sideGusset : 0));
+}

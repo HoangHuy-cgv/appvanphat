@@ -34,3 +34,28 @@ it("marks all items as other when targetWidthMm is non-positive", () => {
     "other",
   ]);
 });
+
+it("ranks quotation offcuts by closeness before exact and slittable regular film", () => {
+  const stock = [
+    { id: "slit", widthMm: 650, isOffcut: false },
+    { id: "exact-roll", widthMm: 500, isOffcut: false },
+    { id: "far", widthMm: 551, isOffcut: true },
+    { id: "near-narrow", widthMm: 450, isOffcut: true },
+    { id: "near-wide", widthMm: 520, isOffcut: true },
+    { id: "exact-offcut", widthMm: 500, isOffcut: true },
+  ];
+
+  expect(
+    rankFilmStockForWidth(stock, 500, "quotation").map(({ id, priority }) => [
+      id,
+      priority,
+    ]),
+  ).toEqual([
+    ["exact-offcut", "offcut"],
+    ["near-wide", "near_offcut"],
+    ["near-narrow", "near_offcut"],
+    ["exact-roll", "exact"],
+    ["slit", "slit"],
+    ["far", "other"],
+  ]);
+});

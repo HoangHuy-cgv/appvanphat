@@ -9,6 +9,7 @@ import {
   parseQuoteProductGroup,
   parseQuoteQuantityMicros,
   parseQuoteUnitPrice,
+  quotationFilmWidthMm,
 } from "./quotation.ts";
 
 function failOf(run: () => unknown): string {
@@ -82,4 +83,21 @@ describe("quotation model", () => {
       "mixed_product_group",
     );
   });
+});
+
+it("estimates the film width per pouch line and uses the specified web for rolls", () => {
+  expect(quotationFilmWidthMm("laminated_pouch", { widthMm: 150 })).toBe(300);
+  expect(
+    quotationFilmWidthMm("laminated_pouch", {
+      widthMm: 150,
+      sideGussetMm: 25,
+    }),
+  ).toBe(350);
+  expect(
+    quotationFilmWidthMm("laminated_roll", {
+      webWidthMm: 620,
+      finishedWidthMm: 300,
+    }),
+  ).toBe(620);
+  expect(quotationFilmWidthMm("laminated_pouch", {})).toBe(0);
 });

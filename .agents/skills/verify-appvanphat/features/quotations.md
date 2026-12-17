@@ -6,6 +6,8 @@ Xin giá captures requests for pricing, tracks quotation readiness and converts 
 
 - `quotations-draft` opens and saves a quotation draft with product specifications.
 - `quotations-pricing` shows validation and role-specific pricing controls.
+- In the Director’s cockpit, flexible rotogravure lines show free Vạn Phát film after reservations. Each line ranks exact offcuts, nearby offcuts with the signed difference, exact regular film, then wider regular film suitable for slitting. The nearby band is the smaller of 50 mm and 15% of the estimated width.
+- Pouch hints use a single-lane estimate of twice the pouch width plus twice any side gusset. Roll lines use the specified web width. Treat the list as width guidance and confirm material and setup before promising a roll. Offset and fixed-dimension lines omit the hints.
 - `quotations-convert` creates an order from a ready quotation and links the result.
 - `quotations-filter` reports a complete empty list for unmatched requests.
 
@@ -32,5 +34,7 @@ Use the isolated director seed. A populated variant needs matching local fixture
    ```
 
 ## Gotchas
+
+The `width steering appears only for flexible gravure lines` scenario captures `director-ranked-film-stock.png` after checking the displayed order and quantities.
 
 Use the fixture’s product specification and material data. A draft showing up in the list does not prove conversion.
