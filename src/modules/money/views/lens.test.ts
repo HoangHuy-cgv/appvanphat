@@ -6,6 +6,8 @@ import {
   assemble,
   decodeLens,
   href,
+  ictMonth,
+  previousIctMonth,
   resolve,
   resolveBlowing,
   type MoneyRoute,
@@ -346,5 +348,19 @@ describe("resolve", () => {
     if (cancelledSearch.surface !== "cashbook")
       throw new Error("expected cashbook");
     expect(cancelledSearch.rows.map((row) => row.id)).toEqual(["v-cancel"]);
+  });
+});
+
+describe("ictMonth & previousIctMonth", () => {
+  it("resolves ICT month across UTC midnight boundary", () => {
+    expect(ictMonth(new Date("2026-01-31T17:00:00Z"))).toBe("2026-02");
+    expect(ictMonth(NOW)).toBe("2026-10");
+  });
+
+  it("computes previous month with Jan -> prev Dec rollover and fallback", () => {
+    expect(previousIctMonth("2026-01")).toBe("2025-12");
+    expect(previousIctMonth("2026-12")).toBe("2026-11");
+    expect(previousIctMonth("2026-03")).toBe("2026-02");
+    expect(previousIctMonth("invalid")).toBe("invalid");
   });
 });

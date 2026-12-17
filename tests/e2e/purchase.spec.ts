@@ -485,9 +485,9 @@ test(
       fullPage: true,
     });
 
-    await page.getByTestId("filter-unit-van-phat").click();
-    await page.getByTestId("filter-unit-may-thoi").click();
-    await page.getByTestId("filter-unit-all").click();
+    await page.getByTestId("filter-unit-select").selectOption("van_phat");
+    await page.getByTestId("filter-unit-select").selectOption("may_thoi");
+    await page.getByTestId("filter-unit-select").selectOption("all");
 
     await page.getByTestId("stock-create-po-btn").click();
     await expect(page.locator(".drawer-panel")).toBeVisible();
@@ -1103,7 +1103,7 @@ test(
     ).toHaveCount(8);
     await expect(queueRows.first().locator("td")).toHaveCount(8);
     await expect(queueRows.first()).toContainText("50 kg");
-    await expect(page.getByTestId("filter-unit-van-phat")).toHaveCount(0);
+    await expect(page.getByTestId("filter-unit-select")).toHaveCount(0);
 
     for (const line of lines) {
       await page.getByLabel(`Chọn ${line.productName}`).check();
