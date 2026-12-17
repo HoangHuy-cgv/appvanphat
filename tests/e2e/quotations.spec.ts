@@ -1012,10 +1012,24 @@ test("director opens matching film offcuts from the quotation hint", async ({
       await expect(hint).toHaveCount(1);
       await expect(hint).toContainText("Có 3 cuộn dư quanh 300mm");
       await captureInto(director, "director-quotation-offcut-hint");
+      const sidebar = director.locator("#shell-nav");
+      const quotationsLink = sidebar.getByRole("link", {
+        name: "Xin giá",
+        exact: true,
+      });
+      const inventoryLink = sidebar.getByRole("link", {
+        name: "Kho",
+        exact: true,
+      });
+      await expect(quotationsLink).toHaveAttribute("aria-current", "page");
       await hint.getByRole("link", { name: "Xem kho →" }).click();
       await expect(
         director.getByTestId("inventory-tab-plain_film"),
       ).toHaveAttribute("aria-selected", "true");
+      await expect(inventoryLink).toHaveAttribute("aria-current", "page");
+      await expect(quotationsLink).not.toHaveAttribute("aria-current", "page");
+      // The previous page must lose its highlight on the same paint.
+      await expect(quotationsLink).toHaveCSS("transition-duration", "0s");
       const chip = director.getByTestId("inventory-offcut-filter");
       await expect(chip).toContainText("~300mm · PET/PE");
       const rows = director.getByTestId(/^inventory-row-/);

@@ -216,9 +216,6 @@
   font-size: var(--text-compact);
   font-weight: var(--weight-medium);
   text-decoration: none;
-  transition:
-    background var(--duration-fast) var(--easing),
-    color var(--duration-fast) var(--easing);
 }
 
 .nav__item:hover {
@@ -242,7 +239,6 @@
 .nav__icon {
   display: flex;
   color: var(--text-faint);
-  transition: color var(--duration-fast) var(--easing);
 }
 
 .nav__item:hover .nav__icon {
