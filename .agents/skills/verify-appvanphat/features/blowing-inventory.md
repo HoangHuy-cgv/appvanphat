@@ -25,6 +25,12 @@ Use the isolated director seed. A populated variant needs matching local fixture
 
 2. **Proof.** Inspect the printed URL and PNG and ARIA JSON paths. Confirm the final pane or selected control in the ARIA tree and retain the evidence after cleanup.
 
+3. **Populated proof.** Run the inventory fixture that seeds resin in the workshop warehouse. It follows the `Kho máy thổi` link and asserts the resin row shows `40` and `Đủ hàng`.
+
+   ```sh
+   ALLOW_LOCAL_E2E=1 pnpm test:e2e inventory.spec.ts --project=chromium --retries=0 --grep "I1-I3 balance, stock card, and direct count"
+   ```
+
 When scrap sales are enabled for the local account, repeat with `--click blowing-inventory-view-scrap`; inspect the selected scrap tab and rows or empty state.
 
 ## Gotchas

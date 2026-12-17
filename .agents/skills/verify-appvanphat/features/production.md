@@ -8,6 +8,7 @@ Sản xuất moves work orders through workshop stages, with claim, output repor
 - `production-claim` claims a stage for work.
 - `production-report` records output or shows quantity validation.
 - `production-pause` records a pause reason and allows resuming.
+- `production-prep` gates lamination and cutting independently on material readiness for offset pouches.
 - `production-settlement` locks the gated stage until the order receivable is paid.
 - `production-persist` reopens the board with the resulting stage and output.
 
@@ -28,6 +29,12 @@ Use the disposable fixture with a seeded spouted sales order, available material
 2. Confirm draft and stage changes, claim, report, pause and resume. At the gate, verify the blocked stage and the unpaid balance. The scenario posts collection via the local API, reloads the board and proves that reporting unlocks. Confirm the closing receivable and stock assertions.
 3. **Proof.** Retain the transcript and `production-before-payment.png` and `production-after-payment.png` under the printed `.audit/playwright/<port>/` directory. Verify they remain after teardown.
 
+For the offset-pouch preparation variant, run the fixture on a director session. Save the readiness forms and check that `Đủ ghép thân` and `Đủ cắt túi` appear at their respective steps. The test checks stage refusals before prerequisites and reopens the drawer to verify the saved width.
+
+```sh
+ALLOW_LOCAL_E2E=1 pnpm test:e2e production-board.spec.ts --project=chromium --retries=0 --grep "offset pouch preparation tracks"
+```
+
 ## Gotchas
 
-The production card interactions are browser-driven. Commercial setup and payment use the local API, so this recipe leaves the sales-entry and payment-form UI untested. Review the laminating and roll-split selector assumptions when PR #562 lands.
+The production card interactions are browser-driven. Commercial setup and payment use the local API, so this recipe leaves the sales-entry and payment-form UI untested. For pouch preparation, use the readiness badges and refusal assertions from the offset-pouch fixture. The payment-flow recipe covers the spouted pouch variant.
