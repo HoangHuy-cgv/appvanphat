@@ -134,7 +134,7 @@ export async function buildQuotationView(
       moqMicros: line.moqMicros,
       moq: line.moqMicros === null ? null : microsToQuantity(line.moqMicros),
       unitPrice: line.unitPrice,
-      spec: parseJsonSpec(line.specJson),
+      spec: { strictSize: false, ...parseJsonSpec(line.specJson) },
       convertedProductId: line.convertedProductId,
     });
   }

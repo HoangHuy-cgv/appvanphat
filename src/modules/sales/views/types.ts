@@ -42,7 +42,10 @@ export type OptionsBody = {
 
 export type QuotationsBody = { quotations: QuotationView[] };
 
-export type QuotationsScreenBody = QuotationsBody & OptionsBody;
+export type QuotationsScreenBody = QuotationsBody &
+  OptionsBody & {
+    filmStock: import("../../supply/public.ts").AvailableFilmStock[];
+  };
 
 export type OrderHistoryBody = {
   history: ChangeRecord[];

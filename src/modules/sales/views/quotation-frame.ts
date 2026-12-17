@@ -537,6 +537,7 @@ export function quotationSpecLines(
 }
 
 export type QuoteSpecDraft = {
+  strictSize: boolean;
   materialSpec: string;
   pouchStyle: string;
   sealType: string;
@@ -581,6 +582,7 @@ export type QuoteDraft = {
 export function defaultSpecForGroup(group: ProductGroup): QuoteSpecDraft {
   if (group === "single_film_pouch") {
     return {
+      strictSize: false,
       materialSpec: "PE",
       pouchStyle: "t_shirt_bag",
       sealType: "none",
@@ -599,6 +601,7 @@ export function defaultSpecForGroup(group: ProductGroup): QuoteSpecDraft {
     };
   }
   return {
+    strictSize: false,
     materialSpec: "PET / MPET / PE Sữa",
     pouchStyle: "stand_up_pouch",
     sealType: "none",
@@ -653,6 +656,7 @@ export function emptyQuoteDraft(): QuoteDraft {
 function lineFromView(line: QuotationView["lines"][number]): QuoteDraftLine {
   return {
     key: line.id,
+    strictSize: line.spec.strictSize === true,
     productId: line.productId,
     productName: line.productName,
     quantity: formatMicrosQuantity(line.quantityMicros),
@@ -707,6 +711,7 @@ export function quoteDraftFromView(view: QuotationView): QuoteDraft {
         : defaultQtyFor(view.productGroup),
     spec: first
       ? {
+          strictSize: first.strictSize,
           materialSpec: first.materialSpec,
           pouchStyle: first.pouchStyle,
           sealType: first.sealType,
@@ -737,6 +742,7 @@ function serializeSpecLine(
   spec: QuoteSpecDraft,
   draft: QuoteDraft,
   productId: string | null = null,
+  strictSize = spec.strictSize,
 ): Record<string, unknown> {
   let qty: number;
   const rawClean = quantityRaw?.trim() ?? "";
@@ -752,13 +758,14 @@ function serializeSpecLine(
       (allowsDecimalQuantity(draft.productGroup) ? 50 : 1000);
   }
   if (productId) {
-    return { productId, quantity: qty };
+    return { productId, quantity: qty, strictSize };
   }
   const finalName = productName.trim();
   if (draft.productGroup === "laminated_roll") {
     return {
       productName: finalName,
       quantity: qty,
+      strictSize,
       materialSpec: spec.materialSpec.trim() || null,
       cutPitchMm: spec.cutPitchMm || null,
       webWidthMm: spec.webWidthMm || null,
@@ -771,6 +778,7 @@ function serializeSpecLine(
   return {
     productName: finalName,
     quantity: qty,
+    strictSize,
     materialSpec: spec.materialSpec.trim() || null,
     pouchStyle: spec.pouchStyle,
     sealType: spec.sealType,
@@ -800,6 +808,7 @@ export function buildQuotePayload(draft: QuoteDraft): string {
             isCustom ? draft.spec : line,
             draft,
             line.productId,
+            line.strictSize,
           ),
         )
       : draft.primaryName.trim() !== ""

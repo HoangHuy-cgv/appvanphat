@@ -10,6 +10,7 @@ export default defineConfig({
     "./src/modules/cash/schema.ts",
     "./src/modules/inventory/schema.ts",
     "./src/modules/supply/schema.ts",
+    "./src/modules/production/schema.ts",
   ],
   out: "./drizzle",
 });

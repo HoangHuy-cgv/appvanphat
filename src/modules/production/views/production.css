@@ -608,3 +608,34 @@
     text-align: center;
   }
 }
+
+.production-prep fieldset {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.production-prep label {
+  display: grid;
+  gap: 4px;
+}
+
+.production-prep input,
+.production-prep select {
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
+  color: var(--text);
+  font: inherit;
+}
+
+.production-prep button {
+  justify-self: start;
+}

@@ -26,6 +26,7 @@ import {
   textOrNull,
   type Env,
 } from "../../platform/public.ts";
+import { readAvailableFilmStock } from "../../supply/public.ts";
 import { quotation, quotationLine } from "../schema.ts";
 import {
   isCustomOwnedGroup,
@@ -43,6 +44,7 @@ import {
   parseQuoteProductGroup,
   parseQuoteQuantityMicros,
   parseQuoteUnitPrice,
+  stockSteeringLines,
   type QuotationView,
 } from "../model/quotation.ts";
 import { parseQuotePayload } from "./quotation-payload.ts";
@@ -241,6 +243,15 @@ export async function quotationsScreen(
   return json(
     {
       quotations,
+      filmStock:
+        allowedOnQuotations(session, "price_or_reject_quotation") &&
+        quotations.some(
+          (quote) =>
+            quote.effectiveState === "pending_price" &&
+            stockSteeringLines(quote).length > 0,
+        )
+          ? await readAvailableFilmStock(env)
+          : [],
       customers: optionCustomers(snapshot.customers, session),
       products: optionProducts(snapshot.products),
     },
@@ -980,7 +991,10 @@ export async function convertQuotation(
             unitPrice: item.line.unitPrice,
             deliveryDate: null,
             designFileKey: lineDesign,
-            specJson: item.line.specJson,
+            specJson: JSON.stringify({
+              strictSize: false,
+              ...parseJsonSpec(item.line.specJson),
+            }),
           };
         }),
       },

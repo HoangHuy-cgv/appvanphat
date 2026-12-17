@@ -10,6 +10,7 @@ import {
   editWorkOrder,
   getWorkOrder,
   issueMaterial,
+  updateMaterialPrep,
 } from "./service/orders.ts";
 import {
   addStageOutput,
@@ -50,6 +51,18 @@ export const routes: ApiRoute[] = [
     path: "/api/production/orders/:id",
     access: "employee",
     handler: (c) => getWorkOrder(c.env, c.req.raw, routeParam(c, "id")),
+  },
+  {
+    method: "PATCH",
+    path: "/api/production/orders/:id/material-prep/:track",
+    access: "employee",
+    handler: (c) =>
+      updateMaterialPrep(
+        c.env,
+        c.req.raw,
+        routeParam(c, "id"),
+        routeParam(c, "track"),
+      ),
   },
   {
     method: "PATCH",

@@ -16,6 +16,7 @@ export default function QuotationPage() {
       quotations={data.quotations}
       customers={data.customers}
       products={data.products}
+      filmStock={data.filmStock}
       actionData={actionData}
       actions={data.actions}
     />

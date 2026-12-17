@@ -25,6 +25,9 @@ Independent request-for-price workflow strictly for **uncataloged custom specs (
   - `silk_screen` / `no_print`: Zero cylinder or plate fields (`cylinder_quantity = 0`, `plate_fee = 0`).
 - **Quantity & Precision**: `quantity_micros` and quoted `moq_micros` follow the unit table in [glossary.md §3](glossary.md); a `piece` line is a whole integer and `kg` or `meter` allows decimals (`400 invalid_quantity`).
 
+- Each quote line records `strictSize` (default `false`, “Khách chỉ định cứng kích thước”). Conversion copies it to the sales line spec. It can differ across print variants with the same physical dimensions.
+- While pricing rotogravure quotes, the director and workshop manager see available shared film and its catalog width where known, for flexible lines only. Offset quotes skip width steering, since front and back can use separate rolls. See [supply.md §2](supply.md).
+
 ### 1.2 State machine & conversion
 
 ```
@@ -247,6 +250,16 @@ order is paused.
 - **Finished output.** Every terminal stage number posts one `production_in` for that number: `cut` for `laminated_pouch`, `tui_ngcs`, and a `stock` run; `laminate` for `laminated_roll`. Accessory numbers post no product quantity. `produced_qty` is the terminal stage's running total, and an accessory-only order (`combine`, `trading` with tag) produces `0` because its pouch entered through `PN`.
 - **Correction.** `correct_step_report` lowers a stage's running total, including a closed stage on a live or done order. A terminal-stage correction posts one compensating `production_in` for the signed difference, so the ledger equals the summed stage total. A downward correction is never blocked for landing below the already-delivered quantity: when the customer checks the goods and reports a shortage after delivery, accounting corrects the stage down and handles the difference in the money book. Concurrent corrections race atomically: two corrections that read the same running total resolve to a single winner and the loser is refused (`409 concurrent_edit`); corrections on a cancelled order are refused.
 - **Waste.** The board no longer computes a per-card waste warning, because the day-end total has no single run, machine, or theoretical count. The 2% allowance survives only in the purchase suggestion for printed film ([supply.md §1.1](supply.md)).
+
+### 3.5 Offset pouch material preparation
+
+The work-order drawer for an offset `laminated_pouch` line routed `in_house` shares one preparation sheet across work orders for that sales line. The director or workshop manager can update each track independently.
+
+- Printed film uses `pending`, `ordered`, or `ready`, with an optional purchase order reference, print width in mm, and note.
+- Plain film slitting uses `pending`, `planned`, or `ready`, with a note on stock or purchasing and the matching width.
+- Separate bottom film uses `pending`, `reserved`, or `ready`, with a note on stock or separate preparation.
+
+“Đủ ghép thân” appears when printed film and plain film are ready. “Đủ cắt túi” also requires the bottom film to be ready. These indicators inform planning. Stock reservations, execution gates, cure-ready confirmation, and reservation invariants are Phase 2 work.
 
 ## 4. Delivery note (`delivery`: `PX`)
 

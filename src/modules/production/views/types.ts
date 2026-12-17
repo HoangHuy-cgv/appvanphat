@@ -107,6 +107,7 @@ export type WorkOrderHistoryView = {
 };
 
 export type WorkOrderView = {
+  materialPrep?: import("../model/material-prep.ts").MaterialPrep | null;
   id: string;
   code: string;
   state: "draft" | "ready" | "in_progress" | "done" | "cancel";

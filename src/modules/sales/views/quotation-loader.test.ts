@@ -32,6 +32,7 @@ afterEach(() => {
 describe("quotationLoader", () => {
   it("fires the single quotations screen request in parallel with me", async () => {
     const screen = {
+      filmStock: [],
       quotations: [{ id: "quote-1" }],
       customers: [{ id: "customer-1" }],
       products: [{ id: "product-1" }],
@@ -62,6 +63,7 @@ describe("quotationLoader", () => {
       allowed: true,
       actions: [],
       quotations: screen.quotations,
+      filmStock: screen.filmStock,
       customers: screen.customers,
       products: screen.products,
     });

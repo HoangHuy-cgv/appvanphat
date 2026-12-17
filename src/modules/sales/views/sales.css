@@ -2033,3 +2033,15 @@
   max-height: 220px;
   object-fit: contain;
 }
+
+.quote-film-stock {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.quote-film-stock ul {
+  max-height: 10rem;
+  overflow-y: auto;
+  margin-bottom: 0;
+}

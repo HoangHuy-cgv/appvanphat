@@ -45,6 +45,7 @@ import {
   workOrderStateGuard,
   type ProductionContext,
 } from "./context.ts";
+import { readMaterialPrep, saveMaterialPrep } from "./material-prep.ts";
 import { lineLedgerStatements } from "./ledger.ts";
 import { json, optionalText, readBody, withSession } from "./session.ts";
 import { readWorkOrderRow } from "./store.ts";
@@ -84,29 +85,33 @@ export async function viewOf(
     : null;
   const stored = order.laminateTargetMicros;
   const resolved = stored ?? suggestion;
-  return workOrderView(context, {
-    salesOrderCode: salesOrder?.code ?? null,
-    customerName: salesOrder?.customer.name ?? null,
-    reworkOfCode: rework?.code ?? null,
-    awaitingSettlement: settlementBlocked(order, sales),
-    history: history.map((entry) => ({
-      field: entry.field,
-      before: entry.before,
-      after: entry.after,
-      reason: entry.reason ?? null,
-      at: new Date(Number(entry.at) * 1000).toISOString(),
-    })),
-    targetOf: (stage) => stageTargetMicros(order, context.stages, stage.stage),
-    currentStage: order.state === "draft" ? null : (current?.stage ?? null),
-    hasLaminate,
-    laminateTarget: hasLaminate
-      ? resolved === null
-        ? null
-        : toQuantity(resolved)
-      : null,
-    laminateTargetSuggested:
-      hasLaminate && stored === null && suggestion !== null,
-  });
+  return {
+    ...workOrderView(context, {
+      salesOrderCode: salesOrder?.code ?? null,
+      customerName: salesOrder?.customer.name ?? null,
+      reworkOfCode: rework?.code ?? null,
+      awaitingSettlement: settlementBlocked(order, sales),
+      history: history.map((entry) => ({
+        field: entry.field,
+        before: entry.before,
+        after: entry.after,
+        reason: entry.reason ?? null,
+        at: new Date(Number(entry.at) * 1000).toISOString(),
+      })),
+      targetOf: (stage) =>
+        stageTargetMicros(order, context.stages, stage.stage),
+      currentStage: order.state === "draft" ? null : (current?.stage ?? null),
+      hasLaminate,
+      laminateTarget: hasLaminate
+        ? resolved === null
+          ? null
+          : toQuantity(resolved)
+        : null,
+      laminateTargetSuggested:
+        hasLaminate && stored === null && suggestion !== null,
+    }),
+    materialPrep: await readMaterialPrep(env, order),
+  };
 }
 
 async function catalogMap(env: Env): Promise<Map<string, CatalogMaterial>> {
@@ -230,6 +235,32 @@ export function getWorkOrder(
       200,
     );
   });
+}
+
+export function updateMaterialPrep(
+  env: Env,
+  request: Request,
+  id: string,
+  track: string,
+): Promise<Response> {
+  return withSession(
+    env,
+    request,
+    { screen: true, action: "create_work_order" },
+    async () => {
+      const context = await loadContext(env, id);
+      await saveMaterialPrep(
+        env,
+        context.order,
+        track,
+        await readBody(request),
+      );
+      return json(
+        { order: await viewOf(env, context, await readSalesIndex(env)) },
+        200,
+      );
+    },
+  );
 }
 
 export function createWorkOrder(env: Env, request: Request): Promise<Response> {
