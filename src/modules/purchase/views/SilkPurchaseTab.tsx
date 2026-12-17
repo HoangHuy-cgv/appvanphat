@@ -226,20 +226,9 @@ export function SilkPurchaseTab({
               <td className="num">
                 {totalReturned > 0 ? (
                   <span
-                    className="purchase-qty-inline"
                     title={`Đã trả ${formatNumber(totalReturned)} / ${formatNumber(totalSent)} ${unitLabel}`}
                   >
-                    <span>
-                      {formatNumber(totalSent)} {unitLabel}
-                    </span>
-                    <span className="inline-progress__bar">
-                      <span
-                        className={`inline-progress__fill${totalReturned >= totalSent ? " inline-progress__fill--complete" : ""}`}
-                        style={{
-                          width: `${Math.min(100, Math.round((totalReturned / Math.max(1, totalSent)) * 100))}%`,
-                        }}
-                      />
-                    </span>
+                    {formatNumber(totalSent)} {unitLabel}
                   </span>
                 ) : (
                   <>

@@ -172,14 +172,16 @@ A rejected quotation carries one reason:
 
 ### 2.2b Sales order list tabs
 
-The `Đơn hàng` list splits into four work tabs plus `Đã hủy`. A `draft` (faces `Chờ cọc` / `Nháp`) waits in `Chờ chốt`; a confirmed order still in procurement, production, or partial delivery works in `Đang thực hiện`; a `full` order with `order_receivable > 0` waits for money in `Đã giao — Chờ thu`; a `full` order with `order_receivable === 0` rests in `Hoàn thành`. The `Đơn hàng` board opens on `Đang thực hiện`.
+The `Đơn hàng` list splits into four work tabs plus `Đã hủy`. A `draft` (faces `Chờ cọc` / `Sẵn sàng chốt`) waits in `Chờ chốt`; a confirmed order still in procurement, production, or partial delivery works in `Đang thực hiện`; a `full` order with `order_receivable > 0` waits for money in `Đã giao — Chờ thu`; a `full` order with `order_receivable === 0` rests in `Hoàn thành`. The `Đơn hàng` board opens on `Đang thực hiện`.
 
-| Code                   | Label             | Meaning                                                                 |
-| :--------------------- | :---------------- | :---------------------------------------------------------------------- |
-| `sales_tab/pending`    | Chờ chốt          | `draft` orders: new drafts and prepaid orders awaiting deposit.         |
-| `sales_tab/active`     | Đang thực hiện    | Confirmed orders not yet delivered in full. The board's default tab.    |
-| `sales_tab/collect`    | Chờ thu tiền      | `full` orders that still carry `order_receivable > 0`.                  |
-| `sales_face/delivered` | Đã giao · Chờ thu | The face of a `collect`-tab order: delivered in full, money still owed. |
+| Code                       | Label             | Meaning                                                                                            |
+| :------------------------- | :---------------- | :------------------------------------------------------------------------------------------------- |
+| `sales_tab/pending`        | Chờ chốt          | `draft` orders: new drafts and prepaid orders awaiting deposit.                                    |
+| `sales_tab/active`         | Đang thực hiện    | Confirmed orders not yet delivered in full. The board's default tab.                               |
+| `sales_tab/collect`        | Chờ thu tiền      | `full` orders that still carry `order_receivable > 0`.                                             |
+| `sales_face/ready_confirm` | Sẵn sàng chốt     | The face of a `pending`-tab `draft` order ready to confirm (`postpaid`/`credit` or Gate 1 met).    |
+| `sales_face/pending_route` | Chờ chọn tuyến    | The face of an `active`-tab `laminated_pouch` order whose route is still unset (`route === null`). |
+| `sales_face/delivered`     | Đã giao · Chờ thu | The face of a `collect`-tab order: delivered in full, money still owed.                            |
 
 ### 2.2a Post-sale tool charge (`Phí trục sau chốt đơn`)
 

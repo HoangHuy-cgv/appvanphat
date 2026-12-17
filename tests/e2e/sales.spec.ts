@@ -394,7 +394,7 @@ test(
       ]);
       expect(approveRes.status()).toBe(200);
       await expect(accountant.getByTestId("sales-view-pill")).toHaveText(
-        "Nháp",
+        "Sẵn sàng chốt",
       );
       await expect(accountant.getByTestId("sales-money-paid")).toHaveText(
         "5.076.000 đ",
@@ -465,7 +465,7 @@ test(
 
     const sales = await newPage(browser, SALES_PHONE);
     let order: { id: string; code: string };
-    await test.step("Sales creates a postpaid draft via UI (lands Nháp, no deposit gate)", async () => {
+    await test.step("Sales creates a postpaid draft via UI (lands Sẵn sàng chốt, no deposit gate)", async () => {
       await sales.goto("/sales");
       await sales.getByTestId("sales-create-open").click();
       await sales.getByTestId("sales-customer-select").selectOption(customerId);
@@ -489,7 +489,9 @@ test(
         (await createRes.json()) as { order: { id: string; code: string } }
       ).order;
       expect(order.code).toMatch(/^DH-\d{4}-\d{3}$/);
-      await expect(sales.getByTestId("sales-view-pill")).toHaveText("Nháp");
+      await expect(sales.getByTestId("sales-view-pill")).toHaveText(
+        "Sẵn sàng chốt",
+      );
       await captureEvidence(sales, "s4-postpaid-draft-nhap");
     });
 
@@ -507,12 +509,11 @@ test(
       await expect(sales.getByTestId("sales-view-pill")).toHaveText("Đã chốt");
     });
 
-    await test.step("Reload re-reads the stored row: list shows name + Đã chốt", async () => {
+    await test.step("Reload re-reads the stored row: list shows name on active tab", async () => {
       await sales.goto("/sales");
       await sales.reload();
       const row = sales.getByTestId(`sales-row-${order.code}`);
       await expect(row).toContainText(`Reread ${stamp}`);
-      await expect(row).toContainText("Đã chốt");
       await captureEvidence(sales, "s4-postpaid-reload-reread");
     });
 
@@ -598,7 +599,9 @@ test(
       order = (
         (await createRes.json()) as { order: { id: string; code: string } }
       ).order;
-      await expect(sales.getByTestId("sales-view-pill")).toHaveText("Nháp");
+      await expect(sales.getByTestId("sales-view-pill")).toHaveText(
+        "Sẵn sàng chốt",
+      );
       await expect(sales.getByTestId("sales-design-frame")).not.toContainText(
         "design-file-",
       );
@@ -662,7 +665,6 @@ test(
       await sales.reload();
       const row = sales.getByTestId(`sales-row-${order.code}`);
       await expect(row).toContainText(`Upload ${stamp}`);
-      await expect(row).toContainText("Đã chốt");
       await captureEvidence(sales, "s5-design-upload-reload");
     });
 
@@ -1119,7 +1121,7 @@ test.describe("draft cancel 2-step (UI ACT-01)", () => {
 
       const sales = await newPage(browser, SALES_PHONE);
       let order: { id: string; code: string };
-      await test.step("Sales creates a postpaid draft via UI (lands Nháp)", async () => {
+      await test.step("Sales creates a postpaid draft via UI (lands Sẵn sàng chốt)", async () => {
         await sales.goto("/sales");
         await sales.getByTestId("sales-create-open").click();
         await sales
@@ -1144,7 +1146,9 @@ test.describe("draft cancel 2-step (UI ACT-01)", () => {
         order = (
           (await createRes.json()) as { order: { id: string; code: string } }
         ).order;
-        await expect(sales.getByTestId("sales-view-pill")).toHaveText("Nháp");
+        await expect(sales.getByTestId("sales-view-pill")).toHaveText(
+          "Sẵn sàng chốt",
+        );
         await captureEvidence(sales, "s6-before-draft-actions");
         await snapArtifact(sales, "before-draft-actions");
       });
@@ -1171,7 +1175,9 @@ test.describe("draft cancel 2-step (UI ACT-01)", () => {
         await snapArtifact(sales, "after-draft-confirm-step");
         await sales.waitForTimeout(500);
         expect(posted).toBe(false);
-        await expect(sales.getByTestId("sales-view-pill")).toHaveText("Nháp");
+        await expect(sales.getByTestId("sales-view-pill")).toHaveText(
+          "Sẵn sàng chốt",
+        );
       });
 
       await test.step("Giữ lại aborts and keeps the draft intact", async () => {
@@ -1180,7 +1186,9 @@ test.describe("draft cancel 2-step (UI ACT-01)", () => {
           sales.getByTestId("sales-cancel-draft-confirm"),
         ).toHaveCount(0);
         await expect(sales.getByTestId("sales-cancel-draft")).toBeVisible();
-        await expect(sales.getByTestId("sales-view-pill")).toHaveText("Nháp");
+        await expect(sales.getByTestId("sales-view-pill")).toHaveText(
+          "Sẵn sàng chốt",
+        );
       });
 
       await test.step("Xác nhận hủy posts cancel-draft and cancels the order", async () => {

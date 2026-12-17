@@ -182,7 +182,7 @@ test(
 
     const sales = await newPage(browser, SALES_PHONE);
     let order: { id: string; code: string };
-    await test.step("Sales creates a postpaid draft via UI (lands Nháp)", async () => {
+    await test.step("Sales creates a postpaid draft via UI (lands Sẵn sàng chốt)", async () => {
       await sales.goto("/sales?tab=pending");
       await sales.getByTestId("sales-create-open").click();
       await sales.getByTestId("sales-customer-select").selectOption(customerId);
@@ -219,7 +219,9 @@ test(
         (await createRes.json()) as { order: { id: string; code: string } }
       ).order;
       expect(order.code).toMatch(/^DH-\d{4}-\d{3}$/);
-      await expect(sales.getByTestId("sales-view-pill")).toHaveText("Nháp");
+      await expect(sales.getByTestId("sales-view-pill")).toHaveText(
+        "Sẵn sàng chốt",
+      );
     });
 
     await test.step("A forged design file is refused and the drawer stays open with no commit", async () => {
@@ -239,7 +241,9 @@ test(
         "File thiết kế không hợp lệ",
       );
       await expect(sales.getByTestId("sales-design-preview")).toBeVisible();
-      await expect(sales.getByTestId("sales-view-pill")).toHaveText("Nháp");
+      await expect(sales.getByTestId("sales-view-pill")).toHaveText(
+        "Sẵn sàng chốt",
+      );
       await captureEvidence(sales, "offline-forged-refused");
     });
 
@@ -250,7 +254,9 @@ test(
       await expect(sales.getByTestId("sales-alert")).toContainText(
         OFFLINE_TEXT,
       );
-      await expect(sales.getByTestId("sales-view-pill")).toHaveText("Nháp");
+      await expect(sales.getByTestId("sales-view-pill")).toHaveText(
+        "Sẵn sàng chốt",
+      );
       await expect(sales.getByTestId("sales-view-pill")).not.toHaveText(
         "Đã chốt",
       );
@@ -263,7 +269,7 @@ test(
       await sales.reload();
       const row = sales.getByTestId(`sales-row-${order.code}`);
       await expect(row).toContainText(`Offline ${stamp}`);
-      await expect(row).toContainText("Nháp");
+      await expect(row).toContainText("Sẵn sàng chốt");
       await expect(row).not.toContainText("Đã chốt");
       await captureEvidence(sales, "offline-reload-unchanged");
     });
@@ -271,7 +277,9 @@ test(
     await test.step("A fresh drawer load re-reads the unchanged draft", async () => {
       const fresh = await newPage(browser, SALES_PHONE);
       await fresh.goto(`/sales?open=${order.id}`);
-      await expect(fresh.getByTestId("sales-view-pill")).toHaveText("Nháp");
+      await expect(fresh.getByTestId("sales-view-pill")).toHaveText(
+        "Sẵn sàng chốt",
+      );
       await expect(fresh.getByTestId("sales-view-pill")).not.toHaveText(
         "Đã chốt",
       );

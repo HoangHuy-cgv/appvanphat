@@ -460,18 +460,6 @@ export default function PurchasePage() {
           <button
             type="button"
             role="tab"
-            aria-selected={tab === "silk"}
-            className="tabs__tab"
-            onClick={() => {
-              writePurchase({ tab: "silk", query: "" });
-            }}
-            data-testid="purchase-tab-silk"
-          >
-            Gia công in lụa
-          </button>
-          <button
-            type="button"
-            role="tab"
             aria-selected={tab === "stock"}
             className="tabs__tab"
             onClick={() => {
@@ -480,6 +468,18 @@ export default function PurchasePage() {
             data-testid="purchase-tab-stock"
           >
             Mua vật tư kho
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "silk"}
+            className="tabs__tab"
+            onClick={() => {
+              writePurchase({ tab: "silk", query: "" });
+            }}
+            data-testid="purchase-tab-silk"
+          >
+            Gia công in lụa
           </button>
         </div>
 

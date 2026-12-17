@@ -138,7 +138,7 @@ describe("sales frame live names and export fields", () => {
 });
 
 describe("sales frame projection and role gates", () => {
-  it("places orders into tabs and Chờ cọc / Nháp / Đã giao · Chờ thu / Hoàn thành / Đã hủy faces", () => {
+  it("places orders into tabs and Chờ cọc / Sẵn sàng chốt / Đã giao · Chờ thu / Hoàn thành / Đã hủy faces", () => {
     expect(
       placeOrder(
         makeOrder({ state: "draft", paymentMode: "prepaid", orderPaid: 0 }),
@@ -195,7 +195,52 @@ describe("sales frame projection and role gates", () => {
       face: "cancel",
     });
     expect(FACE_LABEL.pending_deposit).toBe("Chờ cọc");
+    expect(FACE_LABEL.draft).toBe("Sẵn sàng chốt");
     expect(FACE_LABEL.delivered).toBe("Đã giao · Chờ thu");
+  });
+
+  it("projects active tab status labels for pending_route, routed, and non-routed orders", () => {
+    const pouchUnrouted = makeOrder({
+      id: "ord-pouch-unrouted",
+      state: "sale",
+      full: false,
+      productGroup: "laminated_pouch",
+      route: null,
+    });
+    const pouchRouted = makeOrder({
+      id: "ord-pouch-routed",
+      state: "sale",
+      full: false,
+      productGroup: "laminated_pouch",
+      route: "in_house",
+    });
+    const ngcsSale = makeOrder({
+      id: "ord-ngcs-sale",
+      state: "sale",
+      full: false,
+      productGroup: "tui_ngcs",
+      route: null,
+    });
+
+    const rows = projectOrders([pouchUnrouted, pouchRouted, ngcsSale], "");
+    expect(rows[0]).toMatchObject({
+      tab: "active",
+      face: "sale",
+      faceLabel: "Chờ chọn tuyến",
+      statusKey: "pending_route",
+    });
+    expect(rows[1]).toMatchObject({
+      tab: "active",
+      face: "sale",
+      faceLabel: "Tự sản xuất",
+      statusKey: "sale",
+    });
+    expect(rows[2]).toMatchObject({
+      tab: "active",
+      face: "sale",
+      faceLabel: "Đã chốt",
+      statusKey: "sale",
+    });
   });
 
   it("projects brand column for bulk vs custom (+N), decimal kg quantities, and search", () => {

@@ -327,6 +327,9 @@ export function SalesFrame({
         setDrawer({ kind: "view", orderId: actionData.orderId });
         setEditDraft(null);
         setSubView(null);
+      } else if (actionData.intent === "confirm" && actionData.orderId !== "") {
+        setPostTab({ at: params.toString(), tab: "active" });
+        setSubView(null);
       } else if (
         actionData.intent === "record-pt" ||
         actionData.intent === "allocate-pt" ||
@@ -380,7 +383,7 @@ export function SalesFrame({
 
   const allRows = projectOrders(displayOrders, query);
   const rows = allRows.filter((row) => row.tab === tab);
-  const showStatus = tab !== "done" && tab !== "cancel";
+  const showStatus = tab === "pending" || tab === "active";
   const {
     wrapRef,
     padY,
@@ -672,7 +675,7 @@ export function SalesFrame({
                 </td>
                 {showStatus ? (
                   <td className="sales-cell-top">
-                    <span className={pillClassName(row.face)}>
+                    <span className={pillClassName(row.statusKey)}>
                       {row.faceLabel}
                     </span>
                   </td>

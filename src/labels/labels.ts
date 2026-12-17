@@ -764,6 +764,8 @@ export const LABELS = {
   },
   sales_face: {
     delivered: "Đã giao · Chờ thu",
+    pending_route: "Chờ chọn tuyến",
+    ready_confirm: "Sẵn sàng chốt",
   },
   sales_order_state: {
     cancel: "Đã hủy",
