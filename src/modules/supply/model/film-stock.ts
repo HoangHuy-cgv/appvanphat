@@ -10,6 +10,9 @@ export type RankedFilmStock<T extends FilmStockCandidate> = T & {
   priority: FilmStockPriority;
 };
 
+const QUOTATION_NEAR_OFFCUT_WIDER_MM = 30;
+const QUOTATION_NEAR_OFFCUT_NARROWER_MM = 20;
+
 const PRIORITY_RANK: Record<FilmStockPriority, number> = {
   offcut: 0,
   near_offcut: 1,
@@ -34,8 +37,10 @@ function priorityOf(
     const difference = item.widthMm - targetWidthMm;
     if (mode === "production") return difference >= 0 ? "offcut" : "other";
     if (difference === 0) return "offcut";
-    const tolerance = Math.min(50, targetWidthMm * 0.15);
-    return Math.abs(difference) <= tolerance ? "near_offcut" : "other";
+    return difference >= -QUOTATION_NEAR_OFFCUT_NARROWER_MM &&
+      difference <= QUOTATION_NEAR_OFFCUT_WIDER_MM
+      ? "near_offcut"
+      : "other";
   }
   if (item.widthMm === targetWidthMm) return "exact";
   if (item.widthMm > targetWidthMm) return "slit";
@@ -59,9 +64,13 @@ export function rankFilmStockForWidth<T extends FilmStockCandidate>(
         PRIORITY_RANK[left.priority] - PRIORITY_RANK[right.priority];
       if (rankDiff !== 0) return rankDiff;
       if (left.priority === "near_offcut") {
-        const leftGap = Math.abs((left.item.widthMm ?? 0) - targetWidthMm);
-        const rightGap = Math.abs((right.item.widthMm ?? 0) - targetWidthMm);
-        if (leftGap !== rightGap) return leftGap - rightGap;
+        const leftDiff = (left.item.widthMm ?? 0) - targetWidthMm;
+        const rightDiff = (right.item.widthMm ?? 0) - targetWidthMm;
+        const leftSide = leftDiff > 0 ? 0 : 1;
+        const rightSide = rightDiff > 0 ? 0 : 1;
+        if (leftSide !== rightSide) return leftSide - rightSide;
+        const gapDiff = Math.abs(leftDiff) - Math.abs(rightDiff);
+        if (gapDiff !== 0) return gapDiff;
       }
       if (left.priority !== "other" && right.priority !== "other") {
         const widthDiff = (left.item.widthMm ?? 0) - (right.item.widthMm ?? 0);

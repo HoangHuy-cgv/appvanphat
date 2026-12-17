@@ -31,7 +31,10 @@ import {
   quoteQtyLabel,
 } from "./quotation-frame.ts";
 
-import { formatQuotationFilmMatch } from "./quotation-film-stock.ts";
+import {
+  formatQuotationFilmMatch,
+  summarizeQuotationFilmThickness,
+} from "./quotation-film-stock.ts";
 
 export type PriceInputRow = { unitPrice: string; moq: string };
 
@@ -124,49 +127,69 @@ export function QuotationSpecCockpit({
           data-testid="quote-film-stock"
         >
           <summary>Tồn màng</summary>
-          {filmMatches.map(({ line, width, films }) => (
-            <div key={line.id} data-testid="quote-film-line">
-              <strong className="quote-film-stock__heading">
-                {quote.lines.length > 1 ? (
-                  <span
-                    className="quote-film-stock__name"
-                    title={line.productName}
-                  >
-                    {line.productName}
-                  </span>
-                ) : null}
-                <span>
-                  {quote.lines.length > 1 ? "· " : ""}~
-                  {formatQuantityNumber(width)}mm
-                </span>
-              </strong>
-              <ul role="list">
-                {films.map((film) => {
-                  const {
-                    badge,
-                    width: rollWidth,
-                    quantity,
-                  } = formatQuotationFilmMatch(film, width);
-                  return (
-                    <li
-                      key={film.id + film.unit}
-                      className="quote-film-stock__row"
+          {filmMatches.map(({ line, width, films }) => {
+            const { sharedThickness, showRowThickness } =
+              summarizeQuotationFilmThickness(films);
+            return (
+              <div key={line.id} data-testid="quote-film-line">
+                <strong className="quote-film-stock__heading">
+                  {quote.lines.length > 1 ? (
+                    <span
+                      className="quote-film-stock__name"
+                      title={line.productName}
                     >
-                      <span className="quote-film-stock__badge">{badge}</span>{" "}
-                      <span
-                        className="quote-film-stock__name"
-                        title={film.name}
+                      {line.productName}
+                    </span>
+                  ) : null}
+                  <span>
+                    {quote.lines.length > 1 ? "· " : ""}~
+                    {formatQuantityNumber(width)}mm
+                    {sharedThickness ? ` · ${sharedThickness}` : ""}
+                  </span>
+                </strong>
+                <ul
+                  role="list"
+                  className={
+                    showRowThickness
+                      ? "quote-film-stock__list--thickness"
+                      : undefined
+                  }
+                >
+                  {films.map((film) => {
+                    const {
+                      badge,
+                      width: rollWidth,
+                      thickness,
+                      quantity,
+                    } = formatQuotationFilmMatch(film, width);
+                    return (
+                      <li
+                        key={film.id + film.unit}
+                        className="quote-film-stock__row"
                       >
-                        {film.name}
-                      </span>{" "}
-                      <span className="num">{rollWidth}</span>{" "}
-                      <span className="num">{quantity}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
+                        <span className="quote-film-stock__badge">{badge}</span>{" "}
+                        <span
+                          className="quote-film-stock__name"
+                          title={film.name}
+                        >
+                          {film.name}
+                        </span>{" "}
+                        <span className="num">{rollWidth}</span>{" "}
+                        {showRowThickness ? (
+                          <>
+                            <span className="num quote-film-stock__thickness">
+                              {thickness ?? "—"}
+                            </span>{" "}
+                          </>
+                        ) : null}
+                        <span className="num">{quantity}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            );
+          })}
         </details>
       ) : null}
       <div className="quote-cockpit__row">

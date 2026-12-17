@@ -35,13 +35,17 @@ it("marks all items as other when targetWidthMm is non-positive", () => {
   ]);
 });
 
-it("ranks quotation offcuts by closeness before exact and slittable regular film", () => {
+it("ranks quotation offcuts in the +30/-20mm band with wider before narrower", () => {
   const stock = [
     { id: "slit", widthMm: 650, isOffcut: false },
     { id: "exact-roll", widthMm: 500, isOffcut: false },
-    { id: "far", widthMm: 551, isOffcut: true },
-    { id: "near-narrow", widthMm: 450, isOffcut: true },
-    { id: "near-wide", widthMm: 520, isOffcut: true },
+    { id: "too-wide", widthMm: 531, isOffcut: true },
+    { id: "too-narrow", widthMm: 479, isOffcut: true },
+    { id: "narrow-20", widthMm: 480, isOffcut: true },
+    { id: "narrow-10", widthMm: 490, isOffcut: true },
+    { id: "wide-30", widthMm: 530, isOffcut: true },
+    { id: "wide-20", widthMm: 520, isOffcut: true },
+    { id: "wide-10", widthMm: 510, isOffcut: true },
     { id: "exact-offcut", widthMm: 500, isOffcut: true },
   ];
 
@@ -52,10 +56,25 @@ it("ranks quotation offcuts by closeness before exact and slittable regular film
     ]),
   ).toEqual([
     ["exact-offcut", "offcut"],
-    ["near-wide", "near_offcut"],
-    ["near-narrow", "near_offcut"],
+    ["wide-10", "near_offcut"],
+    ["wide-20", "near_offcut"],
+    ["wide-30", "near_offcut"],
+    ["narrow-10", "near_offcut"],
+    ["narrow-20", "near_offcut"],
     ["exact-roll", "exact"],
     ["slit", "slit"],
-    ["far", "other"],
+    ["too-wide", "other"],
+    ["too-narrow", "other"],
   ]);
+});
+
+it("keeps original order for equal-width near offcuts", () => {
+  const stock = [
+    { id: "first-wide", widthMm: 320, isOffcut: true },
+    { id: "second-wide", widthMm: 320, isOffcut: true },
+  ];
+
+  expect(
+    rankFilmStockForWidth(stock, 300, "quotation").map((item) => item.id),
+  ).toEqual(["first-wide", "second-wide"]);
 });
