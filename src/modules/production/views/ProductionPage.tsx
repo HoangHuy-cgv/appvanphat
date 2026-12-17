@@ -1,6 +1,8 @@
+import type { SlitSource } from "../../inventory/public.ts";
+import { FilmSlitDrawer } from "./FilmSlitDrawer.tsx";
 import { prepGate } from "../model/material-prep.ts";
 import { PeriodChips, periodPath } from "../../platform/public.ts";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useLoaderData, useRevalidator, useSearchParams } from "react-router";
 import { labelFor } from "../../../labels/index.ts";
 import {
@@ -147,6 +149,14 @@ export default function ProductionPage() {
   const [searchParams] = useSearchParams();
   const [drawer, setDrawer] = useState<DrawerState>({ kind: "none" });
   const [selected, setSelected] = useState<WorkOrderView | null>(null);
+  const [slitting, setSlitting] = useState<"standalone" | "order" | null>(null);
+  const [slitSources, setSlitSources] = useState<SlitSource[] | null>(null);
+  const [slitLoadError, setSlitLoadError] = useState("");
+  const slitRequest = useRef<AbortController | null>(null);
+  const [slitResult, setSlitResult] = useState<{
+    orderId: string | null;
+    code: string;
+  } | null>(null);
   const [rework, setRework] = useState<ReworkTarget | null>(null);
   const [createKey, setCreateKey] = useState(0);
   const [filter, setFilter] = useState<FilterKey>(() => {
@@ -399,6 +409,39 @@ export default function ProductionPage() {
     }
   };
 
+  const openSlitting = async (kind: "standalone" | "order") => {
+    slitRequest.current?.abort();
+    const controller = new AbortController();
+    slitRequest.current = controller;
+    setSlitSources(null);
+    setSlitLoadError("");
+    setSlitting(kind);
+    try {
+      const res = await apiFetch("/api/production/slit/sources", {
+        signal: controller.signal,
+      });
+      if (!res.ok) throw new Error("Slit source request failed");
+      const { sources } = await readJson<{ sources: SlitSource[] }>(res);
+      if (!controller.signal.aborted) setSlitSources(sources);
+    } catch {
+      if (!controller.signal.aborted)
+        setSlitLoadError("Không tải được cuộn màng nguồn.");
+    }
+  };
+
+  // Every role allowed to open Production can post a slit.
+  const slitButton = (
+    <button
+      type="button"
+      className="button button--ghost"
+      data-testid="production-slit-open"
+      onClick={() => void openSlitting("standalone")}
+    >
+      {labelFor("action", "slit_film")}
+    </button>
+  );
+  const slitOrder = slitting === "order" ? selected : null;
+
   return (
     <div
       className={
@@ -407,11 +450,15 @@ export default function ProductionPage() {
           : "page page--production"
       }
     >
+      {slitResult?.orderId === null ? (
+        <p role="status">Đã ghi chia cuộn {slitResult.code}</p>
+      ) : null}
       {isMobile ? (
         <>
           <h1 className="page__title sr-only">
             {labelFor("screen", "production")}
           </h1>
+          {slitButton}
           <div
             className="production-mobile-filters"
             role="tablist"
@@ -567,6 +614,7 @@ export default function ProductionPage() {
                 query={query}
                 onQuery={setQuery}
               />
+              {slitButton}
               {rights.create ? (
                 <button
                   type="button"
@@ -915,7 +963,7 @@ export default function ProductionPage() {
             onClose={() => setDrawer({ kind: "none" })}
             onCreate={create}
           />
-          {selected !== null && drawer.kind === "order" ? (
+          {selected !== null && drawer.kind === "order" && slitting === null ? (
             <WorkOrderDrawer
               order={selected}
               materials={options.materials}
@@ -930,6 +978,16 @@ export default function ProductionPage() {
                     json: {},
                   }),
                 )
+              }
+              onSlit={
+                selected.state === "done" || selected.state === "cancel"
+                  ? undefined
+                  : () => void openSlitting("order")
+              }
+              slitCode={
+                slitResult?.orderId === selected.id
+                  ? slitResult.code
+                  : undefined
               }
               onSaveMaterialPrep={(track, entry) =>
                 void run(() =>
@@ -1031,6 +1089,32 @@ export default function ProductionPage() {
           ) : null}
         </>
       )}
+      {slitting !== null ? (
+        <FilmSlitDrawer
+          candidates={slitSources}
+          loadError={slitLoadError}
+          order={slitOrder}
+          orders={
+            slitOrder
+              ? []
+              : board.columns.flatMap((column) =>
+                  column.cards.map((card) => ({
+                    id: card.id,
+                    code: card.orderCode,
+                  })),
+                )
+          }
+          initialWidth={slitOrder?.materialPrep?.printedFilm.widthMm ?? null}
+          onClose={() => {
+            slitRequest.current?.abort();
+            setSlitting(null);
+          }}
+          onSlitted={(code) => {
+            setSlitResult({ orderId: slitOrder?.id ?? null, code });
+            refresh();
+          }}
+        />
+      ) : null}
     </div>
   );
 }

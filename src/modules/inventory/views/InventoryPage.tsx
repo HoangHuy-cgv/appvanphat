@@ -34,7 +34,6 @@ import {
   type StockGroup,
   type StockStatus,
 } from "../model/inventory.ts";
-import { FilmSlitDrawer } from "./FilmSlitDrawer.tsx";
 import { ScrapSaleExport, ScrapSalePanel } from "./ScrapSalePanel.tsx";
 import { stockBalanceCsvColumns } from "./csv-columns.ts";
 import { StockCardDrawer, stockErrorLabel } from "./StockCardDrawer.tsx";
@@ -158,7 +157,6 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
   const [card, setCard] = useState<StockCardView | null>(
     data.allowed ? data.card : null,
   );
-  const [slitOpen, setSlitOpen] = useState(false);
   const [cardError, setCardError] = useState<string | null>(
     data.allowed ? data.cardError : null,
   );
@@ -173,6 +171,9 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
   const search = params.get("search") ?? "";
   const balance = data.allowed ? data.balance : null;
   const rows = balance?.rows ?? [];
+  const offcutsOnly =
+    !isBlowing && group === "plain_film" && params.get("offcuts") === "1";
+  const visibleRows = offcutsOnly ? rows.filter((row) => row.isOffcut) : rows;
   const scopedScrapSales = data.allowed
     ? data.scrapSales.filter((entry) => entry.warehouse === scope)
     : [];
@@ -303,15 +304,20 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
         )}
         {showsTable || (view === "scrap" && data.canSellScrap) ? (
           <div className="catalog-toolbar__actions">
-            {!isMobile && !isBlowing && showsTable && group === "plain_film" ? (
-              <button
-                type="button"
-                className="button button--primary"
-                data-testid="inventory-slit-open"
-                onClick={() => setSlitOpen(true)}
-              >
-                {labelFor("action", "slit_film")}
-              </button>
+            {!isBlowing && showsTable && group === "plain_film" ? (
+              <label className="button button--ghost">
+                <input
+                  type="checkbox"
+                  checked={offcutsOnly}
+                  onChange={(event) => {
+                    const query = new URLSearchParams(params);
+                    if (event.target.checked) query.set("offcuts", "1");
+                    else query.delete("offcuts");
+                    setParams(query, { replace: true });
+                  }}
+                />
+                Cuộn dư
+              </label>
             ) : null}
             {!isMobile && view === "scrap" && data.canSellScrap ? (
               <button
@@ -353,7 +359,7 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
               />
             ) : null}
             {!isMobile && showsTable ? (
-              <StockBalanceExport rows={rows} />
+              <StockBalanceExport rows={visibleRows} />
             ) : null}
             {!isMobile && view === "scrap" && data.canSellScrap ? (
               <ScrapSaleExport sales={scopedScrapSales} />
@@ -372,8 +378,8 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
       )}
       {showsTable ? (
         <StockBalanceTable
-          rows={rows}
-          queryKey={`${scope}:${period}:${group}:${search}`}
+          rows={visibleRows}
+          queryKey={`${scope}:${period}:${group}:${search}:${offcutsOnly}`}
           busy={busy}
           onSelectRow={(row) => {
             void loadCard(row);
@@ -412,14 +418,6 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
           onAdjusted={() => refreshAfterAdjust(card)}
         />
       )}
-      {slitOpen ? (
-        <FilmSlitDrawer
-          isOpen={slitOpen}
-          rows={rows}
-          onClose={() => setSlitOpen(false)}
-          onSlitted={() => revalidator.revalidate()}
-        />
-      ) : null}
     </div>
   );
 }

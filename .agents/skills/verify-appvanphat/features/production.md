@@ -9,6 +9,7 @@ Sản xuất moves work orders through workshop stages, with claim, output repor
 - `production-report` records output or shows quantity validation.
 - `production-pause` records a pause reason and allows resuming.
 - `production-prep` gates lamination and cutting independently on material readiness for offset pouches.
+- `production-slit` opens `Chia cuộn` on the toolbar or in a work order’s plain-film prep panel.
 - `production-settlement` locks the gated stage until the order receivable is paid.
 - `production-persist` reopens the board with the resulting stage and output.
 
@@ -34,6 +35,14 @@ For the offset-pouch preparation variant, run the fixture on a director session.
 ```sh
 ALLOW_LOCAL_E2E=1 pnpm test:e2e production-board.spec.ts --project=chromium --retries=0 --grep "offset pouch preparation tracks"
 ```
+
+## Linked film slitting
+
+```sh
+ALLOW_LOCAL_E2E=1 pnpm test:e2e laminated-pouch-flow.spec.ts --project=chromium --retries=0
+```
+
+From a pouch work order, open `Chuẩn bị màng → Chia cuộn`. Confirm the linked order and prefilled 450 mm width. Split 25 m with two cuts, 20 mm of trim, and 1.25 kg recorded scrap. Keep the 180 mm remnant. Confirm prep readiness when the cut film is sufficient. Reload Inventory and verify the balances and the linked order and trim on the stock card. Retain the linked drawer, balances, and stock-card PNGs.
 
 ## Gotchas
 

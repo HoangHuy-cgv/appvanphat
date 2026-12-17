@@ -487,7 +487,7 @@ test(
   },
 );
 
-test("plain-film toolbar opens one split action and the split survives reload", async ({
+test("plain-film stock reflects a standalone production split after reload", async ({
   page,
 }, testInfo) => {
   await resetFixture(page.request);
@@ -513,6 +513,8 @@ test("plain-film toolbar opens one split action and the split survives reload", 
     path: testInfo.outputPath("film-split-toolbar.png"),
   });
   const open = page.getByRole("button", { name: "Chia cuộn", exact: true });
+  await expect(open).toHaveCount(0);
+  await page.goto("/production");
   await expect(open).toHaveCount(1);
   await expect(open).toBeVisible();
   await open.click();
@@ -527,7 +529,7 @@ test("plain-film toolbar opens one split action and the split survives reload", 
   const [created] = await Promise.all([
     page.waitForResponse(
       (response) =>
-        new URL(response.url()).pathname === "/api/inventory/slit" &&
+        new URL(response.url()).pathname === "/api/production/slit" &&
         response.request().method() === "POST",
     ),
     drawer.getByTestId("slit-submit-btn").click(),
@@ -541,6 +543,7 @@ test("plain-film toolbar opens one split action and the split survives reload", 
     };
   };
   await expect(drawer).toHaveCount(0);
+  await page.goto("/inventory?group=plain_film");
   await page.reload();
 
   const balance = await api(

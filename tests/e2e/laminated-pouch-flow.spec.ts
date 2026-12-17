@@ -2,7 +2,7 @@ import { establishSession, expect, resetFixture, test } from "./fixture.ts";
 
 test("a quoted offset pouch reserves film and becomes ready for lamination", async ({
   page,
-}) => {
+}, testInfo) => {
   await resetFixture(page.request);
   await establishSession(page, "0901000003");
 
@@ -142,7 +142,7 @@ test("a quoted offset pouch reserves film and becomes ready for lamination", asy
 
   // The BOM reserves 10 m of the 100 m received for this sales line.
   expect(
-    await call("POST", "/api/inventory/slit", 400, {
+    await call("POST", "/api/production/slit", 400, {
       sourceMaterialId: material.id,
       lengthMeters: 91,
       targetWidthMm: 450,
@@ -154,12 +154,12 @@ test("a quoted offset pouch reserves film and becomes ready for lamination", asy
     { kind: "printed_film", quantity: 50, salesOrderLineId: line.id },
     orderId,
   );
-  const { order: workOrder } = await call<{ order: { id: string } }>(
-    "POST",
-    "/api/production/orders",
-    201,
-    { origin: "sales", salesOrderLineId: line.id },
-  );
+  const { order: workOrder } = await call<{
+    order: { id: string; code: string };
+  }>("POST", "/api/production/orders", 201, {
+    origin: "sales",
+    salesOrderLineId: line.id,
+  });
   const workPath = `/api/production/orders/${workOrder.id}`;
   await call("POST", `${workPath}/approve`, 200);
   const openWorkOrder = async () => {
@@ -183,43 +183,90 @@ test("a quoted offset pouch reserves film and becomes ready for lamination", asy
     error: "pouch_body_not_ready",
   });
 
-  await slitTrack.getByTestId("material-prep-slit-link").click();
-  await page.getByRole("tab", { name: "Màng NVL", exact: true }).click();
-  await page.getByRole("button", { name: "Chia cuộn", exact: true }).click();
-  const drawer = page.getByRole("dialog");
+  await call("PATCH", `${workPath}/material-prep/printedFilm`, 200, {
+    status: "ready",
+    widthMm: 450,
+    purchaseOrderCode: printed.code,
+  });
+  await openWorkOrder();
+  await slitTrack.getByTestId("material-prep-slit-open").click();
+  await expect(page).toHaveURL(/\/production$/);
+  const drawer = page.getByRole("dialog", { name: "Chia cuộn" });
+  await expect(drawer).toContainText(workOrder.code);
   await drawer.getByTestId("slit-source-select").selectOption(material.id);
   await drawer.getByTestId("slit-length-input").fill("25");
-  await drawer.getByTestId("slit-target-width-input").fill("450");
+  await expect(drawer.getByTestId("slit-target-width-input")).toHaveValue(
+    "450",
+  );
   await drawer.getByTestId("slit-cut-count-input").fill("2");
+  await drawer.getByLabel("Khổ phế biên (mm)").fill("20");
+  await drawer.getByLabel("Phế biên cân được (kg)").fill("1.25");
   await expect(drawer.getByTestId("slit-keep-offcut-checkbox")).toBeChecked();
+  await page.screenshot({
+    path: testInfo.outputPath("production-linked-slit.png"),
+  });
   const [split] = await Promise.all([
     page.waitForResponse(
       (response) =>
-        new URL(response.url()).pathname === "/api/inventory/slit" &&
+        new URL(response.url()).pathname === "/api/production/slit" &&
         response.request().method() === "POST",
     ),
     drawer.getByTestId("slit-submit-btn").click(),
   ]);
   expect(split.status(), await split.text()).toBe(201);
   const { slit } = (await split.json()) as {
-    slit: { targetMaterial: { id: string }; offcutMaterial: { id: string } };
+    slit: {
+      code: string;
+      targetMaterial: { id: string };
+      offcutMaterial: { id: string };
+    };
   };
   expect(slit).toMatchObject({
     sourceMaterialId: material.id,
     targetQuantityMeters: 50,
     offcutQuantityMeters: 25,
+    workOrderId: workOrder.id,
+    workOrderCode: workOrder.code,
+    trimWidthMm: 20,
+    trimScrapKg: 1.25,
   });
-  const targetRow = page.getByTestId(`inventory-row-${slit.targetMaterial.id}`);
-  const offcutRow = page.getByTestId(`inventory-row-${slit.offcutMaterial.id}`);
-  await expect(targetRow).toContainText("450mm");
-  await expect(targetRow.getByRole("cell").nth(5)).toHaveText("50");
-  await expect(offcutRow).toContainText("Cuộn dư 200mm");
-  await expect(offcutRow.getByRole("cell").nth(5)).toHaveText("25");
-
-  await openWorkOrder();
-  await slitTrack.getByLabel("Ghi chú").fill("Đã chia màng khổ 450 mm");
+  await expect(slitTrack.getByRole("status")).toContainText(slit.code);
+  await expect(slitTrack.getByLabel("Ghi chú")).toHaveValue(
+    `Đã chia cuộn ${slit.code}`,
+  );
   await slitTrack.getByLabel("Trạng thái").selectOption("ready");
   await slitTrack.getByRole("button", { name: "Lưu" }).click();
+  await expect(bodyReady).toBeVisible();
+  await page.goto("/inventory?group=plain_film");
+  await page.reload();
+  const sourceRow = page.getByTestId(`inventory-row-${material.id}`);
+  const targetRow = page.getByTestId(`inventory-row-${slit.targetMaterial.id}`);
+  const offcutRow = page.getByTestId(`inventory-row-${slit.offcutMaterial.id}`);
+  await expect(sourceRow.getByRole("cell").nth(5)).toHaveText("75");
+  await expect(targetRow).toContainText("450mm");
+  await expect(targetRow.getByRole("cell").nth(5)).toHaveText("50");
+  await expect(offcutRow).toContainText("Cuộn dư 180mm");
+  await expect(offcutRow.getByRole("cell").nth(5)).toHaveText("25");
+  await expect(
+    page.getByRole("button", { name: "Chia cuộn", exact: true }),
+  ).toHaveCount(0);
+  await page.screenshot({
+    path: testInfo.outputPath("inventory-linked-slit-reloaded.png"),
+  });
+  await page.getByRole("checkbox", { name: "Cuộn dư" }).check();
+  await expect(offcutRow).toBeVisible();
+  await expect(sourceRow).toHaveCount(0);
+  await expect(targetRow).toHaveCount(0);
+  await offcutRow.click();
+  const offcutMovement = page
+    .getByTestId("inventory-card-row")
+    .filter({ hasText: slit.code });
+  await expect(offcutMovement).toContainText(workOrder.code);
+  await expect(offcutMovement).toContainText("Phế biên: 20 mm, 1.25 kg");
+  await page.screenshot({
+    path: testInfo.outputPath("inventory-linked-slit-ledger.png"),
+  });
+  await openWorkOrder();
   await expect(bodyReady).toBeVisible();
   expect(await call("POST", `${workPath}/claim`, 200)).toMatchObject({
     order: {

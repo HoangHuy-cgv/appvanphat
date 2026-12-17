@@ -240,6 +240,71 @@ describe("slitFilmRoll", () => {
     },
   );
 
+  it("records trim width, weighed scrap and the linked order in the adjustment", async () => {
+    signIn("director");
+    const resolveOrder = vi.fn().mockResolvedValue("LSX-123");
+    const response = await slitFilmRoll(
+      env,
+      request({
+        sourceMaterialId: SOURCE_FILM,
+        lengthMeters: 100,
+        targetWidthMm: 400,
+        cutCount: 2,
+        offcutWidthMm: 180,
+        trimScrapKg: 1.25,
+        workOrderId: "order-1",
+      }),
+      NOW,
+      resolveOrder,
+    );
+    expect(response.status).toBe(201);
+    expect(resolveOrder).toHaveBeenCalledWith("order-1");
+    expect((await readSlitJson(response)).slit).toMatchObject({
+      workOrderId: "order-1",
+      workOrderCode: "LSX-123",
+      trimWidthMm: 20,
+      trimScrapKg: 1.25,
+    });
+    expect(db.prepare("select note from stock_adjustment").get()).toEqual({
+      note: "Lệnh sản xuất LSX-123 · Phế biên: 20 mm, 1.25 kg",
+    });
+    expect(
+      db
+        .prepare(
+          "select distinct reference_line_id from stock_ledger_entry where reference_type = 'adjustment'",
+        )
+        .all(),
+    ).toEqual([{ reference_line_id: "order-1" }]);
+  });
+
+  it("refuses a missing linked order or negative trim weight before posting", async () => {
+    signIn("director");
+    const input = {
+      sourceMaterialId: SOURCE_FILM,
+      lengthMeters: 100,
+      targetWidthMm: 400,
+      cutCount: 2,
+    };
+    const missing = await slitFilmRoll(
+      env,
+      request({ ...input, workOrderId: "missing" }),
+      NOW,
+      async () => null,
+    );
+    expect(missing.status).toBe(400);
+    expect(await missing.json()).toEqual({ error: "invalid_work_order_state" });
+    const invalidTrim = await slitFilmRoll(
+      env,
+      request({ ...input, trimScrapKg: -1 }),
+      NOW,
+    );
+    expect(invalidTrim.status).toBe(400);
+    expect(await invalidTrim.json()).toEqual({ error: "invalid_quantity" });
+    expect(
+      db.prepare("select count(*) as count from stock_adjustment").get(),
+    ).toEqual({ count: 0 });
+  });
+
   it("refuses invalid widths, non-film materials, and insufficient stock", async () => {
     signIn("director");
     const nonFilm = await slitFilmRoll(

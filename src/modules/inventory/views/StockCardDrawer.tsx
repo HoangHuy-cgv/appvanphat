@@ -249,7 +249,14 @@ export function StockCardDrawer({
                       <td>
                         <SmartDate at={row.createdAt} />
                       </td>
-                      <td>{labelFor("stock_move", row.move)}</td>
+                      <td>
+                        {labelFor("stock_move", row.move)}
+                        {row.note ? (
+                          <div>
+                            {row.referenceCode} · {row.note}
+                          </div>
+                        ) : null}
+                      </td>
                       <td className="num">
                         <span
                           className={

@@ -259,6 +259,10 @@ The work-order drawer for an `offset` or `rotogravure` `laminated_pouch` line ro
 - Plain film slitting uses `pending`, `planned`, or `ready`, with a note on stock or purchasing and the matching width.
 - Separate bottom film uses `pending`, `reserved`, or `ready`, with a note on stock or separate preparation.
 
+Production runs film slitting from the plain-film prep panel or from its toolbar as a standalone run with an optional work order. Use the known printed-film width for the prep cut. The operator confirms that enough matching film is ready. A run records discarded width and optional weighed trim scrap on its stock adjustment. The linked order code appears on the adjustment, and its ID is carried by the associated ledger rows.
+
+Inventory owns roll balances and stock cards. Each slit posts the source deduction and cut-film and retained-remnant credits together, using unreserved source stock. Find retained remnants with the `Cuộn dư` filter under `Kho → Màng NVL`. Trim weight is recorded on the adjustment as a measurement.
+
 New `in_house` `offset` and `rotogravure` laminated-pouch work orders start with `Ghép màng` (`laminate`). Claiming, recording or completing lamination requires both printed film and slit plain film to be ready. Separate bottom film can still be pending or reserved. Cutting requires completed lamination and ready bottom film. Completing lamination makes the body ready for cutting without a separate cure-ready button. Older cut-only work orders keep their stage plan and require ready bottom film.
 
 ## 4. Delivery note (`delivery`: `PX`)
