@@ -678,7 +678,7 @@ export function OrderFormBody({
           ) : null}
         </div>
 
-        {showRotoTool ? (
+        {showRotoTool && canEditTool ? (
           <div className="inline-form" data-testid="sales-roto-tool-inputs">
             <label className="inline-row">
               <span className="inline-row__label">Số trục</span>
@@ -733,7 +733,7 @@ export function OrderFormBody({
           </div>
         ) : null}
 
-        {showOffsetPlate ? (
+        {showOffsetPlate && canEditTool ? (
           <div className="inline-form" data-testid="sales-offset-plate-inputs">
             <label className="inline-row">
               <span className="inline-row__label">

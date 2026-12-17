@@ -131,13 +131,6 @@ export function StockPurchaseTab({
             (acc, l) => acc + l.netReceived,
             0,
           );
-          const ratio =
-            totalOrdered > 0
-              ? Math.min(
-                  100,
-                  Math.round((totalNetReceived / totalOrdered) * 100),
-                )
-              : 0;
           const unit = order.lines[0]?.unit ?? "kg";
           const materialNames = order.lines.map((l) => l.name).join(", ");
           const unitLabel = labelFor("unit", unit);
@@ -157,18 +150,9 @@ export function StockPurchaseTab({
               </td>
               <td className="num">
                 <span
-                  className="purchase-qty-inline"
                   title={`Đã nhận ${formatNumber(totalNetReceived)} / ${formatNumber(totalOrdered)} ${unitLabel}`}
                 >
-                  <span>
-                    {formatNumber(totalOrdered)} {unitLabel}
-                  </span>
-                  <span className="inline-progress__bar">
-                    <span
-                      className={`inline-progress__fill${ratio >= 100 ? " inline-progress__fill--complete" : ""}`}
-                      style={{ width: `${ratio}%` }}
-                    />
-                  </span>
+                  {formatNumber(totalOrdered)} {unitLabel}
                 </span>
               </td>
               <td title={order.supplier.name}>{order.supplier.name}</td>

@@ -10,6 +10,7 @@ const TONE_BY_STATUS: Record<string, PillTone> = Object.fromEntries([
   ["unit", "muted"],
   ["pending_price", "warning"],
   ["pending_deposit", "warning"],
+  ["pending_route", "warning"],
   ["unapproved", "warning"],
   ["locked", "warning"],
   ["ordered", "warning"],

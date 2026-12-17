@@ -3,8 +3,8 @@ import { isOneOf } from "../../platform/public.ts";
 
 export const PURCHASE_TAB_IDS: readonly PurchaseTab[] = [
   "order",
-  "silk",
   "stock",
+  "silk",
 ];
 
 export const DEFAULT_PURCHASE_TAB: PurchaseTab = "order";

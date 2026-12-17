@@ -28,7 +28,7 @@ type Placement = { tab: SalesTab; face: OrderFace };
 
 export const FACE_LABEL: Record<OrderFace, string> = {
   pending_deposit: labelFor("sales_order_state", "draft"),
-  draft: labelFor("cash_voucher_state", "draft"),
+  draft: labelFor("sales_face", "ready_confirm"),
   sale: labelFor("sales_order_state", "sale"),
   delivered: labelFor("sales_face", "delivered"),
   done: labelFor("sales_order_state", "completed"),
@@ -91,6 +91,7 @@ export type OrderRowView = {
   tab: SalesTab;
   face: OrderFace;
   faceLabel: string;
+  statusKey: string;
   createdAt: string;
   customerName: string;
   productNames: string;
@@ -279,6 +280,31 @@ function fold(text: string): string {
   return text.normalize("NFC").trim().toLowerCase();
 }
 
+function rowStatus(
+  order: Pick<OrderView, "productGroup" | "route">,
+  placed: Placement,
+): { label: string; statusKey: string } {
+  if (placed.tab !== "active") {
+    return { label: FACE_LABEL[placed.face], statusKey: placed.face };
+  }
+  if (order.productGroup === "laminated_pouch" && order.route === null) {
+    return {
+      label: labelFor("sales_face", "pending_route"),
+      statusKey: "pending_route",
+    };
+  }
+  if (order.route !== null) {
+    return {
+      label: labelFor("route", order.route),
+      statusKey: placed.face,
+    };
+  }
+  return {
+    label: labelFor("sales_order_state", "sale"),
+    statusKey: placed.face,
+  };
+}
+
 export function projectOrders(
   orders: OrderView[],
   query: string,
@@ -299,12 +325,14 @@ export function projectOrders(
     );
     if (needle !== "" && !searchText.includes(needle)) continue;
     const placed = placeOrder(order);
+    const status = rowStatus(order, placed);
     rows.push({
       id: order.id,
       code: order.code,
       tab: placed.tab,
       face: placed.face,
-      faceLabel: FACE_LABEL[placed.face],
+      faceLabel: status.label,
+      statusKey: status.statusKey,
       createdAt: order.createdAt,
       customerName: order.customer.name,
       productNames: [

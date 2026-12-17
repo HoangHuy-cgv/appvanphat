@@ -297,13 +297,6 @@ export function PurchaseOrderViewDrawer({
             </table>
           </div>
 
-          {order.note && order.note.trim() !== "" ? (
-            <div className="order-note-inline" data-testid="po-note-strip">
-              <strong>Ghi chú:</strong>
-              <span>{order.note}</span>
-            </div>
-          ) : null}
-
           {isOrderOrigin ? (
             <div className="order-summary">
               <PurchaseDesignThumb designFileKey={order.designFileKey} />
@@ -332,6 +325,13 @@ export function PurchaseOrderViewDrawer({
               </div>
             </div>
           )}
+
+          {order.note && order.note.trim() !== "" ? (
+            <div className="order-note-inline" data-testid="po-note-strip">
+              <strong>Ghi chú:</strong>
+              <span>{order.note}</span>
+            </div>
+          ) : null}
 
           {receiving ? (
             <div
