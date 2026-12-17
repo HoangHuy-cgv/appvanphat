@@ -181,6 +181,10 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
   const isPlainFilm = !isBlowing && group === "plain_film";
   const offcutFilter = isPlainFilm ? readOffcutFilter(params) : null;
   const offcutsOnly = offcutFilter !== null;
+  const checkboxFilter =
+    navigation.location?.pathname === "/inventory"
+      ? readOffcutFilter(new URLSearchParams(navigation.location.search))
+      : offcutFilter;
   const targetWidth = offcutFilter?.targetWidth ?? null;
   const visibleRows = offcutsOnly ? rows.filter((row) => row.isOffcut) : rows;
   const scopedScrapSales = data.allowed
@@ -321,7 +325,7 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
                 <input
                   type="checkbox"
                   data-testid="inventory-offcuts-only"
-                  checked={offcutsOnly}
+                  checked={checkboxFilter !== null}
                   onChange={(event) => {
                     const query = new URLSearchParams(params);
                     query.delete("page");
