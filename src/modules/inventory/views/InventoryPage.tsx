@@ -355,16 +355,6 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
             {!isMobile && showsTable ? (
               <StockBalanceExport rows={rows} />
             ) : null}
-            {!isMobile && !isBlowing && showsTable && group === "plain_film" ? (
-              <button
-                type="button"
-                className="button button--primary"
-                data-testid="inventory-slit-open"
-                onClick={() => setSlitOpen(true)}
-              >
-                {labelFor("action", "slit_film")}
-              </button>
-            ) : null}
             {!isMobile && view === "scrap" && data.canSellScrap ? (
               <ScrapSaleExport sales={scopedScrapSales} />
             ) : null}
