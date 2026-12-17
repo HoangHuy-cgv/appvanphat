@@ -434,29 +434,6 @@ test(
       page.getByTestId(`production-card-claim-${workOrder.id}`),
     ).toBeVisible();
 
-    await test.step("an approve that stock cannot cover refuses whole and leaves the order draft", async () => {
-      const starved = await approvedSalesOrder(page, {
-        customerId,
-        productId,
-        quantity: 5000,
-        stamp: stamp + 1,
-      });
-      const blocked = await newWorkOrder(page, starved.lineId);
-      const refused = await api(
-        page,
-        "POST",
-        `/api/production/orders/${blocked.id}/approve`,
-      );
-      expect(refused.status).toBe(400);
-      expect(refused.error).toBe("insufficient_raw_material");
-      const left = await api(
-        page,
-        "GET",
-        `/api/production/orders/${blocked.id}`,
-      );
-      expect((left.order as { state: string }).state).toBe("draft");
-    });
-
     await test.step("the accountant claims, reports, pauses, and resumes on behalf of workers, and cannot create, approve, close, prioritize, or correct", async () => {
       const accountantContext = await browser.newContext();
       const accountantPage = await accountantContext.newPage();
@@ -839,6 +816,30 @@ test(
       expect(order.amountToCollect).toBe(4_860_000);
       expect(order.orderPaid).toBe(5_400_000);
       expect(order.orderReceivable).toBe(0);
+    });
+
+    // This confirmed order reserves the remaining film, so run it after issues and returns.
+    await test.step("an approve that stock cannot cover refuses whole and leaves the order draft", async () => {
+      const starved = await approvedSalesOrder(page, {
+        customerId,
+        productId,
+        quantity: 5000,
+        stamp: stamp + 1,
+      });
+      const blocked = await newWorkOrder(page, starved.lineId);
+      const refused = await api(
+        page,
+        "POST",
+        `/api/production/orders/${blocked.id}/approve`,
+      );
+      expect(refused.status).toBe(400);
+      expect(refused.error).toBe("insufficient_raw_material");
+      const left = await api(
+        page,
+        "GET",
+        `/api/production/orders/${blocked.id}`,
+      );
+      expect((left.order as { state: string }).state).toBe("draft");
     });
 
     await page.context().close();
