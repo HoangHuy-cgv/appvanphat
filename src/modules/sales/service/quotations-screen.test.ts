@@ -308,6 +308,7 @@ describe("GET /api/sales/quotations/screen", () => {
       products: { id: string }[];
     };
     expect(screenBody).toEqual({
+      offcutHints: {},
       quotations: quotesBody.quotations,
       customers: optionsBody.customers,
       products: optionsBody.products,

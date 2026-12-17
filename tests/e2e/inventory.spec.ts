@@ -704,7 +704,9 @@ test("plain-film tab displays width/thickness/offcut and filters by Cuộn dư a
   );
 
   // Combining Cuộn dư toggle + PET 300 isolates offcut rolls cleanly.
-  await page.getByTestId("inventory-offcuts-only").check();
+  const offcutsOnly = page.getByTestId("inventory-offcuts-only");
+  await offcutsOnly.click();
+  await expect(offcutsOnly).toBeChecked();
   await expect(page.getByTestId(`inventory-row-${petOffcut300}`)).toBeVisible();
   await expect(
     page.getByTestId(`inventory-row-${petOffcut300Matte}`),
