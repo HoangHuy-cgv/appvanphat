@@ -83,6 +83,8 @@ Cash-out approval is the `unapproved` cell: an accountant `PC` lands `unapproved
 
 Desktop screens (`8` nav hubs): `Danh mục` (`/catalog`: `director`, `workshop_manager`, `accountant`, `sales` own `Đối tác` tab only), `Xin giá` (`/quotations`: `director`, `workshop_manager`, `sales`, `accountant`), `Đơn hàng` (`/sales`: `director`, `accountant`, `sales`, `workshop_manager`), `Mua hàng` (screen `purchase`, `/purchase`: `director`, `accountant`; `PO`, `PN`, and `IN`; the `/api/purchase` API and the screen are mounted), `Kho` (`/inventory`: `director`, `accountant`; the balance, stock card, direct count, delivery notes (`PX`), and scrap sales read and write `/api/inventory`), `Sản xuất` (`/production`: `director`, `workshop_manager`, `accountant`; the board, drawer, and `/api/production` are mounted), `Tài chính` (`/money`: `director`, `accountant`), `Máy thổi` (`/blowing`: `director`, `accountant`). Receipt, supplier-return, and delivery paperwork on Desktop is entered directly by the accountant (or director); there is no separate warehouse role.
 
+The desktop sidebar highlights the current screen as soon as its content appears, including when a link opens it with filters.
+
 ### 3.1 Single role invariant
 
 - One employee holds exactly one role (`400 second_role`).
