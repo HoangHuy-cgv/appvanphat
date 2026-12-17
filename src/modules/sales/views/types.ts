@@ -42,9 +42,18 @@ export type OptionsBody = {
 
 export type QuotationsBody = { quotations: QuotationView[] };
 
+export type QuotationOffcutHints = Record<
+  string,
+  {
+    targetWidth: number;
+    materials: string[];
+    count: number;
+  }
+>;
+
 export type QuotationsScreenBody = QuotationsBody &
   OptionsBody & {
-    filmStock: import("../../supply/public.ts").AvailableFilmStock[];
+    offcutHints: QuotationOffcutHints;
   };
 
 export type OrderHistoryBody = {

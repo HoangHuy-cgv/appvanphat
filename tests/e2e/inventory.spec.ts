@@ -43,6 +43,8 @@ async function createMaterial(
     kind?: string;
     unit: "meter" | "kg";
     widthMm?: number;
+    thicknessMic?: number;
+    isOffcut?: boolean;
   },
 ): Promise<string> {
   const material = await api(page, "POST", "/api/catalog/materials", {
@@ -52,6 +54,8 @@ async function createMaterial(
     ...(input.kind === undefined ? {} : { kind: input.kind }),
     unit: input.unit,
     widthMm: input.widthMm,
+    thicknessMic: input.thicknessMic,
+    isOffcut: input.isOffcut,
   });
   expect(material.status).toBe(201);
   return must(material.material as { id: string } | undefined, "material").id;
@@ -564,7 +568,7 @@ test("plain-film stock reflects a standalone production split after reload", asy
   ] as const) {
     const row = page.getByTestId(`inventory-row-${id}`);
     await expect(row).toContainText(name);
-    await expect(row.getByRole("cell").nth(5)).toHaveText(
+    await expect(row.getByRole("cell").nth(7)).toHaveText(
       String(closingQuantity),
     );
     expect(
@@ -597,6 +601,133 @@ test("plain-film stock reflects a standalone production split after reload", asy
   await page.screenshot({ path: testInfo.outputPath("film-split-ledger.png") });
   console.log(
     `Verified ${slit.code} after reload (m): source -25 / 75 remaining, 450 mm +50, 200 mm offcut +25.`,
+  );
+});
+
+test("plain-film tab displays width/thickness/offcut and filters by Cuộn dư and multi-token search", async ({
+  page,
+}, testInfo) => {
+  await resetFixture(page.request);
+  await establishSession(page, DIRECTOR);
+
+  const petOffcut300 = await createMaterial(page, {
+    name: "Màng PET trong",
+    group: "film",
+    unit: "meter",
+    widthMm: 300,
+    thicknessMic: 12,
+    isOffcut: true,
+  });
+  const petOffcut300Matte = await createMaterial(page, {
+    name: "Màng PET mờ",
+    group: "film",
+    unit: "meter",
+    widthMm: 300,
+    thicknessMic: 20,
+    isOffcut: true,
+  });
+  const petRegular300 = await createMaterial(page, {
+    name: "Màng PET nguyên",
+    group: "film",
+    unit: "meter",
+    widthMm: 300,
+    thicknessMic: 12,
+    isOffcut: false,
+  });
+  const peOffcut285 = await createMaterial(page, {
+    name: "Màng PE sữa",
+    group: "film",
+    unit: "meter",
+    widthMm: 285,
+    thicknessMic: 60,
+    isOffcut: true,
+  });
+  const petRegular620 = await createMaterial(page, {
+    name: "Màng PET khổ lớn",
+    group: "film",
+    unit: "meter",
+    widthMm: 620,
+    thicknessMic: 12,
+    isOffcut: false,
+  });
+  for (const [itemId, quantity] of [
+    [petOffcut300, 120],
+    [petOffcut300Matte, 85],
+    [petRegular300, 450],
+    [peOffcut285, 90],
+    [petRegular620, 600],
+  ] as const) {
+    await seedStock(page, { itemId, warehouse: "van_phat", quantity });
+  }
+
+  await page.goto("/inventory?group=plain_film");
+  await expect(page.getByTestId("inventory-tab-plain_film")).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+
+  // Toolbar stays on one horizontal row on desktop.
+  const toolbar = page.locator(".catalog-toolbar");
+  const toolbarBox = await toolbar.boundingBox();
+  expect(toolbarBox?.height ?? 999).toBeLessThanOrEqual(48);
+
+  // Film width (mm), thickness (mic), and Cuộn dư badge render clearly on the wide table.
+  await expect(page.getByTestId(`inventory-width-${petOffcut300}`)).toHaveText(
+    "300mm",
+  );
+  await expect(
+    page.getByTestId(`inventory-thickness-${petOffcut300}`),
+  ).toHaveText("12mic");
+  await expect(
+    page.getByTestId(`inventory-offcut-pill-${petOffcut300}`),
+  ).toHaveText("Cuộn dư");
+  await expect(page.getByTestId(`inventory-width-${peOffcut285}`)).toHaveText(
+    "285mm",
+  );
+  await expect(
+    page.getByTestId(`inventory-thickness-${peOffcut285}`),
+  ).toHaveText("60mic");
+
+  // Multi-token search across material + width matches cleanly.
+  const search = page.getByTestId("inventory-search");
+  await search.fill("PET 300");
+  await expect(page.getByTestId(`inventory-row-${petOffcut300}`)).toBeVisible();
+  await expect(
+    page.getByTestId(`inventory-row-${petOffcut300Matte}`),
+  ).toBeVisible();
+  await expect(
+    page.getByTestId(`inventory-row-${petRegular300}`),
+  ).toBeVisible();
+  await expect(page.getByTestId(`inventory-row-${peOffcut285}`)).toHaveCount(0);
+  await expect(page.getByTestId(`inventory-row-${petRegular620}`)).toHaveCount(
+    0,
+  );
+
+  // Combining Cuộn dư toggle + PET 300 isolates offcut rolls cleanly.
+  await page.getByTestId("inventory-offcuts-only").check();
+  await expect(page.getByTestId(`inventory-row-${petOffcut300}`)).toBeVisible();
+  await expect(
+    page.getByTestId(`inventory-row-${petOffcut300Matte}`),
+  ).toBeVisible();
+  await expect(page.getByTestId(`inventory-row-${petRegular300}`)).toHaveCount(
+    0,
+  );
+  await page.screenshot({
+    path: testInfo.outputPath("kho-mang-nvl-filtered.png"),
+    fullPage: false,
+  });
+
+  // Thickness token and PE width search work too.
+  await search.fill("12mic");
+  await expect(page.getByTestId(`inventory-row-${petOffcut300}`)).toBeVisible();
+  await expect(
+    page.getByTestId(`inventory-row-${petOffcut300Matte}`),
+  ).toHaveCount(0);
+
+  await search.fill("PE 285");
+  await expect(page.getByTestId(`inventory-row-${peOffcut285}`)).toBeVisible();
+  await expect(page.getByTestId(`inventory-row-${petOffcut300}`)).toHaveCount(
+    0,
   );
 });
 

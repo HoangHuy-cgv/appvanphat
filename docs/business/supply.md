@@ -31,7 +31,7 @@ Accountant or Director creates multi-line purchase orders (`PO-YYMM-NNN`, child 
 - **Short-Delivery Close (`Chốt nhận đủ`).** When a `PO` receives slightly less than ordered and the supplier will not deliver the rest (for example 4,920 m delivered on a 5,000 m roll order), Accountant or Director closes the `PO` short (`Chốt nhận đủ`, either on the receipt step or from `partial_receipt`). Closing short cancels/removes the unreceived remainder completely (the missing 80 m ceases to exist and needs no backorder), transitions the `PO` to `received`, and settles payable strictly to actual received quantity (4,920 m + 8% VAT).
 - **Cancellation.** Cancelling a `PO` is blocked while any `receipt_done` `PN` exists (`400 po_has_posted_receipts`) until `Phiếu trả hàng` (`is_return`) reverses the received qty, and blocked while posted `PC` allocations remain linked.
 
-In-house laminated pouch lines hold material by sales line and material ID in the Vạn Phát warehouse. Each hold is capped at free stock when the order is confirmed or routed in-house. Free stock is physical stock minus all active holds. The flexible gravure quote panel shows only positive free film stock. The BOM estimate uses the same per-line rounding as the work-order plan.
+In-house laminated pouch lines hold material by sales line and material ID in the Vạn Phát warehouse. Each hold is capped at free stock when the order is confirmed or routed in-house. Free stock is physical stock minus all active holds. The BOM estimate uses the same per-line rounding as the work-order plan.
 
 Approving the owning work order releases its line's hold and posts the actual issue in one batch. A failed issue keeps the hold, and other orders can only issue free stock. Cancelling the sales order, removing its line, or changing its product, route or quantity releases the old hold before issue. A new in-house route selection can create a fresh hold.
 
@@ -67,7 +67,7 @@ Factory operates one append-only inventory ledger (`stock_ledger_entry`). Each r
   $$\text{Current Balance} \ge 0$$
   Any transaction resulting in negative stock is refused (`400 negative_stock`). Concurrent postings against the same balance resolve atomically: the balance check runs again with the write, so the loser of a race is refused with the operation's normal refusal instead of driving the balance below zero.
 
-Quotation width steering reads positive, material-level shared film balances in the Vạn Phát warehouse and displays the catalog width where present. Product-specific printed film remains isolated. The displayed quantity is a ledger balance, with no reservation or roll tracking in Phase 1.
+On `Kho → Màng NVL`, plain film balances show width (`mm`), thickness (`mic`) and `Cuộn dư` badges. The `Cuộn dư` checkbox works with multi-token search across name, width and thickness. From a quotation, the filter shows unreserved offcuts with widths from −20 mm through +30 mm around the estimated web width, ranked exact, then wider, then narrower, closest first on each side. The roll name must contain any parsed material layer. With no recognized layers, all materials qualify. Clear the filter chip in one click. Printed film remains on `Màng in`.
 
 ### Stock count
 

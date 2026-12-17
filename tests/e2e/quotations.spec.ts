@@ -913,20 +913,20 @@ test(
   },
 );
 
-test("width steering appears only for flexible gravure lines", async ({
+test("director opens matching film offcuts from the quotation hint", async ({
   browser,
   request,
 }) => {
   await resetFixture(request);
   const director = await newPage(browser, DIRECTOR_PHONE);
-  for (const [name, widthMm, thicknessMic, isOffcut] of [
-    ["PET cuộn nguyên rộng", 620, 12, false],
-    ["PET cuộn nguyên đúng khổ", 300, 12, false],
-    ["PET cuộn dư quá rộng", 331, 12, true],
-    ["PET cuộn dư quá hẹp", 279, 12, true],
-    ["PE cuộn dư hẹp", 285, 60, true],
-    ["PET cuộn dư rộng hơn", 325, 12, true],
-    ["PET cuộn dư đúng khổ", 300, 12, true],
+  const rolls = [];
+  for (const [name, widthMm, isOffcut] of [
+    ["PET cuộn dư đúng khổ", 300, true],
+    ["PET cuộn dư rộng", 330, true],
+    ["PE cuộn dư hẹp", 280, true],
+    ["PA cuộn dư", 300, true],
+    ["PET cuộn dư ngoài khổ", 331, true],
+    ["PET cuộn nguyên", 300, false],
   ] as const) {
     const material = await api(director, "POST", "/api/catalog/materials", {
       name,
@@ -934,14 +934,16 @@ test("width steering appears only for flexible gravure lines", async ({
       group: "film",
       unit: "meter",
       widthMm,
-      thicknessMic,
+      thicknessMic: 12,
       isOffcut,
     });
     expect(material.status).toBe(201);
+    const id = must(material.material).id;
+    rolls.push(id);
     expect(
       (
         await api(director, "POST", "/api/inventory/adjust", {
-          itemId: must(material.material).id,
+          itemId: id,
           warehouse: "van_phat",
           actualQuantity: 120,
           note: "Màng có sẵn",
@@ -949,9 +951,10 @@ test("width steering appears only for flexible gravure lines", async ({
       ).status,
     ).toBe(201);
   }
+
   const customer = await api(director, "POST", "/api/catalog/partners", {
-    name: "Khách tư vấn khổ",
-    fullName: "Khách tư vấn khổ",
+    name: "Khách báo giá sạch",
+    fullName: "Khách báo giá sạch",
     roles: ["customer"],
     customerPaymentMode: "postpaid",
     salespersonId: await salesIdOf(director, SALES_PHONE),
@@ -959,21 +962,19 @@ test("width steering appears only for flexible gravure lines", async ({
   expect(customer.status).toBe(201);
   const sales = await newPage(browser, SALES_PHONE);
   const quotes = [];
-  for (const [printType, strictSize, pouchWidthMm, kind] of [
-    ["rotogravure", false, 150, "mixed"],
-    ["rotogravure", false, 310, "uniform"],
-    ["rotogravure", true, 150, "hidden"],
-    ["offset", false, 150, "hidden"],
+  for (const [strictSize, label] of [
+    [false, "linh hoạt"],
+    [true, "cứng khổ"],
   ] as const) {
     const result = await api(sales, "POST", "/api/sales/quotations", {
       customerId: must(customer.partner).id,
       brand: "An Nhiên",
       productGroup: "laminated_pouch",
-      printType,
+      printType: "rotogravure",
       hasCylinder: true,
       lines: [
         {
-          productName: `Túi An Nhiên ${printType} ${strictSize} ${pouchWidthMm}`,
+          productName: `Túi An Nhiên ${label}`,
           strictSize,
           quantity: 1000,
           materialSpec: "PET / PE",
@@ -981,7 +982,7 @@ test("width steering appears only for flexible gravure lines", async ({
           sealType: "none",
           closure: "open",
           lengthMm: 200,
-          widthMm: pouchWidthMm,
+          widthMm: 150,
           thicknessMic: 80,
         },
       ],
@@ -989,47 +990,49 @@ test("width steering appears only for flexible gravure lines", async ({
     expect(result.status).toBe(201);
     quotes.push({
       code: must(result.quotation).code,
-      kind,
+      strictSize,
+      productName: `Túi An Nhiên ${label}`,
     });
   }
+
   await director.goto("/quotations");
-  for (const quote of quotes) {
+  for (const quote of [...quotes].reverse()) {
     await director.getByTestId(`quote-row-${quote.code}`).click();
-    await expect(director.getByTestId("quote-spec-cockpit")).toBeVisible();
-    const stock = director.getByTestId("quote-film-stock");
-    if (quote.kind === "mixed") {
-      await expect(stock.locator("summary")).toHaveText("Tồn màng");
-      await expect(stock.locator(".quote-film-stock__heading")).toHaveText(
-        "~300mm",
+    const cockpit = director.getByTestId("quote-spec-cockpit");
+    const hint = cockpit.getByTestId("quote-offcut-hint");
+    await expect(cockpit).toBeVisible();
+    await expect(director.getByTestId("quote-film-stock")).toHaveCount(0);
+    if (quote.strictSize) {
+      await expect(hint).toHaveCount(0);
+      await expect(cockpit).toContainText(
+        `Khách chỉ định cứng kích thước ${quote.productName}`,
       );
-      const rolls = stock.getByRole("listitem");
-      await expect(rolls).toHaveText([
-        "Cuộn dư PET cuộn dư đúng khổ 300mm 12mic 120m",
-        "Dư +25mm PET cuộn dư rộng hơn 325mm 12mic 120m",
-        "Dư -15mm PE cuộn dư hẹp 285mm 60mic 120m",
-        "Sẵn PET cuộn nguyên đúng khổ 300mm 12mic 120m",
-        "Chia PET cuộn nguyên rộng 620mm 12mic 120m",
-      ]);
-      await expect(rolls.first().locator("[title]")).toHaveCSS(
-        "text-overflow",
-        "ellipsis",
-      );
-      for (const roll of await rolls.all()) {
-        await expect(roll).toHaveCSS("white-space", "nowrap");
-        const box = await roll.boundingBox();
-        expect(box?.height ?? 0).toBeLessThanOrEqual(28);
-      }
-      await captureInto(director, "director-ranked-film-stock");
-    } else if (quote.kind === "uniform") {
-      await expect(stock.locator(".quote-film-stock__heading")).toHaveText(
-        "~620mm · 12mic",
-      );
-      await expect(stock.getByRole("listitem")).toHaveText([
-        "Sẵn PET cuộn nguyên rộng 620mm 120m",
-      ]);
+      await director.locator(".drawer-header__close").click();
     } else {
-      await expect(stock).toHaveCount(0);
+      await expect(hint).toHaveCount(1);
+      await expect(hint).toContainText("Có 3 cuộn dư quanh 300mm");
+      await captureInto(director, "director-quotation-offcut-hint");
+      await hint.getByRole("link", { name: "Xem kho →" }).click();
+      await expect(
+        director.getByTestId("inventory-tab-plain_film"),
+      ).toHaveAttribute("aria-selected", "true");
+      const chip = director.getByTestId("inventory-offcut-filter");
+      await expect(chip).toContainText("~300mm · PET/PE");
+      const rows = director.getByTestId(/^inventory-row-/);
+      await expect(rows).toHaveCount(3);
+      for (const [index, id] of rolls.slice(0, 3).entries()) {
+        await expect(rows.nth(index)).toHaveAttribute(
+          "data-testid",
+          `inventory-row-${id}`,
+        );
+      }
+      await captureInto(director, "director-inventory-offcut-filter");
+      await chip.click();
+      await expect(chip).toHaveCount(0);
+      await expect(
+        director.getByTestId("inventory-offcuts-only"),
+      ).not.toBeChecked();
+      await expect(rows).toHaveCount(6);
     }
-    await director.locator(".drawer-header__close").click();
   }
 });

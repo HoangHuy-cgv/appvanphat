@@ -16,9 +16,9 @@ type QuotationData =
       allowed: true;
       actions: string[];
       quotations: QuotationView[];
+      offcutHints: QuotationsScreenBody["offcutHints"];
       customers: OptionCustomer[];
       products: OptionProduct[];
-      filmStock: QuotationsScreenBody["filmStock"];
     };
 
 export async function quotationLoader({
@@ -35,8 +35,8 @@ export async function quotationLoader({
     allowed: true,
     actions: me.actions,
     quotations: screenBody.quotations,
+    offcutHints: screenBody.offcutHints,
     customers: screenBody.customers,
     products: screenBody.products,
-    filmStock: screenBody.filmStock,
   };
 }

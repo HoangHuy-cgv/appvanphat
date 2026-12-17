@@ -310,6 +310,45 @@ describe("stock balance", () => {
     expect(searched.map((row) => row.name)).toEqual(["B film"]);
   });
 
+  it("exposes film width/thickness and filters plain_film by multi-token queries", async () => {
+    db.exec(
+      "insert into material (id, code, name, name_key, material_group, material_unit, width_mm, thickness_mic, is_offcut, status, created_at, updated_at) values " +
+        "('f-pet-300', 'NVL-F1', 'Màng PET trong', 'mang pet trong', 'film', 'meter', 300, 12, 1, 'active', 1, 1), " +
+        "('f-pe-285', 'NVL-F2', 'Màng PE sữa', 'mang pe sua', 'film', 'meter', 285, 60, 1, 'active', 1, 1), " +
+        "('f-pet-620', 'NVL-F3', 'Màng PET nguyên', 'mang pet nguyen', 'film', 'meter', 620, 12, 0, 'active', 1, 1)",
+    );
+    ledger({ materialId: "f-pet-300", unit: "meter", micros: 120_000_000 });
+    ledger({ materialId: "f-pe-285", unit: "meter", micros: 80_000_000 });
+    ledger({ materialId: "f-pet-620", unit: "meter", micros: 500_000_000 });
+
+    const allFilm = await balance("?group=plain_film");
+    expect(allFilm).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "f-pet-300",
+          widthMm: 300,
+          thicknessMic: 12,
+          isOffcut: true,
+        }),
+        expect.objectContaining({
+          id: "f-pe-285",
+          widthMm: 285,
+          thicknessMic: 60,
+          isOffcut: true,
+        }),
+      ]),
+    );
+    expect(
+      (await balance("?group=plain_film&search=PET%20300")).map((r) => r.id),
+    ).toEqual(["f-pet-300"]);
+    expect(
+      (await balance("?group=plain_film&search=PE%20285")).map((r) => r.id),
+    ).toEqual(["f-pe-285"]);
+    expect(
+      (await balance("?group=plain_film&search=12mic")).map((r) => r.id),
+    ).toEqual(["f-pet-620", "f-pet-300"]);
+  });
+
   it("keeps the two warehouses independent and computes a running balance per warehouse", async () => {
     material("m-1", "Mang PET", "meter");
     ledger({ materialId: "m-1", unit: "meter", micros: 10_000_000, at: T });

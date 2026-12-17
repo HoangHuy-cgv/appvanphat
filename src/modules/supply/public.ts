@@ -41,6 +41,7 @@ export {
   type SupplyErrorCode,
 } from "./model/supply.ts";
 export {
+  matchQuotationOffcuts,
   rankFilmStockForWidth,
   type FilmStockCandidate,
   type FilmStockPriority,

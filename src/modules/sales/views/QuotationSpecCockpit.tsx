@@ -1,4 +1,4 @@
-import { Form } from "react-router";
+import { Form, Link } from "react-router";
 
 import {
   InlineField,
@@ -11,15 +11,10 @@ import {
 import { lineGoodsFromMicros, withVat } from "../model/order.ts";
 import { labelFor } from "../../../labels/index.ts";
 import {
-  type AvailableFilmStock,
-  rankFilmStockForWidth,
-} from "../../supply/public.ts";
-import {
-  quotationFilmWidthMm,
-  stockSteeringLines,
   type QuotationLineView,
   type QuotationView,
 } from "../model/quotation.ts";
+import type { QuotationOffcutHints } from "./types.ts";
 import { MediaThumb } from "./MediaThumb.tsx";
 import { formatAmount } from "./frame.ts";
 import { GROUP_LABEL, PRINT_TYPE_LABEL } from "./labels.ts";
@@ -30,11 +25,6 @@ import {
   isCustomQuoteGroup,
   quoteQtyLabel,
 } from "./quotation-frame.ts";
-
-import {
-  formatQuotationFilmMatch,
-  summarizeQuotationFilmThickness,
-} from "./quotation-film-stock.ts";
 
 export type PriceInputRow = { unitPrice: string; moq: string };
 
@@ -61,26 +51,13 @@ function quotedLineAmount(line: QuotationLineView): number {
 
 export function QuotationSpecCockpit({
   quote,
+  offcutHints,
   hideLines = false,
-  filmStock,
 }: {
   quote: QuotationView;
+  offcutHints: QuotationOffcutHints;
   hideLines?: boolean;
-  filmStock: AvailableFilmStock[];
 }) {
-  const filmMatches = stockSteeringLines(quote)
-    .map((line) => {
-      const width = quotationFilmWidthMm(quote.productGroup, line.spec);
-      const films = rankFilmStockForWidth(filmStock, width, "quotation").filter(
-        (
-          film,
-        ): film is typeof film &
-          Parameters<typeof formatQuotationFilmMatch>[0] =>
-          film.priority !== "other" && film.widthMm !== null,
-      );
-      return { line, width, films };
-    })
-    .filter(({ films }) => films.length > 0);
   const leadLine = quote.lines[0];
   const leadSpec = leadLine?.spec ?? {};
   const isRoll = quote.productGroup === "laminated_roll";
@@ -119,78 +96,6 @@ export function QuotationSpecCockpit({
             .map((line) => line.productName)
             .join(", ")}
         </p>
-      ) : null}
-      {filmMatches.length > 0 ? (
-        <details
-          className="quote-film-stock"
-          open
-          data-testid="quote-film-stock"
-        >
-          <summary>Tồn màng</summary>
-          {filmMatches.map(({ line, width, films }) => {
-            const { sharedThickness, showRowThickness } =
-              summarizeQuotationFilmThickness(films);
-            return (
-              <div key={line.id} data-testid="quote-film-line">
-                <strong className="quote-film-stock__heading">
-                  {quote.lines.length > 1 ? (
-                    <span
-                      className="quote-film-stock__name"
-                      title={line.productName}
-                    >
-                      {line.productName}
-                    </span>
-                  ) : null}
-                  <span>
-                    {quote.lines.length > 1 ? "· " : ""}~
-                    {formatQuantityNumber(width)}mm
-                    {sharedThickness ? ` · ${sharedThickness}` : ""}
-                  </span>
-                </strong>
-                <ul
-                  role="list"
-                  className={
-                    showRowThickness
-                      ? "quote-film-stock__list--thickness"
-                      : undefined
-                  }
-                >
-                  {films.map((film) => {
-                    const {
-                      badge,
-                      width: rollWidth,
-                      thickness,
-                      quantity,
-                    } = formatQuotationFilmMatch(film, width);
-                    return (
-                      <li
-                        key={film.id + film.unit}
-                        className="quote-film-stock__row"
-                      >
-                        <span className="quote-film-stock__badge">{badge}</span>{" "}
-                        <span
-                          className="quote-film-stock__name"
-                          title={film.name}
-                        >
-                          {film.name}
-                        </span>{" "}
-                        <span className="num">{rollWidth}</span>{" "}
-                        {showRowThickness ? (
-                          <>
-                            <span className="num quote-film-stock__thickness">
-                              {thickness ?? "—"}
-                            </span>{" "}
-                          </>
-                        ) : null}
-                        <span className="num">{quantity}</span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            );
-          })}
-        </details>
       ) : null}
       <div className="quote-cockpit__row">
         <span className="quote-cockpit__label">
@@ -233,6 +138,27 @@ export function QuotationSpecCockpit({
           {formatQuoteSizeSummary(leadSpec, quote.productGroup)}
         </span>
       </div>
+      {quote.lines.map((line) => {
+        const hint = offcutHints[line.id];
+        if (!hint) return null;
+        const query = new URLSearchParams({
+          group: "plain_film",
+          offcut: "1",
+          targetWidth: String(hint.targetWidth),
+        });
+        if (hint.materials.length > 0)
+          query.set("materials", hint.materials.join(","));
+        return (
+          <p key={line.id} data-testid="quote-offcut-hint">
+            {quote.lines.length > 1 ? `${line.productName} · ` : ""}
+            Có {formatNumber(hint.count)} cuộn dư quanh{" "}
+            {formatQuantityNumber(hint.targetWidth)}mm{" "}
+            <Link className="sales-inline-link" to={`/inventory?${query}`}>
+              Xem kho →
+            </Link>
+          </p>
+        );
+      })}
       <div className="quote-cockpit__row">
         <span className="quote-cockpit__label">In ấn:</span>
         <span className="quote-cockpit__value">{printDetail}</span>

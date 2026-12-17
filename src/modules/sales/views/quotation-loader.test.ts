@@ -32,7 +32,7 @@ afterEach(() => {
 describe("quotationLoader", () => {
   it("fires the single quotations screen request in parallel with me", async () => {
     const screen = {
-      filmStock: [],
+      offcutHints: {},
       quotations: [{ id: "quote-1" }],
       customers: [{ id: "customer-1" }],
       products: [{ id: "product-1" }],
@@ -62,8 +62,8 @@ describe("quotationLoader", () => {
     expect(result).toEqual({
       allowed: true,
       actions: [],
+      offcutHints: {},
       quotations: screen.quotations,
-      filmStock: screen.filmStock,
       customers: screen.customers,
       products: screen.products,
     });
@@ -105,6 +105,7 @@ describe("quotationLoader", () => {
         return json({ ...me, screens: ["sales"] });
       }
       return json({
+        offcutHints: {},
         quotations: [],
         customers: [],
         products: [],

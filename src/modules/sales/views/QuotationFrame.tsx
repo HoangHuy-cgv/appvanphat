@@ -67,14 +67,14 @@ type QuoteDrawer =
 
 export function QuotationFrame({
   quotations,
-  filmStock,
+  offcutHints,
   customers,
   products,
   actionData,
   actions,
 }: {
   quotations: QuotationView[];
-  filmStock: import("../../supply/public.ts").AvailableFilmStock[];
+  offcutHints: import("./types.ts").QuotationOffcutHints;
   customers: OptionCustomer[];
   products: OptionProduct[];
   actionData: SalesActionData | undefined;
@@ -637,12 +637,7 @@ export function QuotationFrame({
                 <>
                   <QuotationSpecCockpit
                     quote={activeQuote}
-                    filmStock={
-                      allowPriceOrReject &&
-                      activeQuote.effectiveState === "pending_price"
-                        ? filmStock
-                        : []
-                    }
+                    offcutHints={offcutHints}
                     hideLines={
                       activeQuote.effectiveState === "pending_price" &&
                       allowPriceOrReject
