@@ -20,7 +20,7 @@ rules they can; this file holds the judgment they cannot and points to the rest.
 | :---------------------------------------------------------------------------------------------------------------- | :--------------------------------------------- |
 | Business rules only from `docs/business/`; never invent a rule in code                                            | PR review; `gen-labels.mjs --check`            |
 | Behavior change updates its owner doc; `src/\|api/\|app/` move should touch `docs/business/` or `docs/BACKLOG.md` | PR review; non-blocking doc-drift notice       |
-| Never weaken an assertion or skip a check                                                                         | PR review                                      |
+| Never weaken an assertion or skip a check                                                                         | PR review; ESLint `local/no-test-skip`         |
 | `.cloudflare/state` never wiped; `.cloudflare/state-e2e` disposable                                               | `control-v3.mjs`                               |
 | No `.log`/images/PDF/binary in `docs/proof/` (only `.md`/`.txt`)                                                  | `check-proof-logs.mjs`                         |
 | TLA+ models live in `specs/tla/`; hash bump needs green TLC transcript cited in PR                                | `check-tla-freshness.mjs`                      |
