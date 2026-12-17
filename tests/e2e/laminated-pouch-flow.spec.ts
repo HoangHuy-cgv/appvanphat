@@ -256,7 +256,9 @@ test("a quoted offset pouch reserves film and becomes ready for lamination", asy
   await page.screenshot({
     path: testInfo.outputPath("inventory-linked-slit-reloaded.png"),
   });
-  await page.getByRole("checkbox", { name: "Cuộn dư" }).check();
+  const offcutFilter = page.getByRole("checkbox", { name: "Cuộn dư" });
+  await offcutFilter.click();
+  await expect(offcutFilter).toBeChecked();
   await expect(offcutRow).toBeVisible();
   await expect(sourceRow).toHaveCount(0);
   await expect(targetRow).toHaveCount(0);
