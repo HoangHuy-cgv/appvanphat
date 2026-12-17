@@ -92,7 +92,7 @@ export function FilmSlitDrawer({
       return;
     }
     if (!Number.isInteger(cutCountNum) || cutCountNum <= 0) {
-      setErrorMsg("Số cuộn cắt phải là số nguyên dương.");
+      setErrorMsg("Số cuộn phải là số nguyên dương.");
       return;
     }
     if (sourceWidth !== null && targetWidthNum * cutCountNum > sourceWidth) {
@@ -146,21 +146,21 @@ export function FilmSlitDrawer({
       <form className="drawer-form" onSubmit={handleSubmit}>
         <div className="drawer-body">
           {candidates === null && !loadError ? (
-            <p role="status">Đang tải cuộn màng nguồn…</p>
+            <p role="status">Đang tải cuộn nguồn…</p>
           ) : null}
           {candidates?.length === 0 ? (
             <p className="strip strip--warning" role="status">
-              Không có cuộn màng trơn tồn kho hợp lệ tại kho Vạn Phát.
+              Kho Vạn Phát hết cuộn nguồn phù hợp.
             </p>
           ) : null}
 
           {order ? (
             <p>
-              Lệnh sản xuất <strong>{order.code}</strong>
+              Lệnh <strong>{order.code}</strong>
             </p>
           ) : orders.length > 0 ? (
             <label className="inline-row">
-              <span className="inline-row__label">Lệnh sản xuất</span>
+              <span className="inline-row__label">Lệnh SX</span>
               <InlineField>
                 <select
                   className="inline-field__input"
@@ -203,14 +203,14 @@ export function FilmSlitDrawer({
           </label>
 
           <label className="inline-row">
-            <span className="inline-row__label">Chiều dài xả (m)</span>
+            <span className="inline-row__label">Dài xả (m)</span>
             <InlineField>
               <input
                 type="number"
                 min="0.01"
                 step="any"
                 className="inline-field__input"
-                aria-label="Chiều dài xả (m)"
+                aria-label="Dài xả (m)"
                 data-testid="slit-length-input"
                 value={lengthMeters}
                 onChange={(e) => setLengthMeters(e.target.value)}
@@ -239,14 +239,14 @@ export function FilmSlitDrawer({
           </label>
 
           <label className="inline-row">
-            <span className="inline-row__label">Số cuộn cắt</span>
+            <span className="inline-row__label">Số cuộn</span>
             <InlineField>
               <input
                 type="number"
                 min="1"
                 step="1"
                 className="inline-field__input"
-                aria-label="Số cuộn cắt"
+                aria-label="Số cuộn"
                 data-testid="slit-cut-count-input"
                 value={cutCount}
                 onChange={(e) =>
@@ -259,7 +259,7 @@ export function FilmSlitDrawer({
 
           {rem > 0 ? (
             <label className="inline-row">
-              <span className="inline-row__label">Khổ phế biên (mm)</span>
+              <span className="inline-row__label">Biên (mm)</span>
               <InlineField>
                 <input
                   className="inline-field__input"
@@ -275,7 +275,7 @@ export function FilmSlitDrawer({
           ) : null}
 
           <label className="inline-row">
-            <span className="inline-row__label">Phế biên cân được (kg)</span>
+            <span className="inline-row__label">Biên (kg)</span>
             <InlineField>
               <input
                 className="inline-field__input"
@@ -290,9 +290,7 @@ export function FilmSlitDrawer({
 
           {offcutWidth > 0 ? (
             <label className="inline-row" data-testid="slit-keep-offcut-row">
-              <span className="inline-row__label">
-                Giữ cuộn dư ({offcutWidth}mm)
-              </span>
+              <span className="inline-row__label">Dư {offcutWidth}mm</span>
               <input
                 type="checkbox"
                 data-testid="slit-keep-offcut-checkbox"
@@ -310,7 +308,7 @@ export function FilmSlitDrawer({
                 className="inline-field__input"
                 aria-label="Ghi chú"
                 data-testid="slit-note-input"
-                placeholder="Ghi chú chia cuộn..."
+                placeholder="Ghi chú..."
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
               />

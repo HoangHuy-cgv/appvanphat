@@ -42,7 +42,7 @@ ALLOW_LOCAL_E2E=1 pnpm test:e2e production-board.spec.ts --project=chromium --re
 ALLOW_LOCAL_E2E=1 pnpm test:e2e laminated-pouch-flow.spec.ts --project=chromium --retries=0
 ```
 
-From a pouch work order, open `Chuẩn bị màng → Chia cuộn`. Confirm the linked order and prefilled 450 mm width. Split 25 m with two cuts, 20 mm of trim, and 1.25 kg recorded scrap. Keep the 180 mm remnant. Confirm prep readiness when the cut film is sufficient. Reload Inventory and verify the balances and the linked order and trim on the stock card. Retain the linked drawer, balances, and stock-card PNGs.
+From a pouch work order, open `Chuẩn bị màng → Chia cuộn`. Confirm the `Lệnh` heading, the prefilled 450 mm width, and eight single-line row labels. Split 25 m with two cuts, 20 mm of trim, and 1.25 kg recorded scrap. Keep the 180 mm remnant. Confirm prep readiness when the cut film is sufficient. Reload Inventory and verify the balances and the compact stock-card note (order code, `Biên 20mm`, and `1,25kg`). Retain the linked drawer, balances, and stock-card PNGs.
 
 ## Gotchas
 

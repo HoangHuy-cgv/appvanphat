@@ -2,7 +2,11 @@ import {
   listMaterials,
   findOrCreateSlitFilmMaterial,
 } from "../../catalog/public.ts";
-import { allocateCode, type Env } from "../../platform/public.ts";
+import {
+  allocateCode,
+  formatQuantityNumber,
+  type Env,
+} from "../../platform/public.ts";
 import {
   availableStockMicros,
   parseMicros,
@@ -162,19 +166,11 @@ export async function slitFilmRoll(
     const trimWidthMm =
       source.widthMm === null ? null : source.widthMm - totalUsedWidthMm;
     const trim = [
-      trimWidthMm !== null && trimWidthMm > 0 ? `${trimWidthMm} mm` : null,
-      trimScrapKg === null ? null : `${trimScrapKg} kg`,
-    ]
-      .filter(Boolean)
-      .join(", ");
+      trimWidthMm !== null && trimWidthMm > 0 ? `Biên ${trimWidthMm}mm` : null,
+      trimScrapKg === null ? null : `${formatQuantityNumber(trimScrapKg)}kg`,
+    ];
     const note =
-      [
-        workOrderCode ? `Lệnh sản xuất ${workOrderCode}` : null,
-        trim ? `Phế biên: ${trim}` : null,
-        userNote,
-      ]
-        .filter(Boolean)
-        .join(" · ") || null;
+      [workOrderCode, ...trim, userNote].filter(Boolean).join(" · ") || null;
 
     const availableMicros = await availableStockMicros(
       env,

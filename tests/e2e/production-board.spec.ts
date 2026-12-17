@@ -1627,9 +1627,9 @@ test("offset pouch preparation tracks unlock the two readiness badges independen
   await expect(page.getByTestId("production-slit-open")).toBeVisible();
   await page.getByTestId("production-slit-open").click();
   const slitting = page.getByRole("dialog", { name: "Chia cuộn" });
-  await expect(slitting.getByLabel("Lệnh sản xuất")).toHaveValue("");
-  await slitting.getByLabel("Lệnh sản xuất").selectOption(order.id);
-  await expect(slitting.getByLabel("Lệnh sản xuất")).toHaveValue(order.id);
+  await expect(slitting.getByLabel("Lệnh SX")).toHaveValue("");
+  await slitting.getByLabel("Lệnh SX").selectOption(order.id);
+  await expect(slitting.getByLabel("Lệnh SX")).toHaveValue(order.id);
   await slitting.getByRole("button", { name: "Đóng", exact: true }).click();
 
   await openCard(page, order.id);

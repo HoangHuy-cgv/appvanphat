@@ -192,7 +192,7 @@ test("a quoted offset pouch reserves film and becomes ready for lamination", asy
   await slitTrack.getByTestId("material-prep-slit-open").click();
   await expect(page).toHaveURL(/\/production$/);
   const drawer = page.getByRole("dialog", { name: "Chia cuộn" });
-  await expect(drawer).toContainText(workOrder.code);
+  await expect(drawer).toContainText(`Lệnh ${workOrder.code}`);
   const slitSource = drawer.getByTestId("slit-source-select");
   await slitSource.selectOption(material.id);
   // Work-order approval has already issued the 10 m reserved by the BOM.
@@ -202,10 +202,33 @@ test("a quoted offset pouch reserves film and becomes ready for lamination", asy
     "450",
   );
   await drawer.getByTestId("slit-cut-count-input").fill("2");
-  await drawer.getByLabel("Khổ phế biên (mm)").fill("20");
-  await drawer.getByLabel("Phế biên cân được (kg)").fill("1.25");
+  await drawer.getByLabel("Biên (mm)").fill("20");
+  await drawer.getByLabel("Biên (kg)").fill("1.25");
   await expect(drawer.getByTestId("slit-keep-offcut-checkbox")).toBeChecked();
-  await page.screenshot({
+  const labels = drawer.locator(".inline-row__label");
+  await expect(labels).toHaveText([
+    "Cuộn nguồn",
+    "Dài xả (m)",
+    "Khổ cắt (mm)",
+    "Số cuộn",
+    "Biên (mm)",
+    "Biên (kg)",
+    "Dư 180mm",
+    "Ghi chú",
+  ]);
+  const labelsThatDoNotFit = await labels.evaluateAll((elements) =>
+    elements.flatMap((label) => {
+      const range = label.ownerDocument.createRange();
+      range.selectNodeContents(label);
+      const lines = range.getClientRects();
+      return lines.length === 1 &&
+        lines[0].width <= label.getBoundingClientRect().width
+        ? []
+        : [label.textContent];
+    }),
+  );
+  expect(labelsThatDoNotFit).toEqual([]);
+  await drawer.screenshot({
     path: testInfo.outputPath("production-linked-slit.png"),
   });
   const [split] = await Promise.all([
@@ -267,7 +290,7 @@ test("a quoted offset pouch reserves film and becomes ready for lamination", asy
     .getByTestId("inventory-card-row")
     .filter({ hasText: slit.code });
   await expect(offcutMovement).toContainText(workOrder.code);
-  await expect(offcutMovement).toContainText("Phế biên: 20 mm, 1.25 kg");
+  await expect(offcutMovement).toContainText("Biên 20mm · 1,25kg");
   await page.screenshot({
     path: testInfo.outputPath("inventory-linked-slit-ledger.png"),
   });

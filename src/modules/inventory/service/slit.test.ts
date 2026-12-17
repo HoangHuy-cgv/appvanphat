@@ -17,7 +17,8 @@ vi.mock("../../access/public.ts", async () => {
   return { ...actual, resolveEmployeeSession: async () => holders.session };
 });
 
-import { slitFilmRoll } from "./slit.ts";
+import { slitFilmRoll, slitSources } from "./slit.ts";
+import { stockCard } from "./stock-card.ts";
 
 const NOW = new Date("2026-09-15T03:00:00.000Z");
 const SOURCE_FILM = "film-1000";
@@ -72,6 +73,46 @@ describe("slitFilmRoll", () => {
       insert into stock_ledger_entry (id, move, material_id, product_id, warehouse, unit, quantity_micros, reference_type, reference_id, created_by, created_at)
       values ('init-1', 'receipt', '${SOURCE_FILM}', null, 'van_phat', 'meter', 2000000000, 'receipt', 'pn-1', 'director', 1);
     `);
+  });
+
+  it("lists only stocked, active film from the Vạn Phát warehouse", async () => {
+    signIn("warehouse");
+    db.exec(`
+      insert into material (id, code, name, name_key, full_name, material_group, material_unit, width_mm, status, created_at, updated_at)
+      values
+        ('empty-film', 'NVL-00102', 'Empty film', 'empty film', 'Empty film', 'film', 'meter', 900, 'active', 1, 1),
+        ('inactive-film', 'NVL-00103', 'Inactive film', 'inactive film', 'Inactive film', 'film', 'meter', 800, 'inactive', 1, 1);
+      insert into stock_ledger_entry (id, move, material_id, warehouse, unit, quantity_micros, reference_type, reference_id, created_by, created_at)
+      values
+        ('inactive-stock', 'receipt', 'inactive-film', 'van_phat', 'meter', 5000000, 'receipt', 'pn-1', 'director', 1),
+        ('chemical-stock', 'receipt', 'chemical-1', 'van_phat', 'kg', 5000000, 'receipt', 'pn-1', 'director', 1),
+        ('elsewhere-stock', 'receipt', 'empty-film', 'blowing_machine', 'meter', 5000000, 'receipt', 'pn-1', 'director', 1);
+    `);
+    const response = await slitSources(
+      env,
+      new Request("http://local/api/production/slit/sources"),
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      sources: [
+        {
+          id: SOURCE_FILM,
+          name: "Màng PET 12mic 1000mm",
+          widthMm: 1000,
+          closingQuantity: 2000,
+        },
+      ],
+    });
+  });
+
+  it("denies the film source list to sales", async () => {
+    signIn("sales");
+    const response = await slitSources(
+      env,
+      new Request("http://local/api/production/slit/sources"),
+    );
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ error: "no_permission" });
   });
 
   it("refuses unauthorized roles and allows workshop_manager / accountant / director", async () => {
@@ -259,14 +300,29 @@ describe("slitFilmRoll", () => {
     );
     expect(response.status).toBe(201);
     expect(resolveOrder).toHaveBeenCalledWith("order-1");
-    expect((await readSlitJson(response)).slit).toMatchObject({
+    const { slit } = await readSlitJson(response);
+    expect(slit).toMatchObject({
       workOrderId: "order-1",
       workOrderCode: "LSX-123",
       trimWidthMm: 20,
       trimScrapKg: 1.25,
     });
     expect(db.prepare("select note from stock_adjustment").get()).toEqual({
-      note: "Lệnh sản xuất LSX-123 · Phế biên: 20 mm, 1.25 kg",
+      note: "LSX-123 · Biên 20mm · 1,25kg",
+    });
+    const card = await stockCard(
+      env,
+      new Request(`http://local/api/inventory/card/${SOURCE_FILM}`),
+      SOURCE_FILM,
+    );
+    expect(card.status).toBe(200);
+    expect(await card.json()).toMatchObject({
+      rows: expect.arrayContaining([
+        expect.objectContaining({
+          referenceCode: slit.code,
+          note: "Lệnh sản xuất LSX-123 · Phế biên: 20 mm, 1.25 kg",
+        }),
+      ]),
     });
     expect(
       db
