@@ -98,6 +98,8 @@ export {
   assertStockCovers,
   guardedStockLedgerStatement,
   isLedgerGuardAbort,
+  readAvailableFilmStock,
+  type AvailableFilmStock,
   readStockAverageCosts,
   readStockLatestUnit,
   readStockLedgerRows,
@@ -111,3 +113,5 @@ export {
   type StockPeriodTotal,
   type StockReferenceType,
 } from "./service/stock.ts";
+
+export { purchaseOrder } from "./schema.ts";

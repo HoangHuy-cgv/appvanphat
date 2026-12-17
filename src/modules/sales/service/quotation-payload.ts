@@ -25,7 +25,7 @@ type ParsedQuoteLine = {
   productId: string | null;
   productName: string;
   quantityMicros: number;
-  specInput: ProductInput;
+  specInput: ProductInput & { strictSize: boolean };
 };
 
 export async function parseQuotePayload(
@@ -113,6 +113,10 @@ export async function parseQuotePayload(
       );
     }
     const line = jsonRecord(item) ?? {};
+    const strictSize = jsonRecord(line.spec)?.strictSize ?? line.strictSize;
+    if (strictSize !== undefined && typeof strictSize !== "boolean") {
+      throw new QuotationError("invalid_spec", "strictSize must be a boolean");
+    }
     const quantityMicros = parseQuoteQuantityMicros(
       line.quantity,
       productGroup,
@@ -166,6 +170,7 @@ export async function parseQuotePayload(
           name: existing.name,
           fullName: existing.fullName,
           ...existing.spec,
+          strictSize: strictSize ?? false,
           sellingPrice: null,
           silkPrintPrice: null,
           customerId: isCustomGroup ? customer.id : null,
@@ -232,7 +237,7 @@ export async function parseQuotePayload(
       productId: null,
       productName: specInput.name,
       quantityMicros,
-      specInput,
+      specInput: { ...specInput, strictSize: strictSize ?? false },
     });
   }
 

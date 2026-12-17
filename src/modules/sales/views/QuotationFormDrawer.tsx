@@ -180,6 +180,7 @@ export function QuotationFormDrawer({
     onDraft({
       ...draft,
       primaryName: "",
+      spec: { ...draft.spec, strictSize: false },
       lines: [...draft.lines, line],
     });
   }
@@ -618,6 +619,17 @@ export function QuotationFormDrawer({
           </div>
         </div>
 
+        <label>
+          <input
+            type="checkbox"
+            checked={spec.strictSize}
+            onChange={(event) =>
+              patchSpec({ strictSize: event.target.checked })
+            }
+          />
+          {" Khách chỉ định cứng kích thước"}
+        </label>
+
         {unpricedMatches.length > 0 ? (
           <div className="quote-existing-toggle">
             <button
@@ -707,6 +719,24 @@ export function QuotationFormDrawer({
                     <tr key={line.key} data-testid={`quote-line-item-${index}`}>
                       <td className="order-line__name">
                         <strong>{line.productName}</strong>
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={line.strictSize}
+                            onChange={(event) => {
+                              const strictSize = event.target.checked;
+                              onDraft({
+                                ...draft,
+                                lines: draft.lines.map((entry) =>
+                                  entry.key === line.key
+                                    ? { ...entry, strictSize }
+                                    : entry,
+                                ),
+                              });
+                            }}
+                          />
+                          {" Khách chỉ định cứng kích thước"}
+                        </label>
                       </td>
                       <td className="num">
                         {Number(line.quantity) > 0

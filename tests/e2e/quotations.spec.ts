@@ -912,3 +912,81 @@ test(
     await sales.context().close();
   },
 );
+
+test("width steering appears only for flexible gravure lines", async ({
+  browser,
+  request,
+}) => {
+  await resetFixture(request);
+  const director = await newPage(browser, DIRECTOR_PHONE);
+  const material = await api(director, "POST", "/api/catalog/materials", {
+    name: "PET kho tư vấn",
+    fullName: "PET kho tư vấn",
+    group: "film",
+    unit: "kg",
+    widthMm: 620,
+  });
+  expect(material.status).toBe(201);
+  expect(
+    (
+      await api(director, "POST", "/api/inventory/adjust", {
+        itemId: must(material.material).id,
+        warehouse: "van_phat",
+        actualQuantity: 12,
+        note: "Màng có sẵn",
+      })
+    ).status,
+  ).toBe(201);
+  const customer = await api(director, "POST", "/api/catalog/partners", {
+    name: "Khách tư vấn khổ",
+    fullName: "Khách tư vấn khổ",
+    roles: ["customer"],
+    customerPaymentMode: "postpaid",
+    salespersonId: await salesIdOf(director, SALES_PHONE),
+  });
+  expect(customer.status).toBe(201);
+  const sales = await newPage(browser, SALES_PHONE);
+  const quotes = [];
+  for (const [printType, strictSize] of [
+    ["rotogravure", false],
+    ["rotogravure", true],
+    ["offset", false],
+  ] as const) {
+    const result = await api(sales, "POST", "/api/sales/quotations", {
+      customerId: must(customer.partner).id,
+      brand: "An Nhiên",
+      productGroup: "laminated_pouch",
+      printType,
+      hasCylinder: true,
+      lines: [
+        {
+          productName: `Túi An Nhiên ${printType} ${strictSize}`,
+          strictSize,
+          quantity: 1000,
+          materialSpec: "PET / PE",
+          pouchStyle: "three_side_seal",
+          sealType: "none",
+          closure: "open",
+          lengthMm: 200,
+          widthMm: 150,
+          thicknessMic: 80,
+        },
+      ],
+    });
+    expect(result.status).toBe(201);
+    quotes.push({
+      code: must(result.quotation).code,
+      show: printType === "rotogravure" && !strictSize,
+    });
+  }
+  await director.goto("/quotations");
+  for (const quote of quotes) {
+    await director.getByTestId(`quote-row-${quote.code}`).click();
+    await expect(director.getByTestId("quote-spec-cockpit")).toBeVisible();
+    const stock = director.getByTestId("quote-film-stock");
+    if (quote.show)
+      await expect(stock).toContainText("PET kho tư vấn · 620 mm · 12 kg");
+    else await expect(stock).toHaveCount(0);
+    await director.locator(".drawer-header__close").click();
+  }
+});

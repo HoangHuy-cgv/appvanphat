@@ -292,6 +292,9 @@ function seedAllOwnedRows(): void {
   );
   seedDeliveryGraph();
   seedProductionRows();
+  db.exec(
+    "insert into pouch_material_prep (sales_order_line_id, track, status) values ('order-line-1', 'printedFilm', 'ordered')",
+  );
   seedSupplierLedger();
   seedCashDocuments();
   seedInventoryDocuments();
@@ -425,13 +428,13 @@ describe("the dev seed fixture reset", () => {
     const preserved = [...PRESERVED_TABLES].sort();
     const preservedNames = new Set<string>(preserved);
 
-    expect(owned).toHaveLength(37);
+    expect(owned).toHaveLength(38);
     expect(preserved).toHaveLength(10);
-    expect(new Set(owned).size).toBe(37);
+    expect(new Set(owned).size).toBe(38);
     expect(new Set(preserved).size).toBe(10);
     expect(owned.filter((table) => preservedNames.has(table))).toEqual([]);
-    expect(new Set([...owned, ...preserved]).size).toBe(47);
+    expect(new Set([...owned, ...preserved]).size).toBe(48);
     expect(tables).toEqual([...owned, ...preserved].sort());
-    expect(tables).toHaveLength(47);
+    expect(tables).toHaveLength(48);
   });
 });

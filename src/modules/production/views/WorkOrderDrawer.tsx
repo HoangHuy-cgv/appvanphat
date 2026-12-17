@@ -10,6 +10,8 @@ import {
   SmartDate,
   type PillTone,
 } from "../../platform/public.ts";
+import type { PrepEntry, PrepTrack } from "../model/material-prep.ts";
+import { MaterialPrepSheet } from "./MaterialPrepSheet.tsx";
 import { formatQuantity } from "./format.ts";
 import type {
   MaterialOption,
@@ -41,6 +43,7 @@ export function WorkOrderDrawer({
   onClose,
   onApprove,
   onSaveMaterials,
+  onSaveMaterialPrep,
   onSaveLaminateTarget,
   onCorrectOutput,
   onIssue,
@@ -58,6 +61,7 @@ export function WorkOrderDrawer({
   rights: ProductionRights;
   onClose: () => void;
   onApprove: () => void;
+  onSaveMaterialPrep: (track: PrepTrack, entry: PrepEntry) => void;
   onSaveMaterials: (lines: { materialId: string; quantity: number }[]) => void;
   onSaveLaminateTarget: (target: number | null) => void;
   onCorrectOutput: (stage: string, quantity: number) => void;
@@ -184,6 +188,15 @@ export function WorkOrderDrawer({
             ) : null}
           </div>
 
+          {order.materialPrep ? (
+            <MaterialPrepSheet
+              key={order.id}
+              prep={order.materialPrep}
+              canEdit={rights.create && order.state !== "cancel"}
+              pending={pending}
+              onSave={onSaveMaterialPrep}
+            />
+          ) : null}
           <div className="production-group">
             <div className="table-scroll">
               <table

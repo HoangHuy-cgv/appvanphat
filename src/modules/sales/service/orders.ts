@@ -565,7 +565,7 @@ async function persistOrder(env: Env, input: CreateInput): Promise<string> {
       unitPrice: line.unitPrice,
       deliveryDate: line.deliveryDate,
       designFileKey: line.designFileKey,
-      specJson: JSON.stringify(line.product.spec),
+      specJson: JSON.stringify({ ...line.product.spec, strictSize: false }),
     })),
   });
   return created.id;

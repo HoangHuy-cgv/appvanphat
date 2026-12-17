@@ -259,3 +259,11 @@ export type QuotationView = {
   updatedAt: string;
   lines: QuotationLineView[];
 };
+
+export function stockSteeringLines(
+  quote: Pick<QuotationView, "printType" | "lines">,
+) {
+  return quote.printType === "rotogravure"
+    ? quote.lines.filter((line) => line.spec.strictSize !== true)
+    : [];
+}

@@ -921,6 +921,17 @@ export default function ProductionPage() {
                   }),
                 )
               }
+              onSaveMaterialPrep={(track, entry) =>
+                void run(() =>
+                  apiFetch(
+                    `/api/production/orders/${selected.id}/material-prep/${track}`,
+                    {
+                      method: "PATCH",
+                      json: entry,
+                    },
+                  ),
+                )
+              }
               onSaveMaterials={(lines) =>
                 void run(() =>
                   apiFetch(`/api/production/orders/${selected.id}`, {

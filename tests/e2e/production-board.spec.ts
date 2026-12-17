@@ -1522,3 +1522,90 @@ test("a roll order suggests its laminate target, lets the user edit it, and runs
 
   await page.context().close();
 });
+
+test("offset pouch preparation tracks unlock the two readiness badges independently", async ({
+  page,
+  request,
+}) => {
+  await resetFixture(request);
+  const stamp = Date.now();
+  await newPage(page, DIRECTOR);
+  const { filmId } = await supplierWithFilm(page, stamp, 100);
+  const customer = await api(page, "POST", "/api/catalog/partners", {
+    name: `Khách túi offset ${stamp}`,
+    fullName: `Khách túi offset ${stamp}`,
+    roles: ["customer"],
+    customerPaymentMode: "postpaid",
+  });
+  expect(customer.status).toBe(201);
+  const customerId = (customer.partner as { id: string }).id;
+  const name = `Túi offset ${stamp}`;
+  const product = await api(page, "POST", "/api/catalog/products", {
+    name,
+    fullName: name,
+    productGroup: "laminated_pouch",
+    printType: "offset",
+    pouchStyle: "three_side_seal",
+    sealType: "none",
+    closure: "open",
+    lengthMm: 240,
+    widthMm: 160,
+    thicknessMic: 80,
+    sellingPrice: 5000,
+    customerId,
+  });
+  expect(product.status).toBe(201);
+  const productId = (product.product as { id: string }).id;
+  expect(
+    (
+      await api(page, "POST", `/api/catalog/products/${productId}/bom`, {
+        lines: [{ materialId: filmId, quantity: "0.01" }],
+      })
+    ).status,
+  ).toBe(200);
+  const sale = await approvedSalesOrder(page, {
+    customerId,
+    productId,
+    quantity: 1000,
+    stamp,
+  });
+  const order = await newWorkOrder(page, sale.lineId);
+  await page.goto("/production");
+  await openCard(page, order.id);
+  const prep = page.getByTestId("material-prep");
+  const bodyReady = prep.getByText("Đủ ghép thân");
+  const cuttingReady = prep.getByText("Đủ cắt túi");
+  await expect(bodyReady).toHaveCount(0);
+  await expect(cuttingReady).toHaveCount(0);
+
+  for (const track of ["printedFilm", "plainFilmSlitting", "bottomFilm"]) {
+    const form = page.getByTestId(`material-prep-${track}`);
+    if (track === "printedFilm") {
+      await form.getByLabel("Khổ in (mm)").fill("620");
+      await form.getByLabel("Ghi chú").fill("Mặt trước và sau");
+    }
+    await form.getByLabel("Trạng thái").selectOption("ready");
+    const [saved] = await Promise.all([
+      page.waitForResponse(
+        (res) =>
+          res.url().endsWith(`/material-prep/${track}`) &&
+          res.request().method() === "PATCH",
+      ),
+      form.getByRole("button", { name: "Lưu" }).click(),
+    ]);
+    expect(saved.status()).toBe(200);
+    if (track === "plainFilmSlitting") {
+      await expect(bodyReady).toBeVisible();
+      await expect(cuttingReady).toHaveCount(0);
+    }
+  }
+
+  await expect(cuttingReady).toBeVisible();
+  await closeDrawer(page);
+  await page.reload();
+  await openCard(page, order.id);
+  await expect(cuttingReady).toBeVisible();
+  await expect(
+    page.getByTestId("material-prep-printedFilm").getByLabel("Khổ in (mm)"),
+  ).toHaveValue("620");
+});

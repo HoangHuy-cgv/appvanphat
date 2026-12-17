@@ -31,6 +31,7 @@ import {
   getQuotation,
   listQuotations,
   priceQuotation,
+  quotationsScreen,
   rejectQuotation,
   updateQuotation,
 } from "./quotations.ts";
@@ -129,6 +130,68 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     thicknessMic: 80,
   });
 
+  it("returns positive, shared film stock only for flexible gravure pricing", async () => {
+    db.exec(`
+      insert into material (id, code, name, material_group, width_mm, created_at, updated_at) values
+        ('film', 'NVL-1', 'PET', 'film', 620, 1, 1),
+        ('empty', 'NVL-2', 'PE', 'film', null, 1, 1),
+        ('other', 'NVL-3', 'Other warehouse', 'film', 600, 1, 1);
+      insert into stock_ledger_entry (id, move, material_id, product_id, warehouse, unit, quantity_micros, reference_type, reference_id, created_by, created_at) values
+        ('a', 'adjustment', 'film', null, 'van_phat', 'kg', 5000000, 'adjustment', 'first', 'director', 1),
+        ('b', 'adjustment', 'film', null, 'van_phat', 'kg', -2000000, 'adjustment', 'second', 'director', 1),
+        ('c', 'adjustment', 'other', null, 'blowing_machine', 'kg', 8000000, 'adjustment', 'third', 'director', 1),
+        ('d', 'adjustment', 'film', 'product-ngcs-priced', 'van_phat', 'kg', 1000000, 'adjustment', 'fourth', 'director', 1);
+    `);
+    for (const [printType, strictSize] of [
+      ["offset", false],
+      ["rotogravure", true],
+      ["rotogravure", false],
+    ] as const) {
+      signIn("sales", SELLER);
+      const created = await read(
+        await createQuotation(
+          env,
+          req({
+            customerId: CUSTOMER_POSTPAID,
+            brand: "Bao Bi Xanh",
+            productGroup: "laminated_pouch",
+            printType,
+            hasCylinder: true,
+            lines: [
+              {
+                ...pouchSpec(`Bao Bi Xanh ${printType} ${strictSize}`),
+                strictSize,
+              },
+            ],
+          }),
+        ),
+      );
+      expect(created.status).toBe(201);
+      const request = new Request(
+        "http://local/api/sales/quotations/screen?period=all",
+      );
+      expect(
+        (await read(await quotationsScreen(env, request))).filmStock,
+      ).toEqual([]);
+      signIn("director");
+      expect(
+        (await read(await quotationsScreen(env, request))).filmStock,
+      ).toEqual(
+        printType === "rotogravure" && !strictSize
+          ? [
+              {
+                id: "film",
+                name: "PET",
+                widthMm: 620,
+                unit: "kg",
+                quantityMicros: 3_000_000,
+              },
+            ]
+          : [],
+      );
+    }
+  });
+
   it("runs multi-variant rotogravure Xin giá -> uniform QLSX pricing -> MOQ guard -> SP-NNNNN + draft DH conversion", async () => {
     signIn("sales", SELLER);
     const created = await read(
@@ -143,7 +206,7 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
           colorCount: 5,
           designFileKey: "design/ca-phe.png",
           lines: [
-            pouchSpec("Tui bun bo - Bao Bi Xanh", 240),
+            { ...pouchSpec("Tui bun bo - Bao Bi Xanh", 240), strictSize: true },
             pouchSpec("Tui hu tieu - Bao Bi Xanh", 240),
           ],
         }),
@@ -153,6 +216,8 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     const createdQuote = must(created.quotation, "quotation");
     const line0 = must(createdQuote.lines[0], "line0");
     const line1 = must(createdQuote.lines[1], "line1");
+    expect(line0.spec.strictSize).toBe(true);
+    expect(line1.spec.strictSize).toBe(false);
     expect(createdQuote.code).toMatch(/^BG-\d{4}-\d{3}$/);
     expect(createdQuote.state).toBe("pending_price");
     expect(createdQuote.lines.length).toBe(2);
@@ -276,6 +341,15 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     expect(order.lines.length).toBe(2);
     expect(order.lines[0]?.designFileKey).toBe("design/bun-bo.png");
     expect(order.lines[1]?.designFileKey).toBe("design/hu-tieu.png");
+
+    const readStrictSize = (lineId: string) =>
+      db
+        .prepare(
+          "select json_extract(spec_json, '$.strictSize') as strictSize from sales_order_line where id = ?",
+        )
+        .get(lineId);
+    expect(readStrictSize(order.lines[0]!.id)).toEqual({ strictSize: 1 });
+    expect(readStrictSize(order.lines[1]!.id)).toEqual({ strictSize: 0 });
 
     const secondConvert = await read(
       await convertQuotation(env, req({}), createdQuote.id),

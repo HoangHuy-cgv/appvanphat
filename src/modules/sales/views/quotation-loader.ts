@@ -18,6 +18,7 @@ type QuotationData =
       quotations: QuotationView[];
       customers: OptionCustomer[];
       products: OptionProduct[];
+      filmStock: QuotationsScreenBody["filmStock"];
     };
 
 export async function quotationLoader({
@@ -36,5 +37,6 @@ export async function quotationLoader({
     quotations: screenBody.quotations,
     customers: screenBody.customers,
     products: screenBody.products,
+    filmStock: screenBody.filmStock,
   };
 }

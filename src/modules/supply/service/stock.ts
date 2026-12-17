@@ -376,3 +376,23 @@ export async function readStockLatestUnit(
     .first<{ unit: StockUnit }>();
   return row === null ? null : row.unit;
 }
+
+export type AvailableFilmStock = {
+  id: string;
+  name: string;
+  widthMm: number | null;
+  unit: StockUnit;
+  quantityMicros: number;
+};
+
+export async function readAvailableFilmStock(
+  env: Env,
+): Promise<AvailableFilmStock[]> {
+  const result = await env.DB.prepare(
+    "select m.id, m.name, m.width_mm as widthMm, e.unit, sum(e.quantity_micros) as quantityMicros " +
+      "from stock_ledger_entry e join material m on m.id = e.material_id " +
+      "where e.warehouse = 'van_phat' and e.product_id is null and m.material_group = 'film' and m.status = 'active' " +
+      "group by m.id, e.unit having sum(e.quantity_micros) > 0 order by m.name, m.id, e.unit",
+  ).all<AvailableFilmStock>();
+  return result.results;
+}

@@ -9,7 +9,12 @@ import {
 } from "../../platform/public.ts";
 import { lineGoodsFromMicros, withVat } from "../model/order.ts";
 import { labelFor } from "../../../labels/index.ts";
-import type { QuotationLineView, QuotationView } from "../model/quotation.ts";
+import { type AvailableFilmStock, toQuantity } from "../../supply/public.ts";
+import {
+  stockSteeringLines,
+  type QuotationLineView,
+  type QuotationView,
+} from "../model/quotation.ts";
 import { MediaThumb } from "./MediaThumb.tsx";
 import { formatAmount } from "./frame.ts";
 import { GROUP_LABEL, PRINT_TYPE_LABEL } from "./labels.ts";
@@ -47,10 +52,13 @@ function quotedLineAmount(line: QuotationLineView): number {
 export function QuotationSpecCockpit({
   quote,
   hideLines = false,
+  filmStock,
 }: {
   quote: QuotationView;
   hideLines?: boolean;
+  filmStock: AvailableFilmStock[];
 }) {
+  const flexibleLines = stockSteeringLines(quote);
   const leadLine = quote.lines[0];
   const leadSpec = leadLine?.spec ?? {};
   const isRoll = quote.productGroup === "laminated_roll";
@@ -81,6 +89,40 @@ export function QuotationSpecCockpit({
 
   return (
     <div className="quote-cockpit" data-testid="quote-spec-cockpit">
+      {quote.lines.some((line) => line.spec.strictSize === true) ? (
+        <p>
+          Khách chỉ định cứng kích thước{" "}
+          {quote.lines
+            .filter((line) => line.spec.strictSize === true)
+            .map((line) => line.productName)
+            .join(", ")}
+        </p>
+      ) : null}
+      {flexibleLines.length > 0 && filmStock.length > 0 ? (
+        <details
+          className="quote-film-stock"
+          open
+          data-testid="quote-film-stock"
+        >
+          <summary>Ưu tiên khổ màng có sẵn</summary>
+          {flexibleLines.length !== quote.lines.length ? (
+            <p>
+              Áp dụng cho{" "}
+              {flexibleLines.map((line) => line.productName).join(", ")}
+            </p>
+          ) : null}
+          <ul>
+            {filmStock.map((film) => (
+              <li key={film.id + film.unit}>
+                {film.name}
+                {film.widthMm === null ? "" : ` · ${film.widthMm} mm`} ·{" "}
+                {formatNumber(toQuantity(film.quantityMicros))}{" "}
+                {labelFor("unit", film.unit)}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
       <div className="quote-cockpit__row">
         <span className="quote-cockpit__label">
           {labelFor("entity", "customer")}:

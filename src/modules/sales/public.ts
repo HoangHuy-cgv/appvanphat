@@ -87,3 +87,5 @@ export {
   settledTotals,
   toolRowsFor,
 } from "./views/sales-pdf-model.ts";
+
+export { salesOrderLine } from "./schema.ts";
