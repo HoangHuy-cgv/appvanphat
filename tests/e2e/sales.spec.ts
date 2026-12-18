@@ -785,6 +785,12 @@ test(
         const total = mobile.getByTestId("sales-money-total");
         await expect(productValue).toHaveCSS("text-align", "left");
         await expect(total).toHaveCSS("text-align", "left");
+        // Read both coordinates after the drawer stops sliding horizontally.
+        await mobile.locator(".drawer-panel").evaluate(async (panel) => {
+          await Promise.all(
+            panel.getAnimations().map((animation) => animation.finished),
+          );
+        });
         expect((await productValue.boundingBox())?.x).toBeCloseTo(
           (await total.boundingBox())?.x ?? -1,
         );
