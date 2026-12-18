@@ -639,8 +639,9 @@
   padding-top: 6px;
 }
 
-.production-prep__save {
+.production-prep .production-prep__save {
   justify-self: start;
+  border-color: var(--border-strong);
 }
 
 .production-prep

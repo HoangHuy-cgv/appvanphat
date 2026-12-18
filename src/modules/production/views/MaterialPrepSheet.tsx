@@ -127,10 +127,11 @@ function PrepTrackForm({
     >
       <div className="production-prep__row">
         <h4>{TRACK_NAMES[track]}</h4>
-        <InlineField as="label" prefix={labelFor("field", "status")}>
+        <InlineField>
           <select
             disabled={disabled}
             className="inline-field__select"
+            aria-label={labelFor("field", "status")}
             name="status"
             value={status}
             onChange={(event) => {
@@ -216,7 +217,7 @@ function PrepTrackForm({
       {canEdit ? (
         <button
           type="submit"
-          className="button button--ghost production-prep__save"
+          className="button button--secondary production-prep__save"
           disabled={disabled}
         >
           {labelFor("action", "save")}
