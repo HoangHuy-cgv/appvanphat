@@ -13,7 +13,10 @@ import { ProductViewDrawer } from "./Drawers.tsx";
 import { ProductForm } from "./Form.tsx";
 import { ProductTable } from "./Table.tsx";
 
-function filterProducts(products: ProductRow[], query: string): ProductRow[] {
+export function filterProducts(
+  products: ProductRow[],
+  query: string,
+): ProductRow[] {
   return products.filter((product) =>
     matchesQuery(query, [product.name, product.code]),
   );

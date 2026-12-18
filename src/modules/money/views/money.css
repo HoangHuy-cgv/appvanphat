@@ -16,8 +16,8 @@
   height: 30px;
   padding: 0 10px;
   border-radius: 999px;
-  border: 1px solid rgba(251, 191, 36, 0.3);
-  background: rgba(251, 191, 36, 0.08);
+  border: 1px solid var(--warning-border);
+  background: var(--warning-wash);
   color: var(--warning);
   font-family: var(--font);
   font-size: var(--text-compact);
@@ -32,8 +32,8 @@
 }
 
 .money-pending-pill:hover {
-  background: rgba(251, 191, 36, 0.14);
-  border-color: rgba(251, 191, 36, 0.5);
+  background: var(--warning-wash);
+  border-color: var(--warning);
 }
 
 .money-pending-pill[aria-pressed="true"] {
@@ -97,7 +97,7 @@
 }
 
 .money-kpi[data-tone="cashbook"][aria-selected="true"] {
-  background: rgba(251, 191, 36, 0.1);
+  background: var(--warning-wash);
   border-color: var(--warning);
 }
 

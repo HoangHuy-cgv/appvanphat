@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { CatalogToolbar, useCreateDrawer } from "../CatalogToolbar.tsx";
 import { Drawer } from "../../../platform/public.ts";
 import type { CatalogActionData } from "../catalog-action.ts";
@@ -9,6 +10,7 @@ export function PartnerToolbar({
   query,
   onQuery,
   canCreate,
+  exportAction,
   canEditCustomer = true,
   canEditSupplier = true,
   isSales = false,
@@ -18,6 +20,7 @@ export function PartnerToolbar({
   query: string;
   onQuery: (query: string) => void;
   canCreate: boolean;
+  exportAction?: ReactNode;
   canEditCustomer?: boolean;
   canEditSupplier?: boolean;
   isSales?: boolean;
@@ -32,6 +35,7 @@ export function PartnerToolbar({
       query={query}
       onQuery={onQuery}
     >
+      {exportAction}
       {canCreate ? (
         <button
           type="button"

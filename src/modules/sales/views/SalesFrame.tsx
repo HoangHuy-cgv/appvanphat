@@ -14,6 +14,7 @@ import {
   CatalogTable,
   ChangeLog,
   Drawer,
+  GeneralNote,
   ExportCsvButton,
   formatTableMoney,
   Modal,
@@ -979,15 +980,10 @@ export function SalesFrame({
                   onSubView={setSubView}
                 />
 
-                {activeOrder.note ? (
-                  <div
-                    className="order-note-inline"
-                    data-testid="sales-order-note"
-                  >
-                    <strong>Ghi chú:</strong>
-                    <span>{activeOrder.note}</span>
-                  </div>
-                ) : null}
+                <GeneralNote
+                  note={activeOrder.note}
+                  testId="sales-order-note"
+                />
 
                 <details className="sales-details">
                   <summary className="sales-details__title">

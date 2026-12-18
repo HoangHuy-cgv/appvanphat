@@ -7,6 +7,7 @@ import {
   CatalogTable,
   ChangeLog,
   Drawer,
+  ExportCsvButton,
   formatGroupedInput,
   InlineField,
   Pagination,
@@ -305,6 +306,37 @@ export function QuotationFrame({
               onQuery={stageQuery}
             />
           </div>
+          {!isMobile ? (
+            <ExportCsvButton
+              testId="export-quotations-csv"
+              filename="phieu-xin-gia.csv"
+              rows={rows}
+              columns={[
+                {
+                  header: labelFor("field", "date"),
+                  value: (row) => row.createdAt,
+                },
+                {
+                  header: labelFor("entity", "customer"),
+                  value: (row) => row.customerName,
+                },
+                { header: "Nhóm hàng", value: (row) => row.groupLabel },
+                {
+                  header: labelFor("field", "print_type"),
+                  value: (row) => row.printLabel,
+                },
+                {
+                  header: labelFor("entity", "product"),
+                  value: (row) => row.lineCountLabel,
+                },
+                { header: "Hạn xin giá", value: (row) => row.expiresAt },
+                {
+                  header: labelFor("field", "status"),
+                  value: (row) => row.stateLabel,
+                },
+              ]}
+            />
+          ) : null}
           {allowCreate ? (
             <button
               type="button"

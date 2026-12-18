@@ -763,6 +763,17 @@ test(
       });
       expect(layout?.noteText).toContain(note);
       await captureEvidence(sales, "s5b-order-view-note-layout");
+      const mobile = await newPage(browser, SALES_PHONE);
+      try {
+        await mobile.setViewportSize({ width: 390, height: 844 });
+        await mobile.goto(`/sales?open=${order.id}`);
+        const mobileNote = mobile.getByTestId("sales-order-note");
+        await expect(mobileNote).toContainText(note);
+        await mobileNote.scrollIntoViewIfNeeded();
+        await captureEvidence(mobile, "s5b-mobile-order-note");
+      } finally {
+        await mobile.context().close();
+      }
     });
 
     await test.step("Empty design frame is a minimal + Thêm hình zone with no raw key input or separate save button", async () => {

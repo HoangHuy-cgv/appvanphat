@@ -28,6 +28,8 @@
   --success-wash: rgba(52, 211, 153, 0.1);
   --success-border: rgba(52, 211, 153, 0.25);
   --warning: #fbbf24;
+  --warning-wash: rgba(251, 191, 36, 0.1);
+  --warning-border: rgba(251, 191, 36, 0.35);
 
   --ring: rgba(37, 99, 235, 0.4);
   --radius-sm: 4px;
@@ -1718,4 +1720,27 @@ td.center {
     flex-wrap: wrap;
     padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
   }
+}
+
+.order-note-inline {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--header);
+  color: var(--text-body);
+  font-size: var(--text-sm);
+}
+
+.order-note-inline strong {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.order-note-inline span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }

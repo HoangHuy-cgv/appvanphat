@@ -14,7 +14,7 @@ import {
 } from "../../../platform/public.ts";
 import { EmployeeManageDrawer, EmployeeRoleForm } from "./Drawers.tsx";
 
-function filterEmployees(
+export function filterEmployees(
   employees: EmployeeWithLockout[],
   query: string,
 ): EmployeeWithLockout[] {

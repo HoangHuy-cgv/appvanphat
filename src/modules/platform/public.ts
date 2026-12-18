@@ -65,6 +65,7 @@ export {
   revokeUserSessions,
 } from "./service/auth.ts";
 export type { ChangeRecord } from "./service/change-log.ts";
+export { GeneralNote } from "./views/GeneralNote.tsx";
 export { CatalogTable } from "./views/CatalogTable.tsx";
 export {
   ClientErrorFallback,

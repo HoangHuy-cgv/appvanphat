@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import {
@@ -995,6 +995,16 @@ test("director opens matching film offcuts from the quotation hint", async ({
     });
   }
 
+  await director.goto("/quotations?q=linh%20ho%E1%BA%A1t");
+  const download = director.waitForEvent("download");
+  await director.getByTestId("export-quotations-csv").click();
+  const csv = readFileSync(await (await download).path(), "utf8");
+  const [header, ...rows] = csv.trimEnd().split("\r\n");
+  expect(header?.charCodeAt(0)).toBe(0xfeff);
+  expect(header).toContain("Khách hàng");
+  expect(rows).toHaveLength(1);
+  expect(rows[0]).toContain("Khách báo giá sạch");
+
   await director.goto("/quotations");
   for (const quote of [...quotes].reverse()) {
     await director.getByTestId(`quote-row-${quote.code}`).click();
@@ -1012,6 +1022,14 @@ test("director opens matching film offcuts from the quotation hint", async ({
       await expect(hint).toHaveCount(1);
       await expect(hint).toContainText("Có 3 cuộn dư quanh 300mm");
       await captureInto(director, "director-quotation-offcut-hint");
+      await director.setViewportSize({ width: 390, height: 844 });
+      await expect(hint).toHaveCSS("white-space", "nowrap");
+      await expect(hint.locator("span")).toHaveCSS("text-overflow", "ellipsis");
+      await expect(
+        hint.getByRole("link", { name: "Xem kho →" }),
+      ).toBeInViewport();
+      await captureInto(director, "mobile-quotation-offcut-hint");
+      await director.setViewportSize({ width: 1920, height: 1080 });
       const sidebar = director.locator("#shell-nav");
       const quotationsLink = sidebar.getByRole("link", {
         name: "Xin giá",

@@ -39,7 +39,6 @@ function PartnerIdentityFields({
             name="name"
             aria-label={labelFor("field", "partner_name")}
             defaultValue={partner?.name ?? ""}
-            placeholder="Tên đối tác ngắn gọn (vd: An Nhiên)..."
             required
             maxLength={200}
             data-testid={`${scope}-name`}
@@ -56,7 +55,6 @@ function PartnerIdentityFields({
             name="fullName"
             aria-label="Tên pháp lý"
             defaultValue={partner?.fullName ?? ""}
-            placeholder="Tên pháp lý (xuất hóa đơn)..."
             required
             maxLength={200}
             data-testid={`${scope}-full-name`}
@@ -75,7 +73,6 @@ function PartnerIdentityFields({
             name="taxCode"
             aria-label={labelFor("field", "tax_code")}
             defaultValue={partner?.taxCode ?? ""}
-            placeholder={`${labelFor("field", "tax_code")}...`}
             data-testid={`${scope}-tax-code`}
           />
         </InlineField>
@@ -90,7 +87,6 @@ function PartnerIdentityFields({
             name="contactName"
             aria-label={TERM.contact_name}
             defaultValue={partner?.contactName ?? ""}
-            placeholder={`${TERM.contact_name}...`}
             maxLength={200}
             data-testid={`${scope}-contact-name`}
           />
@@ -106,7 +102,6 @@ function PartnerIdentityFields({
             name="contactPhone"
             aria-label={TERM.contact_phone}
             defaultValue={partner?.contactPhone ?? ""}
-            placeholder={`${TERM.contact_phone}...`}
             maxLength={40}
             data-testid={`${scope}-contact-phone`}
           />
@@ -311,7 +306,6 @@ function PartnerCustomerFields({
             name="shippingAddress"
             aria-label={TERM.shipping_address}
             defaultValue={shippingAddress}
-            placeholder={`${TERM.shipping_address}...`}
             maxLength={400}
             data-testid={`${scope}-shipping-address`}
           />

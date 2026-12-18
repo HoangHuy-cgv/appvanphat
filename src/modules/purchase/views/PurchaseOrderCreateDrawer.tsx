@@ -547,7 +547,7 @@ export function PurchaseOrderCreateDrawer({
             <input
               type="text"
               className="inline-field__input"
-              placeholder="Ghi chú đơn mua..."
+              placeholder="Chỉ ghi ngoại lệ"
               aria-label="Ghi chú đơn mua"
               value={note}
               onChange={(e) => setNote(e.target.value)}
@@ -556,7 +556,7 @@ export function PurchaseOrderCreateDrawer({
         </label>
 
         {errorMsg ? (
-          <div className="pill pill--danger" role="alert">
+          <div className="strip strip--danger" role="alert">
             {errorMsg}
           </div>
         ) : null}

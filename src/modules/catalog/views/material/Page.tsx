@@ -10,7 +10,7 @@ import {
 import { MaterialForm, MaterialViewDrawer } from "./Drawers.tsx";
 import { MaterialTable } from "./Table.tsx";
 
-function filterMaterials(
+export function filterMaterials(
   materials: MaterialRow[],
   query: string,
 ): MaterialRow[] {

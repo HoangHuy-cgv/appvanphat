@@ -45,3 +45,26 @@ describe("csv export", () => {
     }
   });
 });
+
+describe.each([
+  ["Catalog", "Đối tác"],
+  ["Quotations", "Khách hàng"],
+])("%s CSV serialization", (_screen, header) => {
+  const columns = [{ header, value: (value: string) => value }];
+
+  it("writes only the BOM and header when the current filter matches no rows", () => {
+    expect(toCsv(columns, [])).toBe(`\uFEFF${header}\r\n`);
+  });
+
+  it("preserves Vietnamese text, commas, quotes and multiline values together", () => {
+    expect(toCsv(columns, ['Vạn Phát, "Giao gấp"\nCổng phụ'])).toBe(
+      `\uFEFF${header}\r\n"Vạn Phát, ""Giao gấp""\nCổng phụ"\r\n`,
+    );
+  });
+
+  it("neutralizes formula prefixes in the complete CSV output", () => {
+    expect(toCsv(columns, ["=SUM(1,2)", "+1", "-1", "@A1"])).toBe(
+      `\uFEFF${header}\r\n"'=SUM(1,2)"\r\n'+1\r\n'-1\r\n'@A1\r\n`,
+    );
+  });
+});

@@ -332,7 +332,7 @@ export function SilkJobViewDrawer({
           ) : null}
 
           {errorMsg ? (
-            <div className="pill pill--danger" role="alert">
+            <div className="strip strip--danger" role="alert">
               {errorMsg}
             </div>
           ) : null}

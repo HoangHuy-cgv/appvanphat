@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 
 import { labelFor } from "../../../labels/index.ts";
-import { formatNumber, SmartDate } from "../../platform/public.ts";
+import { formatNumber, GeneralNote, SmartDate } from "../../platform/public.ts";
 import type { OrderView } from "../model/order.ts";
 import { formatAmount, quantityLabel } from "./frame.ts";
 import { ORDER_TYPE_LABEL, PAYMENT_LABEL, ROUTE_LABEL } from "./labels.ts";
@@ -168,12 +168,7 @@ export function MobileOrderDetail({
           </section>
         ) : null}
 
-        {order.note ? (
-          <div className="order-note-inline" data-testid="sales-order-note">
-            <strong>{labelFor("field", "general_note")}:</strong>
-            <span>{order.note}</span>
-          </div>
-        ) : null}
+        <GeneralNote note={order.note} testId="sales-order-note" />
       </div>
     </div>
   );
