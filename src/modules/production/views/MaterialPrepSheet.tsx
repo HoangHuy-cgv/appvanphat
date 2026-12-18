@@ -10,9 +10,9 @@ import {
 } from "../model/material-prep.ts";
 
 const TRACK_NAMES = {
-  printedFilm: "Đặt màng in NCC",
-  plainFilmSlitting: "Chia cuộn màng trơn cùng khổ",
-  bottomFilm: "Chuẩn bị màng đáy rời",
+  printedFilm: "Đặt màng in",
+  plainFilmSlitting: "Chia màng trơn",
+  bottomFilm: "Màng đáy rời",
 } satisfies Record<PrepTrack, string>;
 
 const STATUS_NAMES = {
@@ -93,9 +93,15 @@ export function MaterialPrepSheet({
                   Đã ghi chia cuộn {slitCode}. Xác nhận sẵn sàng khi đủ màng.
                 </p>
               ) : null}
-              <label>
-                {labelFor("field", "status")}{" "}
-                <select name="status" defaultValue={entry.status}>
+              <label className="field">
+                <span className="field__label">
+                  {labelFor("field", "status")}
+                </span>
+                <select
+                  className="field__input"
+                  name="status"
+                  defaultValue={entry.status}
+                >
                   {PREP_STATUSES[track].map((status) => (
                     <option key={status} value={status}>
                       {STATUS_NAMES[status]}
@@ -105,9 +111,10 @@ export function MaterialPrepSheet({
               </label>
               {track === "printedFilm" ? (
                 <>
-                  <label>
-                    Khổ in (mm){" "}
+                  <label className="field">
+                    <span className="field__label">Khổ in (mm)</span>
                     <input
+                      className="field__input"
                       type="number"
                       name="widthMm"
                       min="1"
@@ -115,18 +122,22 @@ export function MaterialPrepSheet({
                       defaultValue={entry.widthMm ?? ""}
                     />
                   </label>
-                  <label>
-                    Mã đơn mua{" "}
+                  <label className="field">
+                    <span className="field__label">Mã đơn mua</span>
                     <input
+                      className="field__input"
                       name="purchaseOrderCode"
                       defaultValue={entry.purchaseOrderCode ?? ""}
                     />
                   </label>
                 </>
               ) : null}
-              <label>
-                Ghi chú{" "}
+              <label className="field">
+                <span className="field__label">
+                  {labelFor("field", "general_note")}
+                </span>
                 <input
+                  className="field__input"
                   name="note"
                   defaultValue={
                     track === "plainFilmSlitting" && slitCode && !entry.note
@@ -137,7 +148,7 @@ export function MaterialPrepSheet({
               </label>
               {canEdit ? (
                 <button type="submit" className="button button--ghost">
-                  Lưu
+                  {labelFor("action", "save")}
                 </button>
               ) : null}
             </fieldset>

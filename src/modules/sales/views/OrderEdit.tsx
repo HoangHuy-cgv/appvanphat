@@ -782,7 +782,7 @@ export function OrderFormBody({
                 className="inline-field__input"
                 aria-label="Ghi chú"
                 data-testid="sales-note-input"
-                placeholder="Ghi chú đơn hàng (không bắt buộc)..."
+                placeholder="Chỉ ghi ngoại lệ"
                 value={draft.note}
                 onChange={(event) =>
                   onDraft({ ...draft, note: event.target.value })

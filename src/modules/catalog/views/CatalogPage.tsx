@@ -11,6 +11,7 @@ import { labelFor } from "../../../labels/index.ts";
 
 import { readScreenMe, ScreenRefusal, type Me } from "../../access/public.ts";
 import { ChangeLog, useIsMobile } from "../../platform/public.ts";
+import { CatalogExport } from "./CatalogExport.tsx";
 import { ActionStrip } from "./ActionStrip.tsx";
 import { catalogAction } from "./catalog-action.ts";
 import {
@@ -147,6 +148,10 @@ export default function CatalogPage() {
     actions.includes("unlock_locked_account") ||
     actions.includes("create_employee");
 
+  const exportAction = isMobile ? null : (
+    <CatalogExport data={data} tab={tab} query={query} />
+  );
+
   return (
     <div className="page page--catalog">
       <div className="catalog-tabs-bar">
@@ -186,6 +191,7 @@ export default function CatalogPage() {
               actionData={actionData}
               query={query}
               onQuery={onQueryDraft}
+              exportAction={exportAction}
               canCreate={canEditPartner && !isMobile}
               canEditCustomer={canEditCustomer}
               canEditSupplier={canEditSupplier}
@@ -198,6 +204,7 @@ export default function CatalogPage() {
               actionData={actionData}
               query={query}
               onQuery={onQueryDraft}
+              exportAction={exportAction}
               canCreate={canEditMasters && !isMobile}
             />
           ) : tab === "product" ? (
@@ -206,6 +213,7 @@ export default function CatalogPage() {
               actionData={actionData}
               query={query}
               onQuery={onQueryDraft}
+              exportAction={exportAction}
               canCreate={canEditProduct && !isMobile}
               partners={data.partners}
             />
@@ -215,6 +223,7 @@ export default function CatalogPage() {
               actionData={actionData}
               query={query}
               onQuery={onQueryDraft}
+              exportAction={exportAction}
               canCreate={canEditPrintTool && !isMobile}
               partners={data.partners}
             />
@@ -224,6 +233,7 @@ export default function CatalogPage() {
               actionData={actionData}
               query={query}
               onQuery={onQueryDraft}
+              exportAction={exportAction}
               canCreate={actions.includes("create_employee") && !isMobile}
             />
           )}

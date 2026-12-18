@@ -135,6 +135,18 @@ test("a quoted offset pouch reserves film and becomes ready for lamination", asy
   await call("POST", `/api/catalog/products/${line.productId}/bom`, 200, {
     lines: [{ materialId: material.id, quantity: "0.01" }],
   });
+  await page.goto("/production");
+  await page.getByTestId("production-slit-open").click();
+  const warning = page
+    .getByRole("dialog", { name: "Chia cuộn" })
+    .locator(".strip--warning");
+  await expect(warning).toHaveText("Kho Vạn Phát hết cuộn nguồn phù hợp.");
+  await expect(warning).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await warning.screenshot({
+    path: test.info().outputPath("slit-warning.png"),
+  });
+  await page.getByRole("button", { name: "Đóng", exact: true }).click();
+
   await (await purchase({ kind: "plain_film", quantity: 100 })).receive();
 
   await call("POST", `${orderPath}/confirm`, 200);
@@ -172,6 +184,16 @@ test("a quoted offset pouch reserves film and becomes ready for lamination", asy
   const bodyReady = prep.getByText("Đủ ghép thân");
   await openWorkOrder();
   await expect(printedTrack.getByLabel("Trạng thái")).toHaveValue("ordered");
+  await expect(printedTrack.getByLabel("Khổ in (mm)")).toHaveClass(
+    "field__input",
+  );
+  await expect(printedTrack.locator(".field__label").first()).toHaveCSS(
+    "white-space",
+    "nowrap",
+  );
+  await printedTrack.screenshot({
+    path: test.info().outputPath("material-prep.png"),
+  });
   await expect(
     printedTrack.getByRole("link", { name: printed.code }),
   ).toBeVisible();

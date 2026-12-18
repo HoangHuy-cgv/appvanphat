@@ -527,24 +527,6 @@
   color: var(--warning);
 }
 
-.order-note-inline {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 8px 11px;
-  border-radius: var(--radius-md);
-  background: rgba(245, 185, 53, 0.06);
-  border: 1px solid rgba(245, 185, 53, 0.18);
-  font-size: var(--text-sm);
-  color: var(--text);
-}
-
-.order-note-inline strong {
-  color: var(--warning);
-  font-size: var(--text-xs);
-  white-space: nowrap;
-}
-
 .order-design-box {
   display: flex;
   flex-direction: column;
@@ -774,12 +756,12 @@
 }
 
 .sales-advance-chip {
-  border-color: rgba(245, 185, 53, 0.35);
+  border-color: var(--warning-border);
   color: var(--warning);
 }
 
 .sales-advance-chip:hover {
-  background: rgba(245, 185, 53, 0.14);
+  background: var(--warning-wash);
 }
 
 .sales-actions-minimal {
@@ -1850,6 +1832,25 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.quote-offcut-hint {
+  display: flex;
+  min-width: 0;
+  gap: 8px;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.quote-offcut-hint span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.quote-offcut-hint a {
+  flex: none;
 }
 
 .quote-cockpit__row {

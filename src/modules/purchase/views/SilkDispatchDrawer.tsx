@@ -166,7 +166,7 @@ export function SilkDispatchDrawer({
             <input
               type="text"
               className="inline-field__input"
-              placeholder="Ghi chú phiếu in..."
+              placeholder="Chỉ ghi ngoại lệ"
               aria-label="Ghi chú phiếu in"
               value={note}
               onChange={(e) => setNote(e.target.value)}
@@ -175,7 +175,7 @@ export function SilkDispatchDrawer({
         </label>
 
         {errorMsg ? (
-          <div className="pill pill--danger" role="alert">
+          <div className="strip strip--danger" role="alert">
             {errorMsg}
           </div>
         ) : null}

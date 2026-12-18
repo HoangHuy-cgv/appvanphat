@@ -15,7 +15,7 @@ import {
 } from "./Drawers.tsx";
 import { PrintToolTable } from "./Table.tsx";
 
-function filterPrintTools(
+export function filterPrintTools(
   printTools: PrintToolRow[],
   query: string,
 ): PrintToolRow[] {

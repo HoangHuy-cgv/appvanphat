@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { CatalogToolbar, useCreateDrawer } from "../CatalogToolbar.tsx";
 import { Drawer } from "../../../platform/public.ts";
 import type { CatalogActionData } from "../catalog-action.ts";
@@ -9,11 +10,13 @@ export function MaterialToolbar({
   query,
   onQuery,
   canCreate,
+  exportAction,
 }: {
   actionData: CatalogActionData | undefined;
   query: string;
   onQuery: (query: string) => void;
   canCreate: boolean;
+  exportAction?: ReactNode;
 }) {
   const { open, openCreate, closeCreate } = useCreateDrawer(actionData);
 
@@ -24,6 +27,7 @@ export function MaterialToolbar({
       query={query}
       onQuery={onQuery}
     >
+      {exportAction}
       {canCreate ? (
         <button
           type="button"

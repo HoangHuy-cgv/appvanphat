@@ -305,7 +305,7 @@ export function PurchaseReturnDrawer({
             <input
               type="text"
               className="inline-field__input"
-              placeholder="Ghi chú trả hàng..."
+              placeholder="Chỉ ghi ngoại lệ"
               aria-label="Ghi chú trả hàng"
               value={note}
               onChange={(e) => setNote(e.target.value)}
@@ -314,7 +314,7 @@ export function PurchaseReturnDrawer({
         </label>
 
         {errorMsg ? (
-          <div className="pill pill--danger" role="alert">
+          <div className="strip strip--danger" role="alert">
             {errorMsg}
           </div>
         ) : null}

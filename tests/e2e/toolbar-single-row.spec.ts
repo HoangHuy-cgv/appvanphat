@@ -17,7 +17,9 @@ async function expectSingleRowToolbar(
       `[data-testid="${testId}"]`,
     );
     if (csv === null) return null;
-    const bar = csv.closest<HTMLElement>(".catalog-toolbar, .money-filter");
+    const bar = csv.closest<HTMLElement>(
+      ".catalog-toolbar, .catalog-tabs-bar, .money-filter",
+    );
     if (bar === null) return null;
     const barRect = bar.getBoundingClientRect();
     const csvRect = csv.getBoundingClientRect();
@@ -94,6 +96,13 @@ test(
 
     const screens: Array<{ route: string; csv: string }> = [
       { route: "/sales", csv: "export-sales-csv" },
+      { route: "/quotations", csv: "export-quotations-csv" },
+      ...["partner", "material", "product", "print-tool", "employee"].map(
+        (tab) => ({
+          route: `/catalog?tab=${tab}`,
+          csv: `export-catalog-${tab}-csv`,
+        }),
+      ),
       { route: "/purchase?tab=order", csv: "export-order-purchase-csv" },
       { route: "/purchase?tab=silk", csv: "export-silk-purchase-csv" },
       { route: "/purchase?tab=stock", csv: "export-stock-purchase-csv" },
@@ -114,6 +123,20 @@ test(
         await page.goto(screen.route);
         await expect(page.getByTestId(screen.csv)).toBeVisible();
         await expectSingleRowToolbar(page, screen.csv);
+        if (
+          screen.route.startsWith("/catalog") ||
+          screen.route === "/quotations"
+        ) {
+          await page
+            .locator(
+              screen.route === "/quotations"
+                ? ".catalog-toolbar"
+                : ".catalog-tabs-bar",
+            )
+            .screenshot({
+              path: test.info().outputPath(`${screen.csv}.png`),
+            });
+        }
       });
     }
 

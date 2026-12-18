@@ -550,7 +550,7 @@
   }
 
   .production-mobile-card.is-flagged {
-    border-color: var(--warning-border, #d9a441);
+    border-color: var(--warning-border);
   }
 
   .production-mobile-card__head {
@@ -619,21 +619,8 @@
   border-radius: var(--radius-sm);
 }
 
-.production-prep label {
-  display: grid;
-  gap: 4px;
-}
-
-.production-prep input,
-.production-prep select {
-  width: 100%;
-  min-width: 0;
-  padding: 6px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--canvas);
-  color: var(--text);
-  font: inherit;
+.production-prep .field__label {
+  white-space: nowrap;
 }
 
 .production-prep button {

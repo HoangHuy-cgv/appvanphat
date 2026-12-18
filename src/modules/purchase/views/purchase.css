@@ -5,7 +5,7 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
-  background: var(--card);
+  background: var(--section);
 }
 
 .purchase-drawer-lines-table {
@@ -542,7 +542,7 @@
 }
 
 .purchase-film-stock__row.is-offcut {
-  border-color: var(--warning-border, var(--border));
+  border-color: var(--warning-border);
 }
 
 .purchase-film-stock__name {

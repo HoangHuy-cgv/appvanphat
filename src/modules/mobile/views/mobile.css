@@ -23,9 +23,9 @@
 }
 
 .mobile-overview-banner--amber {
-  border-color: rgba(251, 191, 36, 0.45);
-  background: rgba(251, 191, 36, 0.14);
-  color: #fde68a;
+  border-color: var(--warning-border);
+  background: var(--warning-wash);
+  color: var(--warning);
 }
 
 .mobile-overview-banner--emerald {

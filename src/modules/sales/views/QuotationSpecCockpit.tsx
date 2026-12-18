@@ -149,10 +149,16 @@ export function QuotationSpecCockpit({
         if (hint.materials.length > 0)
           query.set("materials", hint.materials.join(","));
         return (
-          <p key={line.id} data-testid="quote-offcut-hint">
-            {quote.lines.length > 1 ? `${line.productName} · ` : ""}
-            Có {formatNumber(hint.count)} cuộn dư quanh{" "}
-            {formatQuantityNumber(hint.targetWidth)}mm{" "}
+          <p
+            className="quote-offcut-hint"
+            key={line.id}
+            data-testid="quote-offcut-hint"
+          >
+            <span>
+              {quote.lines.length > 1 ? `${line.productName} · ` : ""}
+              Có {formatNumber(hint.count)} cuộn dư quanh{" "}
+              {formatQuantityNumber(hint.targetWidth)}mm
+            </span>
             <Link className="sales-inline-link" to={`/inventory?${query}`}>
               Xem kho →
             </Link>

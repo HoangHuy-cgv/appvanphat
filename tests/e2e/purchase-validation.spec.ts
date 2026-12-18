@@ -45,6 +45,11 @@ test("PO drawer holds supplier_required when no material supplier exists", async
   await expect(page.locator(".drawer-panel").getByRole("alert")).toHaveText(
     "Vui lòng chọn nhà cung cấp",
   );
+  const alert = page.locator(".drawer-panel").getByRole("alert");
+  await expect(alert).toHaveClass("strip strip--danger");
+  await alert.screenshot({
+    path: test.info().outputPath("purchase-error.png"),
+  });
   await expect(page.locator(".drawer-panel")).toBeVisible();
 
   await page.locator(".drawer-header__close").click();
@@ -118,4 +123,74 @@ test("work order drawer holds quantity_required when the quantity is empty", asy
     ...(column.doing ?? []),
   ]);
   expect(cards).toHaveLength(0);
+});
+
+test("Purchase notes appear only when populated on desktop and mobile", async ({
+  page,
+  request,
+}) => {
+  await resetFixture(request);
+  await establishSession(page, DIRECTOR);
+  const supplier = await page.request.post("/api/catalog/partners", {
+    data: {
+      name: "NCC ghi chú",
+      fullName: "NCC ghi chú",
+      roles: ["supplier"],
+      supplierKind: "material",
+      supplierPaymentMode: "credit",
+    },
+  });
+  expect(supplier.status()).toBe(201);
+  const { partner } = (await supplier.json()) as { partner: { id: string } };
+  const materialReply = await page.request.post("/api/catalog/materials", {
+    data: {
+      name: "Màng ghi chú",
+      fullName: "Màng ghi chú",
+      group: "film",
+      unit: "meter",
+    },
+  });
+  expect(materialReply.status()).toBe(201);
+  const { material } = (await materialReply.json()) as {
+    material: { id: string };
+  };
+  const note = "Giao ngoài giờ tại cổng phụ";
+  for (const [text, showNote] of [
+    ["", false],
+    ["Cọc trước khi mở kỳ.", false],
+    [`Cọc trước khi mở kỳ.\n${note}`, true],
+  ] as const) {
+    const reply = await page.request.post("/api/purchase/orders", {
+      data: {
+        origin: "stock",
+        supplierId: partner.id,
+        note: text,
+        lines: [
+          {
+            kind: "plain_film",
+            materialId: material.id,
+            quantity: 10,
+            unitPrice: 5000,
+          },
+        ],
+      },
+    });
+    expect(reply.status()).toBe(201);
+    const { order } = (await reply.json()) as { order: { id: string } };
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/purchase?tab=stock");
+      await page.getByTestId(`stock-order-row-${order.id}`).click();
+      await expect(page.locator(".drawer-panel")).toBeVisible();
+      const row = page.getByTestId("po-note-strip");
+      if (showNote) {
+        await expect(row).toHaveText(`Ghi chú:${note}`);
+        await row.screenshot({
+          path: test.info().outputPath(`purchase-note-${width}.png`),
+        });
+      } else {
+        await expect(row).toHaveCount(0);
+      }
+    }
+  }
 });

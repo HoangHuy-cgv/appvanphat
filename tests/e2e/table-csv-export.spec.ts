@@ -5,7 +5,7 @@ import { establishSession, expect, resetFixture, test } from "./fixture.ts";
 const DIRECTOR = "0901000003";
 
 test(
-  "director exports the sales table as a UTF-8 BOM csv download",
+  "director exports Sales and filtered Catalog tables as UTF-8 BOM CSV",
   { tag: ["@CSV1"] },
   async ({ page, request }) => {
     await resetFixture(request);
@@ -104,5 +104,35 @@ test(
     expect(lines.length).toBeGreaterThanOrEqual(2);
     expect(lines[0]).toContain("Khách hàng");
     expect(raw).toContain(customerName);
+
+    for (const [tab, search, header] of [
+      ["partner", customerName, "Đối tác"],
+      ["material", `Màng gốc ${stamp}`, "Tên vật tư"],
+      ["product", `Túi NGCS ${stamp}`, "Sản phẩm"],
+      ["print-tool", "G123-0102", "Mã trục"],
+      ["employee", DIRECTOR, "Số điện thoại"],
+    ] as const) {
+      if (tab === "print-tool") {
+        const toolReply = await page.request.post("/api/catalog/print-tools", {
+          data: {
+            code: search,
+            product: "Túi CSV",
+            partnerId: customer.id,
+            location: "vanphat",
+          },
+        });
+        expect(toolReply.status()).toBe(201);
+      }
+      await page.goto(`/catalog?tab=${tab}&q=${encodeURIComponent(search)}`);
+      const button = page.getByTestId(`export-catalog-${tab}-csv`);
+      const pending = page.waitForEvent("download");
+      await button.click();
+      const csv = await readFile(await (await pending).path(), "utf8");
+      const [headers, ...rows] = csv.trimEnd().split("\r\n");
+      expect(headers?.charCodeAt(0)).toBe(0xfeff);
+      expect(headers).toContain(header);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toContain(search);
+    }
   },
 );

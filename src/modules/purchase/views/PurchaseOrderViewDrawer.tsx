@@ -2,6 +2,7 @@ import { Fragment, useRef, useState } from "react";
 import { labelFor } from "../../../labels/index.ts";
 import {
   Drawer,
+  GeneralNote,
   formatGroupedInput,
   InlineField,
   parseGroupedInput,
@@ -326,12 +327,7 @@ export function PurchaseOrderViewDrawer({
             </div>
           )}
 
-          {order.note && order.note.trim() !== "" ? (
-            <div className="order-note-inline" data-testid="po-note-strip">
-              <strong>Ghi chú:</strong>
-              <span>{order.note}</span>
-            </div>
-          ) : null}
+          <GeneralNote note={order.note} testId="po-note-strip" />
 
           {receiving ? (
             <div
@@ -565,7 +561,7 @@ export function PurchaseOrderViewDrawer({
           </details>
 
           {errorMsg ? (
-            <div className="pill pill--danger" role="alert">
+            <div className="strip strip--danger" role="alert">
               {errorMsg}
             </div>
           ) : null}

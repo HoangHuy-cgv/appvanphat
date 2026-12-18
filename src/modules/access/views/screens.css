@@ -490,6 +490,12 @@
   color: var(--success);
 }
 
+.strip--warning {
+  border-color: var(--warning-border);
+  background: var(--warning-wash);
+  color: var(--warning);
+}
+
 .strip--danger {
   border-color: var(--danger-border);
   background: var(--danger-wash);
@@ -642,7 +648,7 @@
     height: 17px;
     padding: 0 4px;
     border-radius: 999px;
-    background: var(--warning, #fbbf24);
+    background: var(--warning);
     color: #1c1917;
     font-size: var(--text-xs);
     font-weight: var(--weight-bold);
