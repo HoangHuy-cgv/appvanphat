@@ -527,7 +527,7 @@ export function QuotationFrame({
                   {labelFor("quotation_state", "converted")} ·{" "}
                   <Link
                     to={`/sales?open=${activeQuote.convertedOrderId}`}
-                    className="sales-inline-link"
+                    className="inline-link"
                     data-testid="quote-open-converted-order"
                   >
                     Mở {labelFor("entity", "sales_order").toLowerCase()} →

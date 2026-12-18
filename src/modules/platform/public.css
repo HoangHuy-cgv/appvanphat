@@ -248,10 +248,12 @@ input[type="number"] {
   gap: 10px;
 }
 
-.catalog-search__input {
+.catalog-search {
   width: 360px;
-  height: 36px;
-  font-size: var(--text-base);
+}
+
+.catalog-search__input {
+  align-self: stretch;
 }
 
 @media (min-width: 1280px) {
@@ -293,11 +295,6 @@ input[type="number"] {
   .catalog-toolbar__actions .catalog-search {
     flex: 1 1 220px;
     min-width: 96px;
-  }
-
-  .catalog-toolbar__actions .catalog-search__input {
-    width: 100%;
-    min-width: 0;
   }
 }
 
@@ -808,6 +805,17 @@ td.center {
   background: var(--danger-wash);
 }
 
+.inline-link {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: var(--primary);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-compact);
+}
+
 .inline-field {
   display: flex;
   align-items: center;
@@ -1144,12 +1152,6 @@ td.center {
   }
 }
 
-@media (max-width: 1360px) {
-  .catalog-search__input {
-    width: 360px;
-  }
-}
-
 @media (max-width: 900px) {
   .catalog-toolbar,
   .catalog-tabs-bar {
@@ -1212,7 +1214,7 @@ td.center {
     flex-shrink: 0;
   }
 
-  .catalog-search__input {
+  .catalog-search {
     width: 100%;
     min-width: 0;
   }
@@ -1224,8 +1226,7 @@ td.center {
   select,
   textarea,
   .field__input,
-  .inline-field__input,
-  .catalog-search__input {
+  .inline-field__input {
     font-size: 16px;
   }
 
@@ -1726,12 +1727,10 @@ td.center {
   display: flex;
   align-items: baseline;
   gap: 8px;
-  padding: 8px 11px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--header);
-  color: var(--text-body);
+  padding: 8px 0;
+  color: var(--text-muted);
   font-size: var(--text-sm);
+  border-top: 1px solid var(--border);
 }
 
 .order-note-inline strong {

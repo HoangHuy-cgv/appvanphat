@@ -424,7 +424,7 @@ export function OrderWorkspacePanel({
         {order.quotationId ? (
           <div className="sales-doc-row">
             <span>{labelFor("entity", "quotation")} nguồn</span>
-            <Link to="/quotations" className="sales-inline-link">
+            <Link to="/quotations" className="inline-link">
               Mở {labelFor("screen", "quotations")}
             </Link>
           </div>

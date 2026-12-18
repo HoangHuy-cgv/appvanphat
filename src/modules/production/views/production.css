@@ -283,29 +283,12 @@
   min-width: 0;
 }
 
-.production-form .field {
-  flex: 1 1 110px;
-  min-width: 0;
-}
-
 .production-form {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding-top: 8px;
-}
-
-.production-form select,
-.production-form input {
-  flex: 1 1 110px;
-  min-width: 0;
-  height: 32px;
-  padding: 0 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--canvas);
-  color: var(--text);
 }
 
 .production-form .button {
@@ -391,13 +374,6 @@
   .production-chip {
     height: auto;
     min-height: 44px;
-  }
-
-  .production-form select,
-  .production-form input {
-    height: auto;
-    min-height: 44px;
-    font-size: 16px;
   }
 }
 
@@ -609,20 +585,77 @@
   }
 }
 
-.production-prep fieldset {
+.production-prep form {
   display: grid;
   gap: 8px;
   min-width: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.production-prep h4 {
   margin: 0;
-  padding: 8px 12px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  font-size: var(--text-base);
 }
 
-.production-prep .field__label {
+.production-prep {
+  gap: 8px;
+}
+
+.production-prep__row,
+.production-prep__fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.production-prep__row h4 {
+  min-width: 116px;
+}
+
+.production-prep__row > .inline-field {
+  flex: 0 1 13rem;
+}
+
+.production-prep__fields > .inline-field {
+  flex: 1 1 13rem;
+}
+
+.production-prep summary {
+  cursor: pointer;
+  font-size: var(--text-compact);
+  color: var(--text-muted);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.production-prep button {
+.production-prep__hint {
+  margin-inline-start: 8px;
+}
+
+.production-prep__fields {
+  padding-top: 6px;
+}
+
+.production-prep .production-prep__save {
   justify-self: start;
+  border-color: var(--border-strong);
+}
+
+.production-prep
+  form[data-status-dirty="false"]:not(:has(details[open]))
+  .production-prep__save {
+  display: none;
+}
+
+.production-prep__po {
+  color: var(--primary-text);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+
+.production-prep__po:hover {
+  text-decoration: underline;
 }

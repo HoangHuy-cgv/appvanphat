@@ -541,7 +541,10 @@ export function PurchaseOrderCreateDrawer({
           </div>
         )}
 
-        <label className="inline-row">
+        <label
+          className="inline-row purchase-drawer-note"
+          data-testid="po-note-strip"
+        >
           <span className="inline-row__label">Ghi chú</span>
           <InlineField>
             <input

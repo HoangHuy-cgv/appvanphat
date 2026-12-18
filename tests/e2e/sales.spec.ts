@@ -762,6 +762,14 @@ test(
         noteNextIsHistory: true,
       });
       expect(layout?.noteText).toContain(note);
+      await expect(sales.getByTestId("sales-linked-docs")).toHaveCSS(
+        "border-bottom-width",
+        "0px",
+      );
+      await expect(sales.getByTestId("sales-order-note")).toHaveCSS(
+        "border-top-width",
+        "1px",
+      );
       await captureEvidence(sales, "s5b-order-view-note-layout");
       const mobile = await newPage(browser, SALES_PHONE);
       try {
@@ -769,6 +777,23 @@ test(
         await mobile.goto(`/sales?open=${order.id}`);
         const mobileNote = mobile.getByTestId("sales-order-note");
         await expect(mobileNote).toContainText(note);
+        await expect(mobile.getByTestId("sales-linked-docs")).toHaveCount(0);
+        await expect(mobileNote).toHaveCSS("border-top-width", "1px");
+        const productValue = mobile
+          .locator(".mobile-order-line__details .num-tabular")
+          .first();
+        const total = mobile.getByTestId("sales-money-total");
+        await expect(productValue).toHaveCSS("text-align", "left");
+        await expect(total).toHaveCSS("text-align", "left");
+        // Read both coordinates after the drawer stops sliding horizontally.
+        await mobile.locator(".drawer-panel").evaluate(async (panel) => {
+          await Promise.all(
+            panel.getAnimations().map((animation) => animation.finished),
+          );
+        });
+        expect((await productValue.boundingBox())?.x).toBeCloseTo(
+          (await total.boundingBox())?.x ?? -1,
+        );
         await mobileNote.scrollIntoViewIfNeeded();
         await captureEvidence(mobile, "s5b-mobile-order-note");
       } finally {

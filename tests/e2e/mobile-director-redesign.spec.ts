@@ -998,6 +998,20 @@ test(
       await page.setViewportSize({ width: 360, height: 800 });
       await expectNoOverflow(page, "more 360");
       await page.setViewportSize({ width: 390, height: 844 });
+      const salesLink = page.getByTestId("mobile-more-link-sales");
+      const blowingLink = page.getByTestId("mobile-more-link-blowing");
+      const nestedLink = page.getByTestId(
+        "mobile-more-sublink-blowing-documents",
+      );
+      await expect(salesLink).toHaveCSS("border-radius", "0px");
+      await expect(salesLink).toHaveCSS("min-height", "48px");
+      await expect(blowingLink.locator("..")).toHaveCSS(
+        "border-top-width",
+        "1px",
+      );
+      expect((await nestedLink.boundingBox())?.x).toBeGreaterThan(
+        (await blowingLink.boundingBox())?.x ?? Number.POSITIVE_INFINITY,
+      );
       await shot(page, "after-mobile-more-390.png");
 
       await page.getByTestId("mobile-more-link-sales").click();

@@ -183,20 +183,27 @@ test("a quoted offset pouch reserves film and becomes ready for lamination", asy
   const slitTrack = page.getByTestId("material-prep-plainFilmSlitting");
   const bodyReady = prep.getByText("Đủ ghép thân");
   await openWorkOrder();
-  await expect(printedTrack.getByLabel("Trạng thái")).toHaveValue("ordered");
-  await expect(printedTrack.getByLabel("Khổ in (mm)")).toHaveClass(
-    "field__input",
-  );
-  await expect(printedTrack.locator(".field__label").first()).toHaveCSS(
-    "white-space",
-    "nowrap",
-  );
-  await printedTrack.screenshot({
-    path: test.info().outputPath("material-prep.png"),
+  const printedStatus = printedTrack.getByLabel("Trạng thái");
+  await expect(printedStatus).toHaveValue("ordered");
+  expect((await printedStatus.boundingBox())?.width).toBeGreaterThan(105);
+  await expect(printedTrack.getByLabel("Khổ in (mm)")).toBeHidden();
+  const poLink = printedTrack.getByRole("link", { name: printed.code });
+  await expect(poLink).toBeVisible();
+  await expect(poLink).toHaveCSS("text-decoration-line", "none");
+  await prep.screenshot({
+    path: test.info().outputPath("1-material-prep-compact.png"),
   });
+  await printedTrack.locator("summary").click();
+  await expect(printedTrack.getByLabel("Khổ in (mm)")).toHaveClass(
+    "inline-field__input",
+  );
   await expect(
-    printedTrack.getByRole("link", { name: printed.code }),
-  ).toBeVisible();
+    printedTrack.locator("label > .inline-field__affix").first(),
+  ).toHaveCSS("white-space", "nowrap");
+  await prep.screenshot({
+    path: test.info().outputPath("1b-material-prep-expanded.png"),
+  });
+  await expect(poLink).toBeVisible();
   await printed.receive();
   await openWorkOrder();
   await expect(printedTrack.getByLabel("Trạng thái")).toHaveValue("ready");

@@ -8,6 +8,11 @@
   background: var(--section);
 }
 
+.purchase-drawer-note {
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
 .purchase-drawer-lines-table {
   width: 100%;
   border-collapse: collapse;
