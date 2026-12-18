@@ -837,7 +837,7 @@ export function SalesFrame({
                             line.designFileKey !== activeOrder.designFileKey ? (
                               <button
                                 type="button"
-                                className="sales-inline-link"
+                                className="inline-link"
                                 onClick={() => setZoomKey(line.designFileKey)}
                               >
                                 {line.designFileKey}

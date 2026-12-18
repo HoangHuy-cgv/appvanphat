@@ -663,7 +663,7 @@ export function QuotationFormDrawer({
           <div className="quote-existing-toggle">
             <button
               type="button"
-              className="sales-inline-link"
+              className="inline-link"
               data-testid="quote-source-existing"
               onClick={() => setPickExistingOpen((open) => !open)}
             >

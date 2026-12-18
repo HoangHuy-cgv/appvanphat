@@ -159,7 +159,7 @@ export function QuotationSpecCockpit({
               Có {formatNumber(hint.count)} cuộn dư quanh{" "}
               {formatQuantityNumber(hint.targetWidth)}mm
             </span>
-            <Link className="sales-inline-link" to={`/inventory?${query}`}>
+            <Link className="inline-link" to={`/inventory?${query}`}>
               Xem kho →
             </Link>
           </p>

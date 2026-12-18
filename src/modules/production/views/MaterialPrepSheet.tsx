@@ -1,4 +1,4 @@
-import { isOneOf } from "../../platform/public.ts";
+import { InlineField, isOneOf } from "../../platform/public.ts";
 import { labelFor } from "../../../labels/index.ts";
 import {
   PREP_STATUSES,
@@ -41,6 +41,7 @@ export function MaterialPrepSheet({
   onSave: (track: PrepTrack, entry: PrepEntry) => void;
 }) {
   const { bodyReady } = prepReadiness(prep);
+  const disabled = !canEdit || pending;
   return (
     <section
       className="production-group production-prep"
@@ -61,13 +62,14 @@ export function MaterialPrepSheet({
         return (
           <form
             key={JSON.stringify([track, entry])}
+            aria-label={TRACK_NAMES[track]}
             data-testid={`material-prep-${track}`}
             onSubmit={(event) => {
               event.preventDefault();
               const data = new FormData(event.currentTarget);
               const width = data.get("widthMm");
               const status = data.get("status");
-              if (!isOneOf(PREP_STATUSES[track], status)) return;
+              if (disabled || !isOneOf(PREP_STATUSES[track], status)) return;
               onSave(track, {
                 status,
                 note: String(data.get("note") ?? ""),
@@ -76,84 +78,84 @@ export function MaterialPrepSheet({
               });
             }}
           >
-            <fieldset disabled={!canEdit || pending}>
-              <legend>{TRACK_NAMES[track]}</legend>
-              {track === "plainFilmSlitting" && onSlit ? (
-                <button
-                  type="button"
-                  className="button button--ghost"
-                  data-testid="material-prep-slit-open"
-                  onClick={onSlit}
-                >
-                  {labelFor("action", "slit_film")}
-                </button>
-              ) : null}
-              {track === "plainFilmSlitting" && slitCode ? (
-                <p role="status">
-                  Đã ghi chia cuộn {slitCode}. Xác nhận sẵn sàng khi đủ màng.
-                </p>
-              ) : null}
-              <label className="field">
-                <span className="field__label">
-                  {labelFor("field", "status")}
-                </span>
-                <select
-                  className="field__input"
-                  name="status"
-                  defaultValue={entry.status}
-                >
-                  {PREP_STATUSES[track].map((status) => (
-                    <option key={status} value={status}>
-                      {STATUS_NAMES[status]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {track === "printedFilm" ? (
-                <>
-                  <label className="field">
-                    <span className="field__label">Khổ in (mm)</span>
-                    <input
-                      className="field__input"
-                      type="number"
-                      name="widthMm"
-                      min="1"
-                      step="1"
-                      defaultValue={entry.widthMm ?? ""}
-                    />
-                  </label>
-                  <label className="field">
-                    <span className="field__label">Mã đơn mua</span>
-                    <input
-                      className="field__input"
-                      name="purchaseOrderCode"
-                      defaultValue={entry.purchaseOrderCode ?? ""}
-                    />
-                  </label>
-                </>
-              ) : null}
-              <label className="field">
-                <span className="field__label">
-                  {labelFor("field", "general_note")}
-                </span>
-                <input
-                  className="field__input"
-                  name="note"
-                  defaultValue={
-                    track === "plainFilmSlitting" && slitCode && !entry.note
-                      ? `Đã chia cuộn ${slitCode}`
-                      : (entry.note ?? "")
-                  }
-                />
-              </label>
-              {canEdit ? (
-                <button type="submit" className="button button--ghost">
-                  {labelFor("action", "save")}
-                </button>
-              ) : null}
-            </fieldset>
+            <h4>{TRACK_NAMES[track]}</h4>
+            {track === "plainFilmSlitting" && onSlit ? (
+              <button
+                type="button"
+                className="button button--ghost"
+                data-testid="material-prep-slit-open"
+                disabled={disabled}
+                onClick={onSlit}
+              >
+                {labelFor("action", "slit_film")}
+              </button>
+            ) : null}
+            {track === "plainFilmSlitting" && slitCode ? (
+              <p role="status">
+                Đã ghi chia cuộn {slitCode}. Xác nhận sẵn sàng khi đủ màng.
+              </p>
+            ) : null}
+            <InlineField as="label" prefix={labelFor("field", "status")}>
+              <select
+                disabled={disabled}
+                className="inline-field__select"
+                name="status"
+                defaultValue={entry.status}
+              >
+                {PREP_STATUSES[track].map((status) => (
+                  <option key={status} value={status}>
+                    {STATUS_NAMES[status]}
+                  </option>
+                ))}
+              </select>
+            </InlineField>
+            {track === "printedFilm" ? (
+              <>
+                <InlineField as="label" prefix="Khổ in (mm)">
+                  <input
+                    disabled={disabled}
+                    className="inline-field__input"
+                    type="number"
+                    name="widthMm"
+                    min="1"
+                    step="1"
+                    defaultValue={entry.widthMm ?? ""}
+                  />
+                </InlineField>
+                <InlineField as="label" prefix="Mã đơn mua">
+                  <input
+                    disabled={disabled}
+                    className="inline-field__input"
+                    name="purchaseOrderCode"
+                    defaultValue={entry.purchaseOrderCode ?? ""}
+                  />
+                </InlineField>
+              </>
+            ) : null}
+            <InlineField as="label" prefix={labelFor("field", "general_note")}>
+              <input
+                disabled={disabled}
+                className="inline-field__input"
+                name="note"
+                defaultValue={
+                  track === "plainFilmSlitting" && slitCode && !entry.note
+                    ? `Đã chia cuộn ${slitCode}`
+                    : (entry.note ?? "")
+                }
+              />
+            </InlineField>
+            {canEdit ? (
+              <button
+                type="submit"
+                className="button button--secondary"
+                disabled={disabled}
+              >
+                {labelFor("action", "save")}
+              </button>
+            ) : null}
             {entry.purchaseOrderCode !== null ? (
               <a
+                className="inline-link"
                 href={`/purchase?q=${encodeURIComponent(entry.purchaseOrderCode)}`}
               >
                 {entry.purchaseOrderCode}

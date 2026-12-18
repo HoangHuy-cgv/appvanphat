@@ -283,29 +283,12 @@
   min-width: 0;
 }
 
-.production-form .field {
-  flex: 1 1 110px;
-  min-width: 0;
-}
-
 .production-form {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding-top: 8px;
-}
-
-.production-form select,
-.production-form input {
-  flex: 1 1 110px;
-  min-width: 0;
-  height: 32px;
-  padding: 0 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--canvas);
-  color: var(--text);
 }
 
 .production-form .button {
@@ -391,13 +374,6 @@
   .production-chip {
     height: auto;
     min-height: 44px;
-  }
-
-  .production-form select,
-  .production-form input {
-    height: auto;
-    min-height: 44px;
-    font-size: 16px;
   }
 }
 
@@ -609,20 +585,19 @@
   }
 }
 
-.production-prep fieldset {
+.production-prep form {
   display: grid;
   gap: 8px;
   min-width: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.production-prep h4 {
   margin: 0;
-  padding: 8px 12px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  font-size: var(--text-base);
 }
 
-.production-prep .field__label {
-  white-space: nowrap;
-}
-
-.production-prep button {
+.production-prep :is(button, a) {
   justify-self: start;
 }

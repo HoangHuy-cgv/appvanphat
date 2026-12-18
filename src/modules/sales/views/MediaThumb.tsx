@@ -426,7 +426,7 @@ export function MediaThumb({
 
   const preview = !designFileKey ? null : isPdf ? (
     <a
-      className="sales-inline-link"
+      className="inline-link"
       href={imageSrc ?? undefined}
       target="_blank"
       rel="noreferrer"
@@ -537,7 +537,7 @@ export function MediaThumb({
             {isPdf ? (
               <div className="quote-media-card__pdf">
                 <a
-                  className="sales-inline-link"
+                  className="inline-link"
                   href={imageSrc ?? undefined}
                   target="_blank"
                   rel="noreferrer"

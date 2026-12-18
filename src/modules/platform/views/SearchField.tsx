@@ -1,3 +1,5 @@
+import { InlineField } from "./InlineField.tsx";
+
 export function SearchField({
   testId,
   searchLabel,
@@ -12,16 +14,16 @@ export function SearchField({
   onQuery: (query: string) => void;
 }) {
   return (
-    <div className="catalog-search">
+    <InlineField className="catalog-search">
       <input
         type="search"
-        className="field__input catalog-search__input"
+        className="inline-field__input catalog-search__input"
         data-testid={testId}
         placeholder={placeholder}
         value={query}
         onChange={(event) => onQuery(event.target.value)}
         aria-label={searchLabel}
       />
-    </div>
+    </InlineField>
   );
 }

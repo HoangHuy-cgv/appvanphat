@@ -31,6 +31,10 @@ For every code change, read and follow [WORKFLOW.md](WORKFLOW.md).
 | No high-confidence secrets committed                                                                                                                                 | `check-secrets.mjs`                            |
 | Solo-dev batch PR: group cohesive changes into 1 Draft PR; mark Ready after local verification and merge via GitHub auto-merge (`gh pr merge <num> --auto --squash`) | `.githooks/pre-push`; `check.yml` draft skip   |
 
+## UI defaults
+
+Use open static sections and notes with whitespace or hairline dividers. Use shared `InlineField` underline controls for data entry. The [module spec](docs/tech/module-spec.md#2-ui-list--drawer-contract) lists frame exceptions and the auth-only exception for boxed inputs. Module views prohibit `<fieldset>`.
+
 ## Pointers
 
 - Rules: `docs/business/`; open work: `docs/BACKLOG.md`; gates: `docs/tech/ci-gates.md`.
