@@ -185,12 +185,11 @@ test("a quoted offset pouch reserves film and becomes ready for lamination", asy
   await openWorkOrder();
   await expect(printedTrack.getByLabel("Trạng thái")).toHaveValue("ordered");
   await expect(printedTrack.getByLabel("Khổ in (mm)")).toHaveClass(
-    "field__input",
+    "inline-field__input",
   );
-  await expect(printedTrack.locator(".field__label").first()).toHaveCSS(
-    "white-space",
-    "nowrap",
-  );
+  await expect(
+    printedTrack.locator("label > .inline-field__affix").first(),
+  ).toHaveCSS("white-space", "nowrap");
   await printedTrack.screenshot({
     path: test.info().outputPath("material-prep.png"),
   });
