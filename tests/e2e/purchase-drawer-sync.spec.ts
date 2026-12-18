@@ -221,9 +221,7 @@ test(
       });
 
       await filmChip.click();
-      await page
-        .getByPlaceholder("Ghi chú đơn mua...")
-        .fill(`Giao sớm ${stamp}`);
+      await page.getByPlaceholder("Chỉ ghi ngoại lệ").fill(`Giao sớm ${stamp}`);
       const [created] = await Promise.all([
         page.waitForResponse(
           (response) =>
