@@ -208,6 +208,12 @@ test(
       await expect(filmChip).toHaveText("TRANG TÍN");
 
       await expect(page.getByTestId("po-create-meta")).toContainText("In mới");
+      const note = page.getByTestId("po-note-strip");
+      await expect(note).toHaveCSS("border-top-width", "1px");
+      await expect(note.locator("xpath=preceding-sibling::*[1]")).toHaveCSS(
+        "border-bottom-width",
+        "0px",
+      );
       await expect(page.getByTestId("po-thumb")).toBeVisible();
       await expect(page.getByTestId("po-create-amount")).toBeVisible();
 

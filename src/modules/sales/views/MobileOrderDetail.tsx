@@ -67,7 +67,7 @@ export function MobileOrderDetail({
                 <span className="mobile-order-line__name">
                   {line.productName}
                 </span>
-                <span className="mobile-order-line__details">
+                <span className="mobile-order-line__details property-list">
                   <span>{labelFor("field", "quantity")}</span>
                   <span className="num-tabular">
                     {quantityLabel(line.ledger.settled, line.productGroup)}
@@ -97,7 +97,7 @@ export function MobileOrderDetail({
                     ? labelFor("work_tool", "plate")
                     : labelFor("entity", "print_tool")}
                 </span>
-                <span className="mobile-order-line__details">
+                <span className="mobile-order-line__details property-list">
                   <span>{labelFor("field", "quantity")}</span>
                   <span className="num-tabular">
                     {order.printType !== "offset" &&
@@ -124,7 +124,10 @@ export function MobileOrderDetail({
           </ul>
         </section>
 
-        <section className="mobile-order-pay" data-testid="mobile-order-pay">
+        <section
+          className="mobile-order-pay property-list"
+          data-testid="mobile-order-pay"
+        >
           {moneyRows.map((row) => (
             <Fragment key={row.testId}>
               <span

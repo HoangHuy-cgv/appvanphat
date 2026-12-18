@@ -598,6 +598,63 @@
   font-size: var(--text-base);
 }
 
-.production-prep :is(button, a) {
+.production-prep {
+  gap: 8px;
+}
+
+.production-prep__row,
+.production-prep__fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.production-prep__row h4 {
+  min-width: 116px;
+}
+
+.production-prep__row > .inline-field {
+  flex: 0 1 13rem;
+}
+
+.production-prep__fields > .inline-field {
+  flex: 1 1 13rem;
+}
+
+.production-prep summary {
+  cursor: pointer;
+  font-size: var(--text-compact);
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.production-prep__hint {
+  margin-inline-start: 8px;
+}
+
+.production-prep__fields {
+  padding-top: 6px;
+}
+
+.production-prep__save {
   justify-self: start;
+}
+
+.production-prep
+  form[data-status-dirty="false"]:not(:has(details[open]))
+  .production-prep__save {
+  display: none;
+}
+
+.production-prep__po {
+  color: var(--primary-text);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+
+.production-prep__po:hover {
+  text-decoration: underline;
 }

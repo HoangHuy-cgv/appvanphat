@@ -169,13 +169,11 @@
 .mobile-more-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
 }
 
 .mobile-more-item {
   display: flex;
   flex-direction: column;
-  gap: 4px;
 }
 
 .mobile-more-link,
@@ -186,9 +184,6 @@
   gap: 8px;
   min-height: 48px;
   padding: 0 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--card);
   color: var(--text);
   text-decoration: none;
   font-weight: var(--weight-medium);
@@ -199,6 +194,16 @@
   margin-left: 14px;
   font-weight: var(--weight-regular);
   color: var(--text-muted);
+}
+
+.mobile-more-item + .mobile-more-item,
+.mobile-more-sublink {
+  border-top: 1px solid var(--border-hairline);
+}
+
+.mobile-more-link:is(:hover, :active),
+.mobile-more-sublink:is(:hover, :active) {
+  background: var(--hover);
 }
 
 .mobile-overview-kpi:is(:hover, :active),

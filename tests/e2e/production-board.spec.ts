@@ -1645,6 +1645,8 @@ test("offset pouch preparation tracks unlock the two readiness badges independen
   for (const track of ["printedFilm", "plainFilmSlitting", "bottomFilm"]) {
     const form = page.getByTestId(`material-prep-${track}`);
     if (track === "printedFilm") {
+      await expect(form.getByLabel("Khổ in (mm)")).toBeHidden();
+      await form.locator("summary").click();
       await form.getByLabel("Khổ in (mm)").fill("620");
       await form.getByLabel("Ghi chú").fill("Mặt trước và sau");
     }
@@ -1684,8 +1686,8 @@ test("offset pouch preparation tracks unlock the two readiness badges independen
   await page.reload();
   await openCard(page, order.id);
   await expect(cuttingReady).toBeVisible();
-  await expect(
-    page.getByTestId("material-prep-printedFilm").getByLabel("Khổ in (mm)"),
-  ).toHaveValue("620");
+  const printedTrack = page.getByTestId("material-prep-printedFilm");
+  await printedTrack.locator("summary").click();
+  await expect(printedTrack.getByLabel("Khổ in (mm)")).toHaveValue("620");
   expect((await report("cut", 10)).status).toBe(200);
 });
