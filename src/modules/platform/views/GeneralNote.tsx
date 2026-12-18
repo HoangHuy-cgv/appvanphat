@@ -1,5 +1,8 @@
 import { labelFor } from "../../../labels/index.ts";
 
+const LEGACY_PREPAID_IMPORT =
+  /^Nhập Phase\d+\s*·\s*[A-Z0-9-]+\s*·\s*Phát sinh T\d+\s*—\s*cọc trước (?:khi )?mở kỳ(?:\s|$)/iu;
+
 export function GeneralNote({
   note,
   testId,
@@ -7,13 +10,10 @@ export function GeneralNote({
   note: string | null | undefined;
   testId: string;
 }) {
-  // This standalone line repeats the prepaid terms on older records.
+  // Match the import metadata and prepaid boilerplate together.
   const text = note
     ?.split(/\r?\n/)
-    .filter(
-      (line) =>
-        !/^cọc trước khi mở kỳ[.!]?$/iu.test(line.trim().normalize("NFC")),
-    )
+    .filter((line) => !LEGACY_PREPAID_IMPORT.test(line.trim().normalize("NFC")))
     .join("\n")
     .trim();
   if (!text) return null;

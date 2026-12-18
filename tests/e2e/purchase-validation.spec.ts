@@ -155,10 +155,12 @@ test("Purchase notes appear only when populated on desktop and mobile", async ({
     material: { id: string };
   };
   const note = "Giao ngoài giờ tại cổng phụ";
+  const importLine =
+    "Nhập Phase4 · DH-AR-EZ · Phát sinh T12 — cọc trước mở kỳ 01/12 đã thu 100.164.600";
   for (const [text, showNote] of [
     ["", false],
-    ["Cọc trước khi mở kỳ.", false],
-    [`Cọc trước khi mở kỳ.\n${note}`, true],
+    [importLine, false],
+    [`${importLine}\n${note}`, true],
   ] as const) {
     const reply = await page.request.post("/api/purchase/orders", {
       data: {
